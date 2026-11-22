@@ -81,9 +81,8 @@ __recovery/
 # GAEB-Spezifikation und Schemas (urheberrechtlich geschuetzt, nur lokal)
 Specification/
 
-# Lokales Backlog und Erledigtes daraus (nie committen)
+# Lokales Backlog (nie committen)
 BACKLOG.md
-CHANGELOG.md
 
 # Echte GAEB-Dateien (ggf. Kundendaten), nur lokal
 tests/data/local/

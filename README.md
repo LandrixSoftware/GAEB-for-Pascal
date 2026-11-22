@@ -6,7 +6,8 @@ library to read, write, check and convert GAEB files (GAEB DA XML 3.2 and 3.3; r
 3.1; reading GAEB DA 2000 and GAEB 90 of the phases 81 to 86).
 
 **Status:** Version 1.4.0; die stabilen Units folgen der semantischen Versionierung. / Version
-1.4.0; the stable units follow semantic versioning.
+1.4.0; the stable units follow semantic versioning. Änderungen / Changes:
+[CHANGELOG](CHANGELOG.md).
 
 - Eine Codebasis für **Delphi 6 bis Delphi 13** und **Free Pascal 3.2.2, 3.2.4 und 3.3.1**
   (Windows, Linux, macOS). / One code base for Delphi 6 to 13 and Free Pascal 3.2.2 to 3.3.1.
