@@ -16,10 +16,11 @@
     3. Schemas: SHA-256 of every schema file listed in
        tools/schema/manifest.json, compared with the manifest.
     4. Full matrix: tools/build.ps1 all -Full (every toolchain, the complete
-       local corpus, the examples). A skipped test fails the release, except
-       on the Mac: its runner copies no git-ignored folders (schemas, local
-       corpus), so the tests that need them skip there; their number is
-       recorded.
+       local corpus, the examples; the Win32 runners and examples of d6,
+       d6-checked, d7 and fpc322-win32 also on the real x86 machine). A
+       skipped test fails the release, except on the Mac and on x86: they
+       get no git-ignored folders (schemas, local corpus), so the tests that
+       need them skip there; their number is recorded.
     5. External XSD validation (stage 5): the XSD tests of the Delphi 13
        Win32 test runner export every document they validate; each one is
        validated again with .NET (tools/schema/validate-external.ps1) and
@@ -232,19 +233,26 @@ try {
   $current = ''
   $inSummary = $false
   $skipFailures = 0
+  $x86Runner = ''
   foreach ($line in $r.Out) {
     if ($line -match '^=== (.+) ===$') { $current = $Matches[1]; continue }
     if ($line -eq 'Summary') { $inSummary = $true; continue }
     if ($inSummary) {
       if ($line.Trim() -ne '') { Add-Line "  $line" }
-    } elseif ($line -match '^\d+ test\(s\), .*, (\d+) skip\(s\)$') {
-      $skips = [int]$Matches[1]
+    } elseif ($current -eq 'x86' -and $line -match '^  (\S+)$') {
+      # build.ps1 prints the name of each runner it starts on the x86 machine
+      $x86Runner = $Matches[1]
+    } elseif ($line -match '^\s*(\d+ test\(s\), .*, (\d+) skip\(s\))$') {
+      $text = $Matches[1]
+      $skips = [int]$Matches[2]
+      $name = if ($current -eq 'x86') { "x86 $x86Runner" } else { $current }
       $note = ''
       if ($skips -gt 0) {
         if ($current -eq 'mac') { $note = ' (accepted: no schemas and no local corpus on the Mac)' }
+        elseif ($current -eq 'x86') { $note = ' (accepted: no schemas and no local corpus on the x86 machine)' }
         else { $note = ' (SKIPS NOT ALLOWED)'; $skipFailures++ }
       }
-      Add-Line "  tests $current`: $line$note"
+      Add-Line "  tests $name`: $text$note"
     }
   }
   Add-Result 'matrix' ($r.Code -eq 0) ("exit code {0}, {1:N1} min" -f $r.Code, ((Get-Date) - $matrixStart).TotalMinutes)
