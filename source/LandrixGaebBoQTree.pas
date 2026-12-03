@@ -118,7 +118,7 @@ type
     FCount: Integer;
     function Less(I, J: Integer): Boolean;
     procedure Swap(I, J: Integer);
-    procedure QuickSort(L, R: Integer);
+    procedure SiftDown(ARoot, ACount: Integer);
   public
     { Adds a key; Sort before Find. DE: Fuegt einen Schluessel hinzu; vor
       Find sortieren. }
@@ -480,39 +480,36 @@ begin
   FNodes[J] := N;
 end;
 
-procedure TLandrixGaebKeyIndex.QuickSort(L, R: Integer);
+{ Heap sort: O(n log n) for every order of the keys (a quick sort with a
+  fixed pivot is quadratic for a crafted order of a file). The order is
+  total (equal keys by document order), so the result is unique. }
+procedure TLandrixGaebKeyIndex.SiftDown(ARoot, ACount: Integer);
 var
-  I, J, P: Integer;
+  Child: Integer;
 begin
-  while L < R do
+  while 2 * ARoot + 1 < ACount do
   begin
-    { median element as pivot, moved to the end }
-    Swap((L + R) div 2, R);
-    P := R;
-    I := L;
-    for J := L to R - 1 do
-      if Less(J, P) then
-      begin
-        Swap(I, J);
-        Inc(I);
-      end;
-    Swap(I, R);
-    if I - L < R - I then
-    begin
-      QuickSort(L, I - 1);
-      L := I + 1;
-    end
-    else
-    begin
-      QuickSort(I + 1, R);
-      R := I - 1;
-    end;
+    Child := 2 * ARoot + 1;
+    if (Child + 1 < ACount) and Less(Child, Child + 1) then
+      Inc(Child);
+    if not Less(ARoot, Child) then
+      Exit;
+    Swap(ARoot, Child);
+    ARoot := Child;
   end;
 end;
 
 procedure TLandrixGaebKeyIndex.Sort;
+var
+  I: Integer;
 begin
-  QuickSort(0, FCount - 1);
+  for I := FCount div 2 - 1 downto 0 do
+    SiftDown(I, FCount);
+  for I := FCount - 1 downto 1 do
+  begin
+    Swap(0, I);
+    SiftDown(0, I);
+  end;
 end;
 
 function TLandrixGaebKeyIndex.IndexOf(const AKey: TLandrixGaebString): Integer;
@@ -615,8 +612,8 @@ begin
       Result.Key := Result.Key + '.';
     Result.Key := Result.Key + LandrixGaebKeyPart(Result.Parts[I]);
   end;
-  if AIndex <> '' then
-    Result.Key := Result.Key + '#' + AIndex;
+  if Result.Index <> '' then
+    Result.Key := Result.Key + '#' + Result.Index;
 end;
 
 procedure TLandrixGaebTree.WalkBody(ABody: TLandrixGaebXmlBoQBody; AParent: TLandrixGaebTreeNode;

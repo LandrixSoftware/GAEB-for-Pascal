@@ -25,6 +25,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   of the value as a key into the messages.
 - GAEB DA 2000: byte 21 (and `&#21;`) is the paragraph sign; it was removed as a control
   character.
+- `LandrixGaebFillMissingTotals` leaves a document without a bill (an award X86 without
+  `BoQ`, after loading a GAEB DA 2000 or GAEB 90 award without bill as well) unchanged;
+  it created an invalid `BoQ` with the total 0.
 
 ### Security
 

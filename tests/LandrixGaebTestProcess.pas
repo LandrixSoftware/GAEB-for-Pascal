@@ -526,6 +526,28 @@ begin
   end;
 end;
 
+{ An award X86 without BoQ (the schema allows it): no bill, no totals. }
+procedure TestFillWithoutBill;
+var
+  B: TLandrixGaebBillOfQuantities;
+  Diags: TLandrixGaebDiagnostics;
+begin
+  Diags := TLandrixGaebDiagnostics.Create;
+  B := BillOf(LandrixXmlStringToUtf8('<?xml version="1.0" encoding="UTF-8"?>' +
+    '<GAEB xmlns="http://www.gaeb.de/GAEB_DA_XML/DA86/3.3"><GAEBInfo><Version>3.3</Version>' +
+    '<VersDate>2021-05</VersDate><Date>2026-11-12</Date><ProgSystem>Test</ProgSystem></GAEBInfo>' +
+    '<PrjInfo><NamePrj>P</NamePrj></PrjInfo><Award><DP>86</DP></Award></GAEB>'));
+  try
+    CheckEquals(0, LandrixGaebFillMissingTotals(B, nil, Diags), 'nothing written');
+    Check(not B.Document.Award.HasBoQ, 'no BoQ created');
+    Check(not B.Totals.Exists, 'no totals of the bill');
+    CheckEquals(0, Integer(Diags.Count), 'no message');
+  finally
+    B.Free;
+    Diags.Free;
+  end;
+end;
+
 procedure Register;
 begin
   RegisterTest('Process.Chain', TestChain);
@@ -533,6 +555,7 @@ begin
   RegisterTest('Process.Totals', TestTotals);
   RegisterTest('Process.BuildAward', TestBuildAward);
   RegisterTest('Process.BuildAwardDetails', TestBuildAwardDetails);
+  RegisterTest('Process.FillWithoutBill', TestFillWithoutBill);
 end;
 
 end.

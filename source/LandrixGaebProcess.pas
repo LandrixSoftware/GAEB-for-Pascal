@@ -163,8 +163,9 @@ function LandrixGaebApplyTotals(ABill: TLandrixGaebBillOfQuantities; AKinds: TLa
   count status is unknown) stays missing. Returns the number of totals
   written and reports it as information GAEB-PRC-005; the totals left
   missing are reported as information GAEB-PRC-006. A bill whose
-  OutputTarget is an X83 is left unchanged: that phase has no totals.
-  ADiagnostics may be nil. LoadFromFile, LoadFromStream and the LoadFromDA2000 functions of
+  OutputTarget is an X83 is left unchanged: that phase has no totals; so
+  is a document without a bill (an award X86 without BoQ), whose sum
+  would be no known 0. ADiagnostics may be nil. LoadFromFile, LoadFromStream and the LoadFromDA2000 functions of
   TLandrixGaebBillOfQuantities call it for GAEB DA 2000 files, which often
   leave the totals out. Since 1.3.0.
   DE: Schreibt die berechnete Summe (LandrixGaebComputeSum mit AKinds) als
@@ -175,7 +176,9 @@ function LandrixGaebApplyTotals(ABill: TLandrixGaebBillOfQuantities; AKinds: TLa
   Anzahl der geschriebenen Summen und meldet sie als Hinweis
   GAEB-PRC-005; die fehlend gebliebenen meldet der Hinweis GAEB-PRC-006.
   Ein LV, dessen OutputTarget ein X83 ist, bleibt unveraendert: diese
-  Phase hat keine Summen. ADiagnostics darf nil sein. LoadFromFile, LoadFromStream und die
+  Phase hat keine Summen; ebenso ein Dokument ohne LV (ein Auftrag X86
+  ohne BoQ), dessen Summe keine bekannte 0 waere. ADiagnostics darf nil
+  sein. LoadFromFile, LoadFromStream und die
   LoadFromDA2000-Funktionen von TLandrixGaebBillOfQuantities rufen sie fuer
   GAEB-DA-2000-Dateien auf, die die Summen oft auslassen. Seit 1.3.0. }
 function LandrixGaebFillMissingTotals(ABill: TLandrixGaebBillOfQuantities; AKinds: TLandrixGaebMatching;
@@ -606,6 +609,10 @@ begin
   Result := 0;
   Missing := 0;
   if ABill.OutputTarget.Phase = gp83 then
+    Exit;
+  { without a bill there is nothing to sum: an empty root would give a
+    known 0 and create BoQ/BoQInfo/Totals without the rest of the bill }
+  if not (ABill.Document.HasAward and ABill.Document.Award.HasBoQ) then
     Exit;
   for I := 0 to ABill.NodeCount - 1 do
     if ABill.Nodes(I) is TLandrixGaebCategory then
