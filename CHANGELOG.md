@@ -13,6 +13,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- GAEB 90: an item whose ordinal number differs from the next one only by its position
+  in the field (item 1 index 2 against item 12 under the mask `PPI`) took the prices of
+  the next item, which was lost.
+- GAEB 90: the total of an item with a factor (`AUFABFAK`) is the amount after the
+  discount (`GB` times the factor), as `IT` requires; it was the amount before.
+- GAEB 90: characters other than 0 in the fill columns of the OZ mask are reported
+  (GAEB-D90-MAP-013); two numbers that differ only there became one item silently.
 - GAEB DA 2000: a date or time that does not exist (31.02.2026, 25:99) is left out and
   reported (GAEB-BR-D2000-009) instead of being taken into the model.
 - GAEB DA 2000: an ordinal number (of an item or a category) longer than the breakdown

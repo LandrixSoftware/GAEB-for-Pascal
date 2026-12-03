@@ -144,7 +144,9 @@
     GAEB-D90-MAP-011 error       categories and items on one level
     GAEB-D90-MAP-012 warning     a further bill (00) in the file, not read
     GAEB-D90-MAP-013 warning     ordinal numbers with an empty level above
-                                 a filled one, or without an item number
+                                 a filled one, without an item number, or
+                                 with characters other than 0 in the fill
+                                 columns of the mask (items; left out)
     GAEB-D90-MAP-014 information required parts of GAEB DA XML GAEB 90 has
                                  no source for, filled: BoQInfo/Name from
                                  VERGAG or the first 20 characters of LVBEZ,
@@ -415,6 +417,7 @@ type
     procedure Unmapped(AIndex, AFrom, ATo: Integer; const AName: string);
     { structure }
     procedure ReadMask(AIndex: Integer);
+    function FillUsed(const AOZ: TLandrixGaebString): Boolean;
     procedure PartsOf(const AOZ: TLandrixGaebString; out AParts: TPartArray;
       out ADepth: Integer; out AItem, AIndex: TLandrixGaebString; out ABad: Boolean);
     function PathKey(const AParts: TPartArray; ADepth: Integer): TLandrixGaebString;
@@ -438,6 +441,7 @@ type
     function MapStLNo(AIndex, ASystem, AFrom, ATo: Integer; AStLNo: TLandrixGaebXmlStLNo): Boolean;
     function MapStlbBau(const ACatalog, AText: TLandrixGaebString; AStlb: TLandrixGaebXmlSTLBBau): Boolean;
     function NumberKey(const AOZ: TLandrixGaebString): TLandrixGaebString;
+    function SameCleanNumber(const AOZ, AKey: TLandrixGaebString): Boolean;
     procedure AddOz(const AKey, AId: TLandrixGaebString);
     function PerfKey(const ANo: TLandrixGaebString): TLandrixGaebString;
     procedure AddRef(ARef: TLandrixGaebXmlRefItem; const AKey: TLandrixGaebString; AIsPerf: Boolean);
@@ -1031,7 +1035,8 @@ end;
 { The category parts of AOZ (trimmed, without characters XML cannot
   carry), the number of leading filled levels, and the item and index
   parts. ABad is set for a filled level below an empty one (not taken);
-  the caller counts it once per number (GAEB-D90-MAP-013). }
+  the caller counts it once per number (GAEB-D90-MAP-013). Characters in
+  the fill columns are checked by FillUsed (for items). }
 procedure TMapper.PartsOf(const AOZ: TLandrixGaebString; out AParts: TPartArray;
   out ADepth: Integer; out AItem, AIndex: TLandrixGaebString; out ABad: Boolean);
 var
@@ -1088,6 +1093,27 @@ begin
     else
       AIndex := Clean(Raw);
   end;
+end;
+
+{ True if the fill columns behind the last level of the mask hold
+  characters other than ' ' and '0': two item numbers that differ only
+  there would become one item. }
+function TMapper.FillUsed(const AOZ: TLandrixGaebString): Boolean;
+var
+  I, Last: Integer;
+begin
+  Result := False;
+  Last := 0;
+  for I := 0 to Integer(Length(FLevels)) - 1 do
+    if (FLevels[I].Kind <> 'Lot') and (FLevels[I].Start + FLevels[I].Length - 1 > Last) then
+      Last := FLevels[I].Start + FLevels[I].Length - 1;
+  if Last > 0 then
+    for I := Last + 1 to Length(AOZ) do
+      if (AOZ[I] <> ' ') and (AOZ[I] <> '0') then
+      begin
+        Result := True;
+        Exit;
+      end;
 end;
 
 function TMapper.BodyAt(ADepth: Integer): TLandrixGaebXmlBoQBody;
@@ -1720,6 +1746,30 @@ begin
     FQuiet := False;
   end;
   Result := PathKey(Parts, Depth) + #10 + ItemPart + #10 + IndexPart;
+end;
+
+{ True if AOZ is a clean number (no gap, an item part, nothing in the fill
+  columns, no control character) with the key AKey: written differently,
+  the same number. }
+function TMapper.SameCleanNumber(const AOZ, AKey: TLandrixGaebString): Boolean;
+var
+  Parts: TPartArray;
+  Depth, I: Integer;
+  ItemPart, IndexPart: TLandrixGaebString;
+  Bad: Boolean;
+begin
+  Parts := nil;
+  FQuiet := True;
+  try
+    PartsOf(AOZ, Parts, Depth, ItemPart, IndexPart, Bad);
+  finally
+    FQuiet := False;
+  end;
+  Result := (not Bad) and (ItemPart <> '') and not FillUsed(AOZ) and
+    (PathKey(Parts, Depth) + #10 + ItemPart + #10 + IndexPart = AKey);
+  for I := 1 to Length(AOZ) do
+    if Ord(AOZ[I]) < 32 then
+      Result := False;
 end;
 
 { A key of NumberKey without its lot part (the first one). }
@@ -2485,14 +2535,14 @@ end;
 procedure TMapper.MapItem(var AIndex: Integer);
 var
   First, Depth, J: Integer;
-  OZ, ItemPart, IndexPart, QU, Zz, Zzv90: TLandrixGaebString;
+  OZ, OZKey, Other, ItemPart, IndexPart, QU, Zz, Zzv90: TLandrixGaebString;
   Parts: TPartArray;
   Kind, K: string;
   Has21, IsMarkup, IsNote, QtyTBD, TA, TB, Bad, Stlb: Boolean;
   Kurzan, RefOZ, RefNo, StlbName, StlbText, ItemId: TLandrixGaebString;
   NStlb: Integer;
   Split: TLandrixGaebXmlQtySplit;
-  SplitQty, ItemF: TLandrixGaebDecimal;
+  SplitQty, ItemF, ItemIT: TLandrixGaebDecimal;
   Item: TLandrixGaebXmlItem;
   Markup: TLandrixGaebXmlMarkupItem;
   Descr: TLandrixGaebXmlDescription;
@@ -2506,6 +2556,9 @@ begin
   OZ := FDoc.Field(AIndex, 3, 11);
   Parts := nil;
   PartsOf(OZ, Parts, Depth, ItemPart, IndexPart, Bad);
+  OZKey := PathKey(Parts, Depth) + #10 + ItemPart + #10 + IndexPart;
+  if FillUsed(OZ) then
+    Bad := True;
   if Bad or (ItemPart = '') then
     Inc(FNumberProblems);
   IsNote := False;
@@ -2719,7 +2772,14 @@ begin
     if (K = '22') or (K = '23') then
     begin
       { another number: the next item }
-      if TrimW(FDoc.Field(AIndex, 3, 11)) <> TrimW(OZ) then
+      { the same number by its parts: trimming the whole field would make
+        item 1 index 2 (' 12') and item 12 (DE: Position 12, '12 ') one;
+        a number written differently counts only when both are clean (no
+        gap, nothing in the fill columns), else parts left out would make
+        two numbers one }
+      Other := FDoc.Field(AIndex, 3, 11);
+      if (Other <> OZ) and (Bad or (ItemPart = '') or not SameCleanNumber(OZ, OZKey) or
+        not SameCleanNumber(Other, OZKey)) then
         Break;
       if (K = '23') and (AIndex > First) and (FDoc.Kind(First) = '23') and (AIndex <> First) then
         Break;
@@ -2743,7 +2803,27 @@ begin
           ItemF.Clear;
           if NumField(AIndex, 49, 55, 6, 0, 'AUFABFAK', ItemF) and (ItemF.Coefficient <> 0) and
             (ItemF.Coefficient <> 1000000) then
+          begin
             Item.DiscountPcnt.SetValue((1000000 - ItemF.Coefficient) * 100, 6);
+            { GB of GAEB 90 is quantity times unit price before the factor;
+              IT of GAEB DA XML is the amount after the discount: GB x f,
+              rounded half away from zero to two decimals.
+              DE: GB in GAEB 90 ist Menge x EP vor dem Faktor; IT in GAEB DA
+              XML ist der Betrag nach Nachlass: GB x f, kaufmaennisch auf
+              zwei Stellen gerundet. }
+            if Item.IT.HasValue then
+            begin
+              if ToDecimal(LandrixGaebRoundHalfAwayFromZero(LandrixXmlDecimalMultiply(Item.IT.AsXmlDecimal,
+                ItemF.AsXmlDecimal), 2), ItemIT) then
+              begin
+                while ItemIT.Scale < 2 do
+                  ItemIT.SetValue(ItemIT.Coefficient * 10, ItemIT.Scale + 1);
+                Item.IT := ItemIT;
+              end
+              else
+                Item.IT.Clear;
+            end;
+          end;
           Unmapped(AIndex, 56, 74, 'ZUSCHPR/ZUSCHSU');
         end;
         if FreeQty.HasValue and (QtyTBD or not Item.Qty.HasValue) then
@@ -3624,7 +3704,8 @@ begin
       Report(-1, RuleLevels, gsError, IntToStr(FMixed) + ' time(s) categories and items on one level');
     if FNumberProblems > 0 then
       Report(-1, RuleNumbers, gsWarning, IntToStr(FNumberProblems) +
-        ' ordinal number(s) with an empty level above a filled one or without an item number');
+        ' ordinal number(s) with an empty level above a filled one, without an item number or ' +
+        'with characters other than 0 in the fill columns of the mask (left out)');
     if FMarkProblems > 0 then
       Report(-1, RuleMarks, gsWarning, IntToStr(FMarkProblems) +
         ' text complement(s) without exactly two apostrophes; their text is kept as text');

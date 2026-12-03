@@ -856,6 +856,110 @@ begin
   end;
 end;
 
+{ Review 2026-11: numbers compared by their parts, IT after the factor of
+  the item, characters in the fill columns of the mask. }
+procedure TestReviewCases3;
+var
+  Diags: TLandrixGaebDiagnostics;
+  G: TLandrixGaebXmlGAEB;
+  T: TLandrixGaebTarget;
+  L: TLandrixGaebXmlItemlist;
+  It: TLandrixGaebXmlItem;
+  S: AnsiString;
+begin
+  { item 1 index 2 (' 12') and item 12 ('12 ') are two items }
+  NextNo := 0;
+  S := R(F(F(B('00'), 11, '84'), 63, 'PPI000000')) +
+    R(F(F(B('21'), 3, ' 12'), 12, 'NNN')) +
+    R(F(F(B('23'), 3, ' 12'), 13, '0000001000')) +
+    R(F(F(B('23'), 3, '12 '), 13, '0000002000')) +
+    R(F(B('99'), 70, '00003'));
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(S, Diags, T);
+  try
+    L := G.Award.BoQ.BoQBody.Itemlist;
+    CheckEquals(2, Integer(L.Children.Count), 'two items');
+    It := TLandrixGaebXmlItem(L.Children[0]);
+    CheckEqualsGaebStr('1', It.RNoPart, 'item 1');
+    CheckEqualsGaebStr('2', It.RNoIndex, 'index 2');
+    CheckEqualsGaebStr('10.00', LandrixXmlUtf8ToWide(It.UP.Text), 'its unit price');
+    It := TLandrixGaebXmlItem(L.Children[1]);
+    CheckEqualsGaebStr('12', It.RNoPart, 'item 12');
+    CheckEqualsGaebStr('20.00', LandrixXmlUtf8ToWide(It.UP.Text), 'unit price of item 12');
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+
+  { GB 200.00 with the factor 0.95: IT 190.00 (GB x f) }
+  NextNo := 0;
+  S := R(F(F(B('00'), 11, '84'), 63, 'PPPP00000')) +
+    R(F(F(F(F(F(B('23'), 3, '0010'), 13, '0000010000'), 25, '000000020000'), 38, '00000002000'),
+      49, '0950000')) +
+    R(F(B('99'), 70, '00001'));
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(S, Diags, T);
+  try
+    It := TLandrixGaebXmlItem(G.Award.BoQ.BoQBody.Itemlist.Children[0]);
+    CheckEqualsGaebStr('5.000000', LandrixXmlUtf8ToWide(It.DiscountPcnt.Text), 'discount');
+    CheckEqualsGaebStr('190.00', LandrixXmlUtf8ToWide(It.IT.Text), 'IT after the discount');
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+
+  { a character in a fill column (mask 0) is reported, a zero is not }
+  NextNo := 0;
+  S := R(F(F(B('00'), 11, '83'), 63, 'PPPP00000')) +
+    R(F(F(B('21'), 3, '0010 X'), 12, 'NNN')) +
+    R(F(F(B('21'), 3, '002000'), 12, 'NNN')) +
+    R(F(B('99'), 70, '00002'));
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(S, Diags, T);
+  try
+    CheckEquals(1, Diags.CountOf('GAEB-D90-MAP-013'), 'fill column reported');
+    Check(Pos('1 ordinal', DiagnosticText(Diags, 'GAEB-D90-MAP-013')) = 1, 'one number');
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+
+  { a 23 whose number differs only in a fill column does not belong to the
+    item before it }
+  NextNo := 0;
+  S := R(F(F(B('00'), 11, '84'), 63, 'PPPP00000')) +
+    R(F(F(B('21'), 3, '0010'), 12, 'NNN')) +
+    R(F(F(B('23'), 3, '0010'), 13, '0000001000')) +
+    R(F(F(B('23'), 3, '0010X'), 13, '0000009900')) +
+    R(F(B('99'), 70, '00004'));
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(S, Diags, T);
+  try
+    It := TLandrixGaebXmlItem(G.Award.BoQ.BoQBody.Itemlist.Children[0]);
+    CheckEqualsGaebStr('10.00', LandrixXmlUtf8ToWide(It.UP.Text), 'price of 0010 kept: ' + Diags.ToText);
+    Check(Diags.CountOf('GAEB-D90-MAP-013') >= 1, 'fill column reported');
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+  { the other way round: the item with the fill column takes no 23 of 0010 }
+  NextNo := 0;
+  S := R(F(F(B('00'), 11, '84'), 63, 'PPPP00000')) +
+    R(F(F(B('21'), 3, '0010X'), 12, 'NNN')) +
+    R(F(F(B('23'), 3, '0010X'), 13, '0000001000')) +
+    R(F(F(B('23'), 3, '0010'), 13, '0000009900')) +
+    R(F(B('99'), 70, '00004'));
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(S, Diags, T);
+  try
+    It := TLandrixGaebXmlItem(G.Award.BoQ.BoQBody.Itemlist.Children[0]);
+    CheckEqualsGaebStr('10.00', LandrixXmlUtf8ToWide(It.UP.Text), 'its own price kept: ' + Diags.ToText);
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+end;
+
 procedure TestRejected;
 var
   S: AnsiString;
@@ -1069,6 +1173,7 @@ begin
   RegisterTest('DA90Mapping.LotsAndMoney', TestLotsAndMoney);
   RegisterTest('DA90Mapping.LotsReview', TestLotsReview);
   RegisterTest('DA90Mapping.ManyRemarks', TestManyRemarks);
+  RegisterTest('DA90Mapping.ReviewCases3', TestReviewCases3);
   RegisterTest('DA90Mapping.Rejected', TestRejected);
   RegisterTest('Local.DA90Map', TestLocalMap);
 end;
