@@ -543,6 +543,68 @@ begin
   end;
 end;
 
+{ Review 2026-11: bytes after #end[GAEB] do not decide the character set;
+  a key holds letters, digits and _ only; byte 21 is the paragraph sign. }
+procedure TestReviewCases;
+var
+  Diags: TLandrixGaebDiagnostics;
+  D: TLandrixGaebDA2000Document;
+begin
+  Diags := TLandrixGaebDiagnostics.Create;
+  try
+    D := Parse(Doc('UNICODE', '    [Bez]' + #$C3#$A4 + '[end]' + CRLF) + 'x' + #$FF + CRLF, Diags);
+    try
+      Check(D.Charset = gcsUnicode, 'UTF-8 despite the trailing byte');
+      CheckEqualsGaebStr(W($E4), D.Root.Find('Vergabe').ValueOf('Bez'), 'umlaut as UTF-8');
+      Check(not Diags.HasErrors, 'no error: ' + Diags.ToText);
+      CheckEquals(1, Diags.CountOf('GAEB-BR-D2000-001'), 'trailing text reported');
+    finally
+      D.Free;
+    end;
+    Diags.Clear;
+    D := Parse(Doc('ANSI', '    [Bez Wert [x] Rest' + CRLF + '    [Name]N[end]' + CRLF +
+      '    #begin[Wert X]' + CRLF + '    #end[Wert X]' + CRLF), Diags);
+    try
+      CheckEqualsGaebStr('N', D.Root.Find('Vergabe').ValueOf('Name'), 'next element read');
+      Check(D.Root.Find('Vergabe').Find('Bez Wert [x') = nil, 'no key with a space');
+      Check(Pos('Wert', Diags.ToText) = 0, 'no text of the line in a message: ' + Diags.ToText);
+      CheckEquals(3, Diags.CountOf('GAEB-BR-D2000-002'), 'stray line, #begin and #end reported');
+    finally
+      D.Free;
+    end;
+    Diags.Clear;
+    D := Parse(Doc('ANSI', '    [' + RepeatBytes('K', 64) + ']a[end]' + CRLF +
+      '    [' + RepeatBytes('L', 65) + ']b[end]' + CRLF), Diags);
+    try
+      CheckEqualsGaebStr('a', D.Root.Find('Vergabe').ValueOf(StringOfChar('K', 64)), 'key of 64 characters');
+      CheckEquals(1, Diags.CountOf('GAEB-BR-D2000-002'), 'key of 65 characters is a stray line');
+    finally
+      D.Free;
+    end;
+    Diags.Clear;
+    D := Parse(Doc('OEM', '    [Bez]' + #21 + ' 2 &#21;[end]' + CRLF), Diags);
+    try
+      CheckEqualsGaebStr(W($A7) + ' 2 ' + W($A7), D.Root.Find('Vergabe').ValueOf('Bez'), 'OEM: byte 21');
+    finally
+      D.Free;
+    end;
+    D := Parse(Doc('ANSI', '    [Bez]' + #21 + '&#21;[end]' + CRLF), Diags);
+    try
+      CheckEqualsGaebStr(W($A7) + W($A7), D.Root.Find('Vergabe').ValueOf('Bez'), 'ANSI: byte 21');
+    finally
+      D.Free;
+    end;
+    D := Parse(#$EF#$BB#$BF + Doc('UNICODE', '    [Bez]' + #21 + '&#21;[end]' + CRLF), Diags);
+    try
+      CheckEqualsGaebStr(W($A7) + W($A7), D.Root.Find('Vergabe').ValueOf('Bez'), 'UTF-8: byte 21');
+    finally
+      D.Free;
+    end;
+  finally
+    Diags.Free;
+  end;
+end;
+
 procedure TestLocalParse;
 var
   I: Integer;
@@ -586,6 +648,7 @@ begin
   RegisterTest('DA2000Parser.Rejected', TestRejected);
   RegisterTest('DA2000Parser.LineEnds', TestLineEnds);
   RegisterTest('DA2000Parser.SplitStructure', TestSplitStructure);
+  RegisterTest('DA2000Parser.ReviewCases', TestReviewCases);
   RegisterTest('Local.DA2000Parse', TestLocalParse);
 end;
 

@@ -164,6 +164,8 @@ const
     untrusted, so the stack takes one Integer per change of state, never
     one record per group }
   StateCodes = 512;
+  { characters of a bookmark name kept }
+  MaxBookmarkName = 256;
   MaxRepeat = MaxInt div StateCodes;
   { control word uc: a larger count skips this many fallback characters }
   MaxUc = 15;
@@ -364,11 +366,12 @@ var
   I: Integer;
 begin
   Result := '';
+  SetLength(Result, Length(S));
   for I := 1 to Length(S) do
     if Ord(S[I]) < 128 then
-      Result := Result + Char(Ord(S[I]))
+      Result[I] := Char(Ord(S[I]))
     else
-      Result := Result + '?';
+      Result[I] := '?';
   Result := Trim(Result);
 end;
 
@@ -483,7 +486,10 @@ begin
     Exit;
   if FState.Dest <> 0 then
   begin
-    FName.Add(C);
+    { bookmark names are short (TA01, TB01, field names); a longer one
+      is no mark and is not kept whole }
+    if FName.Len < MaxBookmarkName then
+      FName.Add(C);
     Exit;
   end;
   if not FMarkOpen then
@@ -778,7 +784,13 @@ begin
     begin
       FUcSkip := 0;
       if FState.Dest <> 0 then
+      begin
         Bookmark(FState.Dest = 1, AsciiName(FName.Text));
+        { the bookmark group ends here, also where a surplus brace leaves
+          no state to restore }
+        FState.Dest := 0;
+        FName.Clear;
+      end;
       if FDepth > 0 then
       begin
         FState := UnpackState(FStack[FDepth - 1] mod StateCodes);

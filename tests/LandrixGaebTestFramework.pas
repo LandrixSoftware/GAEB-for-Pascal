@@ -90,6 +90,12 @@ function Bytes(const Values: array of Byte): AnsiString;
 function Utf8Bytes(const Values: array of Byte): TLandrixXmlUtf8;
 { Builds a TLandrixXmlWide from UTF-16 code units. }
 function Wide(const Units: array of Word): TLandrixXmlWide;
+{ N times the byte C, as AnsiString or as TLandrixXmlUtf8 (no code page
+  conversion, no warning on Delphi 2009+). }
+function RepeatBytes(C: AnsiChar; N: Integer): AnsiString;
+function RepeatUtf8(C: AnsiChar; N: Integer): TLandrixXmlUtf8;
+{ Pos on byte strings without a conversion to string. }
+function PosBytes(const Sub, S: AnsiString): Integer;
 
 { Root directory of the repository (contains tests/data). Taken from the
   first command line parameter that is not a filter, else the current
@@ -308,6 +314,27 @@ begin
   SetLength(Result, Length(Values));
   for I := 0 to Integer(High(Values)) do
     Result[I + 1] := AnsiChar(Values[I]);
+end;
+
+function RepeatBytes(C: AnsiChar; N: Integer): AnsiString;
+begin
+  Result := '';
+  SetLength(Result, N);
+  if N > 0 then
+    FillChar(Result[1], N, C);
+end;
+
+function RepeatUtf8(C: AnsiChar; N: Integer): TLandrixXmlUtf8;
+begin
+  Result := '';
+  SetLength(Result, N);
+  if N > 0 then
+    FillChar(Result[1], N, C);
+end;
+
+function PosBytes(const Sub, S: AnsiString): Integer;
+begin
+  Result := Pos(Sub, S);
 end;
 
 function Wide(const Units: array of Word): TLandrixXmlWide;

@@ -84,16 +84,16 @@ name keys, lines and counts, never values.
 | Rule | Severity | What happens |
 |---|---|---|
 | `GAEB-BR-D2000-001` | error / information | `#begin[GAEB]` after empty lines: read from there on (other text before it is no GAEB DA 2000 file); text after `#end[GAEB]` is ignored (information) |
-| `GAEB-BR-D2000-002` | error | stray lines, objects outside `GAEB`, a `#begin` without closing bracket and an `#end` without its object are ignored; objects not closed before the `#end` of an enclosing object are closed there and keep their content |
+| `GAEB-BR-D2000-002` | error | stray lines (also an element whose key is not letters, digits and `_` in brackets), objects outside `GAEB`, a `#begin` without such a name in brackets and an `#end` without its object are ignored; objects not closed before the `#end` of an enclosing object are closed there and keep their content |
 | `GAEB-BR-D2000-004` | information | `&#...;` that is no valid escape stays text |
-| `GAEB-BR-D2000-006` | information / warning / error | `Zeichensatz` missing or unknown: ANSI (Windows-1252); a UTF-8 byte order mark wins over the header; `UNICODE` is read as UTF-8; without a byte order mark, bytes that are not UTF-8 are read as ANSI (error) |
+| `GAEB-BR-D2000-006` | information / warning / error | `Zeichensatz` missing or unknown: ANSI (Windows-1252); a UTF-8 byte order mark wins over the header; `UNICODE` is read as UTF-8; without a byte order mark, bytes that are not UTF-8 are read as ANSI (error), and only the bytes up to the line of `#end[GAEB]` decide; byte 21 (and `&#21;`) is the paragraph sign `§` in every character set |
 | `GAEB-BR-D2000-007` | warning | the counters `m\|n` after `#end[GAEB]` (objects including `GAEB`, elements including empty ones) differ from the file or have another form; missing counters are not reported |
 | `GAEB-BR-D2000-014` | information | empty elements count as missing |
 | `GAEB-BR-D2000-029` | information | continuation lines indented to the column of the key's bracket are read as continuation |
 | `GAEB-BR-D2000-008` | error | a number that cannot be read is left out |
-| `GAEB-BR-D2000-009` | warning | a date without points is read as `TTMMJJJJ`, a time with seconds is taken; other forms are left out |
+| `GAEB-BR-D2000-009` | warning | a date without points is read as `TTMMJJJJ`, a time with seconds is taken; other forms and dates or times that do not exist (`31.02.2026`, `25:00`) are left out |
 | `GAEB-BR-D2000-010` | warning | `BezText` (not defined) is read as `Bez` |
-| `GAEB-BR-D2000-015` | error | parts of an ordinal number that do not fit `LVGlied` are left out |
+| `GAEB-BR-D2000-015` | error | parts of an ordinal number that do not fit `LVGlied` (also characters behind the last level) are left out; a `LVGlied` without a usable `Laenge` and more than 7 `LVGlied` (the levels of `BoQBkdn`) are reported |
 | `GAEB-BR-D2000-016` | error | categories and items on one level |
 | `GAEB-D2000-MAP-003` | warning | text complement marks that do not pair stay text |
 | `GAEB-D2000-MAP-004` | warning | values outside the values of GAEB DA 2000 (codes, lengths, ranges) are left out; texts that are only too long (catalogue names, `TLKNr`, text parts of `STLBBau`) are kept |

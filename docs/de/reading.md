@@ -90,16 +90,16 @@ Werte.
 | Regel | Schwere | Was geschieht |
 |---|---|---|
 | `GAEB-BR-D2000-001` | Fehler / Hinweis | `#begin[GAEB]` nach Leerzeilen: ab dort gelesen (anderer Text davor ist keine GAEB-DA-2000-Datei); Text nach `#end[GAEB]` wird übergangen (Hinweis) |
-| `GAEB-BR-D2000-002` | Fehler | verirrte Zeilen, Objekte außerhalb von `GAEB`, ein `#begin` ohne schließende Klammer und ein `#end` ohne sein Objekt werden übergangen; Objekte, die vor dem `#end` eines umgebenden Objekts nicht geschlossen sind, werden dort geschlossen und behalten ihren Inhalt |
+| `GAEB-BR-D2000-002` | Fehler | verirrte Zeilen (auch ein Element, dessen Schlüssel nicht aus Buchstaben, Ziffern und `_` in Klammern besteht), Objekte außerhalb von `GAEB`, ein `#begin` ohne einen solchen Namen in Klammern und ein `#end` ohne sein Objekt werden übergangen; Objekte, die vor dem `#end` eines umgebenden Objekts nicht geschlossen sind, werden dort geschlossen und behalten ihren Inhalt |
 | `GAEB-BR-D2000-004` | Hinweis | `&#...;`, das keine gültige Ersetzung ist, bleibt Text |
-| `GAEB-BR-D2000-006` | Hinweis / Warnung / Fehler | `Zeichensatz` fehlt oder unbekannt: ANSI (Windows-1252); eine UTF-8-Bytereihenfolgemarke geht dem Kopf vor; `UNICODE` wird als UTF-8 gelesen; ohne Bytereihenfolgemarke werden Bytes, die kein UTF-8 sind, als ANSI gelesen (Fehler) |
+| `GAEB-BR-D2000-006` | Hinweis / Warnung / Fehler | `Zeichensatz` fehlt oder unbekannt: ANSI (Windows-1252); eine UTF-8-Bytereihenfolgemarke geht dem Kopf vor; `UNICODE` wird als UTF-8 gelesen; ohne Bytereihenfolgemarke werden Bytes, die kein UTF-8 sind, als ANSI gelesen (Fehler), und es entscheiden nur die Bytes bis zur Zeile von `#end[GAEB]`; Byte 21 (und `&#21;`) ist in jedem Zeichensatz das Paragrafenzeichen `§` |
 | `GAEB-BR-D2000-007` | Warnung | die Zähler `m\|n` nach `#end[GAEB]` (Objekte samt `GAEB`, Elemente samt leeren) weichen von der Datei ab oder haben eine andere Form; fehlende Zähler werden nicht gemeldet |
 | `GAEB-BR-D2000-014` | Hinweis | leere Elemente gelten als fehlend |
 | `GAEB-BR-D2000-029` | Hinweis | Folgezeilen, die bis zur Spalte der Schlüsselklammer eingerückt sind, werden als Fortsetzung gelesen |
 | `GAEB-BR-D2000-008` | Fehler | eine Zahl, die sich nicht lesen lässt, fällt weg |
-| `GAEB-BR-D2000-009` | Warnung | ein Datum ohne Punkte wird als `TTMMJJJJ` gelesen, eine Uhrzeit mit Sekunden übernommen; andere Formen fallen weg |
+| `GAEB-BR-D2000-009` | Warnung | ein Datum ohne Punkte wird als `TTMMJJJJ` gelesen, eine Uhrzeit mit Sekunden übernommen; andere Formen und Daten oder Uhrzeiten, die es nicht gibt (`31.02.2026`, `25:00`), fallen weg |
 | `GAEB-BR-D2000-010` | Warnung | `BezText` (nicht festgelegt) wird als `Bez` gelesen |
-| `GAEB-BR-D2000-015` | Fehler | Teile einer Ordnungszahl, die nicht zu `LVGlied` passen, fallen weg |
+| `GAEB-BR-D2000-015` | Fehler | Teile einer Ordnungszahl, die nicht zu `LVGlied` passen (auch Zeichen hinter der letzten Stufe), fallen weg; ein `LVGlied` ohne brauchbare `Laenge` und mehr als 7 `LVGlied` (die Stufen von `BoQBkdn`) werden gemeldet |
 | `GAEB-BR-D2000-016` | Fehler | Bereiche und Positionen auf einer Stufe |
 | `GAEB-D2000-MAP-003` | Warnung | Marken von Textergänzungen ohne Gegenstück bleiben Text |
 | `GAEB-D2000-MAP-004` | Warnung | Werte außerhalb der Werte von GAEB DA 2000 (Kennungen, Längen, Bereiche) fallen weg; Texte, die nur zu lang sind (Katalognamen, `TLKNr`, Textteile von `STLBBau`), bleiben |

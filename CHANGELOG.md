@@ -11,6 +11,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - LandrixXML 0.5.1 (Git submodule, was 0.4.0).
 
+### Fixed
+
+- GAEB DA 2000: a date or time that does not exist (31.02.2026, 25:99) is left out and
+  reported (GAEB-BR-D2000-009) instead of being taken into the model.
+- GAEB DA 2000: an ordinal number (of an item or a category) longer than the breakdown
+  and a `LVGlied` without a usable `Laenge` are reported (GAEB-BR-D2000-015); the
+  characters were cut off silently, so that two items could become one.
+- GAEB DA 2000: bytes after the line of `#end[GAEB]` no longer decide the character set
+  of the file.
+- GAEB DA 2000: a key or object name holds letters, digits and `_` only; a line whose
+  closing bracket is missing is a stray line (GAEB-BR-D2000-002) instead of taking text
+  of the value as a key into the messages.
+- GAEB DA 2000: byte 21 (and `&#21;`) is the paragraph sign; it was removed as a control
+  character.
+
+### Security
+
+- GAEB DA 2000: `LVGlied` beyond the seven levels of `BoQBkdn` are ignored and reported,
+  and no more levels are derived from the ordinal numbers.
+
 
 ## Releases
 

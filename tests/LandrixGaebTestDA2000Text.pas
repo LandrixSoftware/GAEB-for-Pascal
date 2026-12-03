@@ -311,7 +311,7 @@ const
     '{\rtf1 \uc99\u65 abc');
 var
   T: TLandrixGaebDA2000Text;
-  I: Integer;
+  I, N: Integer;
   S: TLandrixGaebString;
 begin
   for I := 0 to High(Inputs) do
@@ -330,6 +330,21 @@ begin
   T := ReadText(S);
   try
     CheckEqualsGaebStr('xy', T.PlainText, 'deep nesting');
+  finally
+    T.Free;
+  end;
+  { a long bookmark name and many surplus braces: linear (each brace read
+    the whole name again) }
+  S := '{\rtf1 {\*\bkmkstart ';
+  I := Length(S);
+  SetLength(S, I + 200000);
+  for N := I + 1 to I + 100000 do
+    S[N] := 'A';
+  for N := I + 100001 to I + 200000 do
+    S[N] := '}';
+  T := ReadText(S + 'z');
+  try
+    CheckEqualsGaebStr('z', T.PlainText, 'text after the surplus braces');
   finally
     T.Free;
   end;

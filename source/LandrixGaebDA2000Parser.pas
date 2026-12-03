@@ -338,6 +338,9 @@ type
     FCurrent: TLandrixGaebDA2000Node;
     FDepth: Integer;
     FDone: Boolean;
+    { end of the line of #end[GAEB]: what follows does not decide the
+      character set }
+    FDoneEnd: PAnsiChar;
     FLineNo: Integer;
     FLineStart, FQ: PAnsiChar;
     { value spanning lines }
@@ -512,12 +515,13 @@ var
   Name: string;
   Node: TLandrixGaebDA2000Node;
 begin
+  { a name as a key: letters, digits and _ (at most 64) }
   Close := 7;
-  while (Close < Len) and (FQ[Close] <> ']') do
+  while (Close < Len) and (Close < 71) and (FQ[Close] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) do
     Inc(Close);
-  if Close >= Len then
+  if (Close >= Len) or (Close = 7) or (FQ[Close] <> ']') then
   begin
-    Report(RuleBalance, gsError, FLineNo, '#begin without closing bracket ignored');
+    Report(RuleBalance, gsError, FLineNo, '#begin without a name of letters, digits and _ in brackets ignored');
     Exit;
   end;
   Name := BytesToStr(FQ + 7, Close - 7);
@@ -593,10 +597,13 @@ var
   Raw: AnsiString;
   Rest: PAnsiChar;
 begin
+  { a key holds letters, digits and _ only (at most 64): a line whose
+    bracket is missing would else take text of the value as key, and keys
+    appear in messages }
   Close := 1;
-  while (Close < Len) and (FQ[Close] <> ']') do
+  while (Close < Len) and (Close < 65) and (FQ[Close] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) do
     Inc(Close);
-  if (Close >= Len) or (FCurrent = nil) then
+  if (Close >= Len) or (Close = 1) or (FQ[Close] <> ']') or (FCurrent = nil) then
   begin
     if FStray = 0 then
       FStrayLine := FLineNo;
@@ -649,7 +656,11 @@ begin
   if (Len >= 7) and SameTextAt(FQ, 7, '#begin[') then
     BeginObject(Len)
   else if (Len >= 5) and SameTextAt(FQ, 5, '#end[') then
-    EndObject(Len)
+  begin
+    EndObject(Len);
+    if FDone then
+      FDoneEnd := LineEnd;
+  end
   else if FQ[0] = '[' then
     Element(LineEnd, Len)
   else
@@ -741,9 +752,18 @@ var
     end;
   end;
 
+  { byte 21 is the paragraph sign in GAEB DA 2000 (the glyph of the DOS
+    code pages), in every character set; as a control character XML
+    could not carry it
+    DE: Byte 21 ist in GAEB DA 2000 das Paragrafenzeichen (das Zeichen der
+    DOS-Codepages), in jedem Zeichensatz; als Steuerzeichen koennte XML
+    es nicht tragen }
   function SingleByte(AByte: Cardinal): Cardinal;
   begin
-    Result := LandrixGaebDA2000CharOfByte(Byte(AByte), FCharset = gcsOem);
+    if AByte = 21 then
+      Result := $A7
+    else
+      Result := LandrixGaebDA2000CharOfByte(Byte(AByte), FCharset = gcsOem);
   end;
 
 begin
@@ -776,7 +796,7 @@ begin
           Valid := (CP > 0) and (CP <= 255);
       if Valid then
       begin
-        if FUtf8 then
+        if FUtf8 and (CP <> 21) then
           Put(CP)
         else
           Put(SingleByte(CP));
@@ -870,7 +890,12 @@ begin
     if FIndentAtKey > 0 then
       Report(RuleIndent, gsInformation, FIndentLine, IntToStr(FIndentAtKey) +
         ' continuation line(s) indented to the column of the key''s bracket');
-    ChooseCharset(ACharset, Start, Integer(Stop - Start), HasBom);
+    { bytes after the line of #end[GAEB] are ignored (GAEB-BR-D2000-001)
+      and do not decide the character set }
+    if FDoneEnd <> nil then
+      ChooseCharset(ACharset, Start, Integer(FDoneEnd - Start), HasBom)
+    else
+      ChooseCharset(ACharset, Start, Integer(Stop - Start), HasBom);
     DecodeTree(FDoc.FRoot);
     if FBadEscapes > 0 then
       Report(RuleEscape, gsInformation, 0, IntToStr(FBadEscapes) +

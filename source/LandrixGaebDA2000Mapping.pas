@@ -70,11 +70,14 @@
 
   Diagnostics (rule identifiers):
     GAEB-BR-D2000-008 error        a number that is no decimal number
-    GAEB-BR-D2000-009 warning      a date or time in another form
+    GAEB-BR-D2000-009 warning      a date or time in another form, or one
+                                   that does not exist (31.02., 25:00)
     GAEB-BR-D2000-010 warning      a key GAEB DA 2000 does not define, read
                                    as the defined one (BezText as Bez)
     GAEB-BR-D2000-015 error        ordinal numbers that do not fit the
-                                   breakdown (once per file with a count)
+                                   breakdown, LVGlied without a usable
+                                   Laenge, more than 7 LVGlied (once per
+                                   file and kind with a count)
     GAEB-BR-D2000-016 error        categories and items on one level
     GAEB-D2000-MAP-001 information an element or object not mapped (once
                                    per key with the number of uses)
@@ -202,6 +205,8 @@ const
   RuleDate = 'GAEB-BR-D2000-009';
   RuleUndefined = 'GAEB-BR-D2000-010';
   RuleBreakdown = 'GAEB-BR-D2000-015';
+  { levels of BoQBkdn (maxOccurs of the XSD) }
+  MaxLevels = 7;
   RuleLevels = 'GAEB-BR-D2000-016';
   RuleNotMapped = 'GAEB-D2000-MAP-001';
   RuleFormat = 'GAEB-D2000-MAP-002';
@@ -285,7 +290,7 @@ type
     FMarkProblems: Integer;
     FControlChars: Integer;
     { ordinal numbers that do not fit the breakdown }
-    FBadNumbers: Integer;
+    FBadNumbers, FBadLengths, FExtraLevels: Integer;
     { set while FillNum looks at the numbers: nothing is counted twice }
     FQuiet: Boolean;
     { totals whose Summe is unusable (may be nil) }
@@ -375,7 +380,9 @@ function AsciiOf(const S: TLandrixGaebString): string;
 var
   I: Integer;
 begin
+  { sized once: a value of the file may be long (linear, not quadratic) }
   Result := '';
+  SetLength(Result, Length(S));
   for I := 1 to Length(S) do
   begin
     if Ord(S[I]) >= 128 then
@@ -383,7 +390,7 @@ begin
       Result := '';
       Exit;
     end;
-    Result := Result + Char(Ord(S[I]));
+    Result[I] := Char(Ord(S[I]));
   end;
 end;
 
@@ -750,6 +757,38 @@ begin
   Result := (Length(S) = 2) and (S[1] >= '0') and (S[1] <= '9') and (S[2] >= '0') and (S[2] <= '9');
 end;
 
+{ True if the digits AY, AM and AD (four, two and two) are a day of the
+  calendar (year 1 onwards). }
+function IsDay(const AY, AM, AD: string): Boolean;
+var
+  Y, M, D, Days: Integer;
+begin
+  Y := StrToInt(AY);
+  M := StrToInt(AM);
+  D := StrToInt(AD);
+  Result := False;
+  if (Y < 1) or (M < 1) or (M > 12) or (D < 1) then
+    Exit;
+  case M of
+    2:
+      if ((Y mod 4 = 0) and (Y mod 100 <> 0)) or (Y mod 400 = 0) then
+        Days := 29
+      else
+        Days := 28;
+    4, 6, 9, 11:
+      Days := 30;
+  else
+    Days := 31;
+  end;
+  Result := D <= Days;
+end;
+
+{ True if the two-digit AH, AM and ASec are a time of day. }
+function IsTime(const AH, AM, ASec: string): Boolean;
+begin
+  Result := (StrToInt(AH) <= 23) and (StrToInt(AM) <= 59) and (StrToInt(ASec) <= 59);
+end;
+
 function TMapper.DateOf(ANode: TLandrixGaebDA2000Node; const AKey: string): TLandrixGaebString;
 var
   N: TLandrixGaebDA2000Node;
@@ -776,13 +815,21 @@ begin
     if (P2 > 0) and TwoDigits(D) and TwoDigits(M) and (Length(Y) = 4) and
       TwoDigits(Copy(Y, 1, 2)) and TwoDigits(Copy(Y, 3, 2)) then
     begin
-      Result := W(Y + '-' + M + '-' + D);
+      if IsDay(Y, M, D) then
+        Result := W(Y + '-' + M + '-' + D)
+      else
+        Report(N, RuleDate, gsWarning, AKey + ': no day of the calendar, not mapped');
       Exit;
     end;
   end
   else if (Length(S) = 8) and TwoDigits(Copy(S, 1, 2)) and TwoDigits(Copy(S, 3, 2)) and
     TwoDigits(Copy(S, 5, 2)) and TwoDigits(Copy(S, 7, 2)) then
   begin
+    if not IsDay(Copy(S, 5, 4), Copy(S, 3, 2), Copy(S, 1, 2)) then
+    begin
+      Report(N, RuleDate, gsWarning, AKey + ': no day of the calendar, not mapped');
+      Exit;
+    end;
     { TTMMJJJJ without points occurs in practice }
     Report(N, RuleDate, gsWarning, AKey + ': date without points, read as TTMMJJJJ');
     Result := W(Copy(S, 5, 4) + '-' + Copy(S, 3, 2) + '-' + Copy(S, 1, 2));
@@ -801,8 +848,15 @@ begin
   if (N = nil) or N.IsObject then
     Exit;
   S := AsciiOf(TrimW(N.Value));
-  if (Length(S) = 5) and TwoDigits(Copy(S, 1, 2)) and (S[3] = ':') and TwoDigits(Copy(S, 4, 2)) then
+  if (Length(S) = 5) and TwoDigits(Copy(S, 1, 2)) and (S[3] = ':') and TwoDigits(Copy(S, 4, 2)) and
+    not IsTime(Copy(S, 1, 2), Copy(S, 4, 2), '00') then
+    Report(N, RuleDate, gsWarning, AKey + ': no time of day, not mapped')
+  else if (Length(S) = 5) and TwoDigits(Copy(S, 1, 2)) and (S[3] = ':') and TwoDigits(Copy(S, 4, 2)) then
     Result := W(S + ':00')
+  else if (Length(S) = 8) and TwoDigits(Copy(S, 1, 2)) and (S[3] = ':') and
+    TwoDigits(Copy(S, 4, 2)) and (S[6] = ':') and TwoDigits(Copy(S, 7, 2)) and
+    not IsTime(Copy(S, 1, 2), Copy(S, 4, 2), Copy(S, 7, 2)) then
+    Report(N, RuleDate, gsWarning, AKey + ': no time of day, not mapped')
   else if (Length(S) = 8) and TwoDigits(Copy(S, 1, 2)) and (S[3] = ':') and
     TwoDigits(Copy(S, 4, 2)) and (S[6] = ':') and TwoDigits(Copy(S, 7, 2)) then
   begin
@@ -1487,6 +1541,10 @@ var
           Continue;
         if CompareText(ANode[I].Key, 'LVBereich') = 0 then
         begin
+          { at most 6 category levels and the item level (BoQBkdn has 7);
+            deeper categories are reported by Part }
+          if ADepth >= MaxLevels - 1 then
+            Continue;
           if Length(FLevels) <= ADepth then
           begin
             SetLength(FLevels, ADepth + 1);
@@ -1512,6 +1570,13 @@ begin
     G := Child(Info, 'LVGlied');
     if G = nil then
       Break;
+    { BoQBkdn has at most 7 levels (XSD); more are no breakdown, and each
+      item would search all of them }
+    if N >= MaxLevels then
+    begin
+      Inc(FExtraLevels);
+      Continue;
+    end;
     Kind := Enum(G, 'Typ', 'Los|LVStufe|Position|Index', 'Lot|BoQLevel|Item|Index');
     Lbl := Str(G, 'Bez');
     { not defined by GAEB DA 2000, written by the GAEB Toolbox (owner
@@ -1535,8 +1600,12 @@ begin
     SetLength(FLevels, N + 1);
     FLevels[N].Kind := K;
     FLevels[N].Length := 0;
-    if Len.HasValue and (Len.Scale = 0) and (Len.Coefficient >= 0) and (Len.Coefficient < 100) then
-      FLevels[N].Length := Integer(Len.Coefficient);
+    if Len.HasValue and (Len.Scale = 0) and (Len.Coefficient > 0) and (Len.Coefficient < 100) then
+      FLevels[N].Length := Integer(Len.Coefficient)
+    else
+      { without a usable length the parts of the level cannot be told
+        apart: reported (GAEB-BR-D2000-015), the parts stay empty }
+      Inc(FBadLengths);
     Inc(N);
     Bkdn := AInfo.BoQBkdn.Add;
     Bkdn.Present := True;
@@ -1568,7 +1637,7 @@ end;
 function TMapper.Part(const AOZ: TLandrixGaebString; ALevel: Integer;
   out AIndex: TLandrixGaebString): TLandrixGaebString;
 var
-  I, Start, Depth: Integer;
+  I, Start, Depth, Total, Used: Integer;
   HasIndex: Boolean;
   Own: TLandrixGaebString;
 
@@ -1605,6 +1674,13 @@ begin
       if Depth = ALevel then
       begin
         Result := Slice(Start, FLevels[I].Length);
+        { characters behind the level would be cut off: 011 and 012 under
+          a level length of 2 would both become 01 }
+        Used := Length(AOZ);
+        while (Used > 0) and (AOZ[Used] = ' ') do
+          Dec(Used);
+        if (Used > Start + FLevels[I].Length - 1) and not FQuiet then
+          Inc(FBadNumbers);
         Exit;
       end;
     end
@@ -1623,8 +1699,20 @@ begin
         Exit;
       end;
       Result := Slice(Start, FLevels[I].Length);
-      if HasIndex and (Length(AOZ) >= Start + FLevels[I].Length) then
-        AIndex := TrimW(Copy(AOZ, Start + FLevels[I].Length, MaxInt));
+      Total := Start + FLevels[I].Length - 1;
+      if HasIndex then
+      begin
+        if Length(AOZ) >= Start + FLevels[I].Length then
+          AIndex := TrimW(Copy(AOZ, Start + FLevels[I].Length, FLevels[I + 1].Length));
+        Inc(Total, FLevels[I + 1].Length);
+      end;
+      { characters behind the last level would be cut off, and 741 and 742
+        under an item length of 2 would both become 74: counted }
+      Used := Length(AOZ);
+      while (Used > 0) and (AOZ[Used] = ' ') do
+        Dec(Used);
+      if (Used > Total) and not FQuiet then
+        Inc(FBadNumbers);
       Exit;
     end;
     Inc(Start, FLevels[I].Length);
@@ -2854,6 +2942,12 @@ begin
     if FBadNumbers > 0 then
       Report(nil, RuleBreakdown, gsError, IntToStr(FBadNumbers) +
         ' ordinal number part(s) that do not fit the breakdown (LVGlied); left out');
+    if FExtraLevels > 0 then
+      Report(nil, RuleBreakdown, gsError, IntToStr(FExtraLevels) +
+        ' LVGlied beyond the ' + IntToStr(MaxLevels) + ' levels of BoQBkdn ignored');
+    if FBadLengths > 0 then
+      Report(nil, RuleBreakdown, gsError, IntToStr(FBadLengths) +
+        ' LVGlied without a usable Laenge (a whole number from 1 to 99); the parts of the level are left out');
     if FControlChars > 0 then
       Report(nil, RuleControl, gsWarning, IntToStr(FControlChars) +
         ' control character(s) removed (not allowed in XML)');

@@ -1279,6 +1279,102 @@ begin
   end;
 end;
 
+{ Review 2026-11: dates and times that do not exist, numbers longer than
+  the breakdown, LVGlied without a usable Laenge. }
+procedure TestReviewCases2026;
+var
+  Diags: TLandrixGaebDiagnostics;
+  G: TLandrixGaebXmlGAEB;
+  T: TLandrixGaebTarget;
+  L: TLandrixGaebXmlItemlist;
+  S: AnsiString;
+  I: Integer;
+begin
+  Diags := TLandrixGaebDiagnostics.Create;
+  S := Head('84');
+  I := PosBytes('10:30', S);
+  S := Copy(S, 1, I - 1) + '25:99' + Copy(S, I + 5, MaxInt);
+  G := MapText(S +
+    Lines(['#begin[LV]', '#begin[LVInfo]', '[Datum]31.02.2026[end]',
+    '#begin[LVGlied]', '[Typ]Position[end]', '[Laenge]2[end]', '#end[LVGlied]', '#end[LVInfo]',
+    '#begin[Position]', '[OZ]741[end]', '[EP]1[end]', '#end[Position]',
+    '#begin[Position]', '[OZ]742[end]', '[EP]2[end]', '#end[Position]', '#end[LV]']) + Tail, Diags, T);
+  try
+    CheckEqualsGaebStr('', G.Award.BoQ.BoQInfo.Date, 'no 31 February');
+    CheckEqualsGaebStr('', G.GAEBInfo.Time, 'no 25:99');
+    CheckEquals(2, Diags.CountOf('GAEB-BR-D2000-009'), 'date and time reported');
+    L := G.Award.BoQ.BoQBody.Itemlist;
+    CheckEquals(2, Integer(L.Children.Count), 'both items');
+    CheckEquals(1, Diags.CountOf('GAEB-BR-D2000-015'), 'overlong numbers reported');
+    Check(Pos('2 ordinal number part(s)', Diags.ToText) > 0,
+      'both counted: ' + Diags.ToText);
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(Head('84') + Lines(['#begin[LV]', '#begin[LVInfo]',
+    '#begin[LVGlied]', '[Typ]LVStufe[end]', '#end[LVGlied]',
+    '#begin[LVGlied]', '[Typ]Position[end]', '[Laenge]4[end]', '#end[LVGlied]', '#end[LVInfo]',
+    '#begin[LVBereich]', '[OZ]01[end]', '[Bez]B[end]',
+    '#begin[Position]', '[OZ]010010[end]', '#end[Position]', '#end[LVBereich]', '#end[LV]']) + Tail, Diags, T);
+  try
+    Check(Pos('LVGlied without a usable Laenge', Diags.ToText) > 0,
+      'missing Laenge reported: ' + Diags.ToText);
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+  { more LVGlied than the seven levels of BoQBkdn }
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(Head('84') + Lines(['#begin[LV]', '#begin[LVInfo]',
+    '#begin[LVGlied]', '[Typ]LVStufe[end]', '[Laenge]1[end]', '#end[LVGlied]',
+    '#begin[LVGlied]', '[Typ]LVStufe[end]', '[Laenge]1[end]', '#end[LVGlied]',
+    '#begin[LVGlied]', '[Typ]LVStufe[end]', '[Laenge]1[end]', '#end[LVGlied]',
+    '#begin[LVGlied]', '[Typ]LVStufe[end]', '[Laenge]1[end]', '#end[LVGlied]',
+    '#begin[LVGlied]', '[Typ]LVStufe[end]', '[Laenge]1[end]', '#end[LVGlied]',
+    '#begin[LVGlied]', '[Typ]LVStufe[end]', '[Laenge]1[end]', '#end[LVGlied]',
+    '#begin[LVGlied]', '[Typ]Position[end]', '[Laenge]2[end]', '#end[LVGlied]',
+    '#begin[LVGlied]', '[Typ]Position[end]', '[Laenge]2[end]', '#end[LVGlied]',
+    '#end[LVInfo]', '#end[LV]']) + Tail, Diags, T);
+  try
+    Check(Pos('LVGlied beyond the 7 levels of BoQBkdn ignored', Diags.ToText) > 0,
+      'extra level reported: ' + Diags.ToText);
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+  { category numbers longer than their level }
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(Head('84') + Lines(['#begin[LV]', '#begin[LVInfo]',
+    '#begin[LVGlied]', '[Typ]LVStufe[end]', '[Laenge]2[end]', '#end[LVGlied]',
+    '#begin[LVGlied]', '[Typ]Position[end]', '[Laenge]2[end]', '#end[LVGlied]', '#end[LVInfo]',
+    '#begin[LVBereich]', '[OZ]011[end]', '[Bez]A[end]', '#end[LVBereich]',
+    '#begin[LVBereich]', '[OZ]012[end]', '[Bez]B[end]', '#end[LVBereich]', '#end[LV]']) + Tail, Diags, T);
+  try
+    CheckEquals(1, Diags.CountOf('GAEB-BR-D2000-015'), 'overlong category numbers: ' + Diags.ToText);
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+  { without LVGlied: no more than 7 derived levels }
+  S := '#begin[LV]';
+  for I := 1 to 9 do
+    S := S + CRLF + '#begin[LVBereich]' + CRLF + '[OZ]' + RepeatBytes('1', I) + '[end]' + CRLF + '[Bez]B[end]';
+  S := S + CRLF + '#begin[Position]' + CRLF + '[OZ]' + RepeatBytes('1', 10) + '[end]' + CRLF + '#end[Position]';
+  for I := 1 to 9 do
+    S := S + CRLF + '#end[LVBereich]';
+  S := S + CRLF + '#end[LV]' + CRLF;
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(Head('84') + S + Tail, Diags, T);
+  try
+    Check(G.Award.BoQ.BoQInfo.BoQBkdn.Count <= 7, 'at most 7 levels: ' + Diags.ToText);
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+end;
+
 procedure TestLocalMap;
 var
   I, J, Best: Integer;
@@ -1522,6 +1618,7 @@ begin
   RegisterTest('DA2000Mapping.Lots', TestLots);
   RegisterTest('DA2000Mapping.Maintenance', TestMaintenance);
   RegisterTest('DA2000Mapping.LargeInput', TestLargeInput);
+  RegisterTest('DA2000Mapping.Review2026', TestReviewCases2026);
   RegisterTest('Local.DA2000Map', TestLocalMap);
 end;
 
