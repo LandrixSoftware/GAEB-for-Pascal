@@ -195,7 +195,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('Name1') then
           begin
-            if C.Order(Last, 0, True, (O.Name1 <> '')) then
+            if C.Order(Last, 0, True, ((O.Name1 <> '') or O.IsMarkedEmpty('Name1'))) then
             begin
               O.Name1 := C.ElementText;
               if O.Name1 = '' then
@@ -204,7 +204,7 @@ begin
           end
           else if C.NameIs('Name2') then
           begin
-            if C.Order(Last, 1, True, (O.Name2 <> '')) then
+            if C.Order(Last, 1, True, ((O.Name2 <> '') or O.IsMarkedEmpty('Name2'))) then
             begin
               O.Name2 := C.ElementText;
               if O.Name2 = '' then
@@ -213,7 +213,7 @@ begin
           end
           else if C.NameIs('Name3') then
           begin
-            if C.Order(Last, 2, True, (O.Name3 <> '')) then
+            if C.Order(Last, 2, True, ((O.Name3 <> '') or O.IsMarkedEmpty('Name3'))) then
             begin
               O.Name3 := C.ElementText;
               if O.Name3 = '' then
@@ -222,7 +222,7 @@ begin
           end
           else if C.NameIs('Name4') then
           begin
-            if C.Order(Last, 3, True, (O.Name4 <> '')) then
+            if C.Order(Last, 3, True, ((O.Name4 <> '') or O.IsMarkedEmpty('Name4'))) then
             begin
               O.Name4 := C.ElementText;
               if O.Name4 = '' then
@@ -231,7 +231,7 @@ begin
           end
           else if C.NameIs('Street') then
           begin
-            if C.Order(Last, 4, True, (O.Street <> '')) then
+            if C.Order(Last, 4, True, ((O.Street <> '') or O.IsMarkedEmpty('Street'))) then
             begin
               O.Street := C.ElementText;
               if O.Street = '' then
@@ -240,7 +240,7 @@ begin
           end
           else if C.NameIs('PCode') then
           begin
-            if C.Order(Last, 5, True, (O.PCode <> '')) then
+            if C.Order(Last, 5, True, ((O.PCode <> '') or O.IsMarkedEmpty('PCode'))) then
             begin
               O.PCode := C.ElementText;
               if O.PCode = '' then
@@ -249,7 +249,7 @@ begin
           end
           else if C.NameIs('City') then
           begin
-            if C.Order(Last, 6, True, (O.City <> '')) then
+            if C.Order(Last, 6, True, ((O.City <> '') or O.IsMarkedEmpty('City'))) then
             begin
               O.City := C.ElementText;
               if O.City = '' then
@@ -258,7 +258,7 @@ begin
           end
           else if C.NameIs('Country') then
           begin
-            if C.Order(Last, 7, True, (O.Country <> '')) then
+            if C.Order(Last, 7, True, ((O.Country <> '') or O.IsMarkedEmpty('Country'))) then
             begin
               O.Country := C.ElementText;
               if O.Country = '' then
@@ -267,7 +267,7 @@ begin
           end
           else if C.NameIs('ILN') then
           begin
-            if C.Order(Last, 8, True, (O.ILN <> '')) then
+            if C.Order(Last, 8, True, ((O.ILN <> '') or O.IsMarkedEmpty('ILN'))) then
             begin
               O.ILN := C.ElementText;
               if O.ILN = '' then
@@ -283,7 +283,7 @@ begin
           end
           else if C.NameIs('Contact') then
           begin
-            if C.Order(Last, 10, True, (O.Contact <> '')) then
+            if C.Order(Last, 10, True, ((O.Contact <> '') or O.IsMarkedEmpty('Contact'))) then
             begin
               O.Contact := C.ElementText;
               if O.Contact = '' then
@@ -292,7 +292,7 @@ begin
           end
           else if C.NameIs('Phone') then
           begin
-            if C.Order(Last, 11, True, (O.Phone <> '')) then
+            if C.Order(Last, 11, True, ((O.Phone <> '') or O.IsMarkedEmpty('Phone'))) then
             begin
               O.Phone := C.ElementText;
               if O.Phone = '' then
@@ -301,7 +301,7 @@ begin
           end
           else if C.NameIs('Fax') then
           begin
-            if C.Order(Last, 12, True, (O.Fax <> '')) then
+            if C.Order(Last, 12, True, ((O.Fax <> '') or O.IsMarkedEmpty('Fax'))) then
             begin
               O.Fax := C.ElementText;
               if O.Fax = '' then
@@ -310,7 +310,7 @@ begin
           end
           else if C.NameIs('Email') then
           begin
-            if C.Order(Last, 13, True, (O.Email <> '')) then
+            if C.Order(Last, 13, True, ((O.Email <> '') or O.IsMarkedEmpty('Email'))) then
             begin
               O.Email := C.ElementText;
               if O.Email = '' then
@@ -319,7 +319,7 @@ begin
           end
           else if C.NameIs('VATID') then
           begin
-            if C.Order(Last, 14, True, (O.VATID <> '')) then
+            if C.Order(Last, 14, True, ((O.VATID <> '') or O.IsMarkedEmpty('VATID'))) then
             begin
               O.VATID := C.ElementText;
               if O.VATID = '' then
@@ -336,7 +336,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -374,7 +374,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -397,7 +397,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('Brand') then
           begin
-            if C.Order(Last, 0, True, (O.Brand <> '')) then
+            if C.Order(Last, 0, True, ((O.Brand <> '') or O.IsMarkedEmpty('Brand'))) then
             begin
               O.Brand := C.ElementText;
               if O.Brand = '' then
@@ -406,7 +406,7 @@ begin
           end
           else if C.NameIs('ArtNo') then
           begin
-            if C.Order(Last, 1, True, (O.ArtNo <> '')) then
+            if C.Order(Last, 1, True, ((O.ArtNo <> '') or O.IsMarkedEmpty('ArtNo'))) then
             begin
               O.ArtNo := C.ElementText;
               if O.ArtNo = '' then
@@ -415,14 +415,16 @@ begin
           end
           else if C.NameIs('Qty') then
           begin
-            if C.Order(Last, 2, True, O.Qty.HasValue) then
+            if C.Order(Last, 2, True, (O.Qty.HasValue or O.IsMarkedEmpty('Qty'))) then
             begin
               C.ElementDecimal(O.Qty);
+              if not O.Qty.HasValue then
+                O.MarkEmpty('Qty');
             end;
           end
           else if C.NameIs('QU') then
           begin
-            if C.Order(Last, 3, True, (O.QU <> '')) then
+            if C.Order(Last, 3, True, ((O.QU <> '') or O.IsMarkedEmpty('QU'))) then
             begin
               O.QU := C.ElementText;
               if O.QU = '' then
@@ -446,7 +448,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -473,7 +475,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('DP') then
           begin
-            if C.Order(Last, 0, True, (O.DP <> '')) then
+            if C.Order(Last, 0, True, ((O.DP <> '') or O.IsMarkedEmpty('DP'))) then
             begin
               O.DP := C.ElementText;
               if O.DP = '' then
@@ -571,7 +573,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -594,7 +596,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('BoQID') then
           begin
-            if C.Order(Last, 0, True, (O.BoQID <> '')) then
+            if C.Order(Last, 0, True, ((O.BoQID <> '') or O.IsMarkedEmpty('BoQID'))) then
             begin
               O.BoQID := C.ElementText;
               if O.BoQID = '' then
@@ -603,7 +605,7 @@ begin
           end
           else if C.NameIs('Cat') then
           begin
-            if C.Order(Last, 1, True, (O.Cat <> '')) then
+            if C.Order(Last, 1, True, ((O.Cat <> '') or O.IsMarkedEmpty('Cat'))) then
             begin
               O.Cat := C.ElementText;
               if O.Cat = '' then
@@ -612,7 +614,7 @@ begin
           end
           else if C.NameIs('SpecialType') then
           begin
-            if C.Order(Last, 2, True, (O.SpecialType <> '')) then
+            if C.Order(Last, 2, True, ((O.SpecialType <> '') or O.IsMarkedEmpty('SpecialType'))) then
             begin
               O.SpecialType := C.ElementText;
               if O.SpecialType = '' then
@@ -621,7 +623,7 @@ begin
           end
           else if C.NameIs('Cur') then
           begin
-            if C.Order(Last, 3, True, (O.Cur <> '')) then
+            if C.Order(Last, 3, True, ((O.Cur <> '') or O.IsMarkedEmpty('Cur'))) then
             begin
               O.Cur := C.ElementText;
               if O.Cur = '' then
@@ -630,7 +632,7 @@ begin
           end
           else if C.NameIs('CurLbl') then
           begin
-            if C.Order(Last, 4, True, (O.CurLbl <> '')) then
+            if C.Order(Last, 4, True, ((O.CurLbl <> '') or O.IsMarkedEmpty('CurLbl'))) then
             begin
               O.CurLbl := C.ElementText;
               if O.CurLbl = '' then
@@ -639,7 +641,7 @@ begin
           end
           else if C.NameIs('BidDate') then
           begin
-            if C.Order(Last, 5, True, (O.BidDate <> '')) then
+            if C.Order(Last, 5, True, ((O.BidDate <> '') or O.IsMarkedEmpty('BidDate'))) then
             begin
               O.BidDate := C.ElementText;
               if O.BidDate = '' then
@@ -648,7 +650,7 @@ begin
           end
           else if C.NameIs('OpenDate') then
           begin
-            if C.Order(Last, 6, True, (O.OpenDate <> '')) then
+            if C.Order(Last, 6, True, ((O.OpenDate <> '') or O.IsMarkedEmpty('OpenDate'))) then
             begin
               O.OpenDate := C.ElementText;
               if O.OpenDate = '' then
@@ -657,7 +659,7 @@ begin
           end
           else if C.NameIs('OpenTime') then
           begin
-            if C.Order(Last, 7, True, (O.OpenTime <> '')) then
+            if C.Order(Last, 7, True, ((O.OpenTime <> '') or O.IsMarkedEmpty('OpenTime'))) then
             begin
               O.OpenTime := C.ElementText;
               if O.OpenTime = '' then
@@ -666,7 +668,7 @@ begin
           end
           else if C.NameIs('EvalEnd') then
           begin
-            if C.Order(Last, 8, True, (O.EvalEnd <> '')) then
+            if C.Order(Last, 8, True, ((O.EvalEnd <> '') or O.IsMarkedEmpty('EvalEnd'))) then
             begin
               O.EvalEnd := C.ElementText;
               if O.EvalEnd = '' then
@@ -675,7 +677,7 @@ begin
           end
           else if C.NameIs('SubmLoc') then
           begin
-            if C.Order(Last, 9, True, (O.SubmLoc <> '')) then
+            if C.Order(Last, 9, True, ((O.SubmLoc <> '') or O.IsMarkedEmpty('SubmLoc'))) then
             begin
               O.SubmLoc := C.ElementText;
               if O.SubmLoc = '' then
@@ -684,7 +686,7 @@ begin
           end
           else if C.NameIs('CnstStart') then
           begin
-            if C.Order(Last, 10, True, (O.CnstStart <> '')) then
+            if C.Order(Last, 10, True, ((O.CnstStart <> '') or O.IsMarkedEmpty('CnstStart'))) then
             begin
               O.CnstStart := C.ElementText;
               if O.CnstStart = '' then
@@ -693,7 +695,7 @@ begin
           end
           else if C.NameIs('CnstEnd') then
           begin
-            if C.Order(Last, 11, True, (O.CnstEnd <> '')) then
+            if C.Order(Last, 11, True, ((O.CnstEnd <> '') or O.IsMarkedEmpty('CnstEnd'))) then
             begin
               O.CnstEnd := C.ElementText;
               if O.CnstEnd = '' then
@@ -702,7 +704,7 @@ begin
           end
           else if C.NameIs('ContrNo') then
           begin
-            if C.Order(Last, 12, True, (O.ContrNo <> '')) then
+            if C.Order(Last, 12, True, ((O.ContrNo <> '') or O.IsMarkedEmpty('ContrNo'))) then
             begin
               O.ContrNo := C.ElementText;
               if O.ContrNo = '' then
@@ -711,7 +713,7 @@ begin
           end
           else if C.NameIs('ContrDate') then
           begin
-            if C.Order(Last, 13, True, (O.ContrDate <> '')) then
+            if C.Order(Last, 13, True, ((O.ContrDate <> '') or O.IsMarkedEmpty('ContrDate'))) then
             begin
               O.ContrDate := C.ElementText;
               if O.ContrDate = '' then
@@ -720,7 +722,7 @@ begin
           end
           else if C.NameIs('AcceptType') then
           begin
-            if C.Order(Last, 14, True, (O.AcceptType <> '')) then
+            if C.Order(Last, 14, True, ((O.AcceptType <> '') or O.IsMarkedEmpty('AcceptType'))) then
             begin
               O.AcceptType := C.ElementText;
               if O.AcceptType = '' then
@@ -729,7 +731,7 @@ begin
           end
           else if C.NameIs('AcceptDate') then
           begin
-            if C.Order(Last, 15, True, (O.AcceptDate <> '')) then
+            if C.Order(Last, 15, True, ((O.AcceptDate <> '') or O.IsMarkedEmpty('AcceptDate'))) then
             begin
               O.AcceptDate := C.ElementText;
               if O.AcceptDate = '' then
@@ -738,7 +740,7 @@ begin
           end
           else if C.NameIs('WarrDur') then
           begin
-            if C.Order(Last, 16, True, (O.WarrDur <> '')) then
+            if C.Order(Last, 16, True, ((O.WarrDur <> '') or O.IsMarkedEmpty('WarrDur'))) then
             begin
               O.WarrDur := C.ElementText;
               if O.WarrDur = '' then
@@ -747,7 +749,7 @@ begin
           end
           else if C.NameIs('WarrUnit') then
           begin
-            if C.Order(Last, 17, True, (O.WarrUnit <> '')) then
+            if C.Order(Last, 17, True, ((O.WarrUnit <> '') or O.IsMarkedEmpty('WarrUnit'))) then
             begin
               O.WarrUnit := C.ElementText;
               if O.WarrUnit = '' then
@@ -756,7 +758,7 @@ begin
           end
           else if C.NameIs('WarrEnd') then
           begin
-            if C.Order(Last, 18, True, (O.WarrEnd <> '')) then
+            if C.Order(Last, 18, True, ((O.WarrEnd <> '') or O.IsMarkedEmpty('WarrEnd'))) then
             begin
               O.WarrEnd := C.ElementText;
               if O.WarrEnd = '' then
@@ -765,16 +767,20 @@ begin
           end
           else if C.NameIs('PerformPcnt') then
           begin
-            if C.Order(Last, 19, True, O.PerformPcnt.HasValue) then
+            if C.Order(Last, 19, True, (O.PerformPcnt.HasValue or O.IsMarkedEmpty('PerformPcnt'))) then
             begin
               C.ElementDecimal(O.PerformPcnt);
+              if not O.PerformPcnt.HasValue then
+                O.MarkEmpty('PerformPcnt');
             end;
           end
           else if C.NameIs('WarrantPcnt') then
           begin
-            if C.Order(Last, 20, True, O.WarrantPcnt.HasValue) then
+            if C.Order(Last, 20, True, (O.WarrantPcnt.HasValue or O.IsMarkedEmpty('WarrantPcnt'))) then
             begin
               C.ElementDecimal(O.WarrantPcnt);
+              if not O.WarrantPcnt.HasValue then
+                O.MarkEmpty('WarrantPcnt');
             end;
           end
           else if C.NameIs('COInfo') then
@@ -815,7 +821,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -838,7 +844,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('LblBank') then
           begin
-            if C.Order(Last, 0, True, (O.LblBank <> '')) then
+            if C.Order(Last, 0, True, ((O.LblBank <> '') or O.IsMarkedEmpty('LblBank'))) then
             begin
               O.LblBank := C.ElementText;
               if O.LblBank = '' then
@@ -847,7 +853,7 @@ begin
           end
           else if C.NameIs('BRNo') then
           begin
-            if C.Order(Last, 1, True, (O.BRNo <> '')) then
+            if C.Order(Last, 1, True, ((O.BRNo <> '') or O.IsMarkedEmpty('BRNo'))) then
             begin
               O.BRNo := C.ElementText;
               if O.BRNo = '' then
@@ -856,7 +862,7 @@ begin
           end
           else if C.NameIs('AcctNo') then
           begin
-            if C.Order(Last, 2, True, (O.AcctNo <> '')) then
+            if C.Order(Last, 2, True, ((O.AcctNo <> '') or O.IsMarkedEmpty('AcctNo'))) then
             begin
               O.AcctNo := C.ElementText;
               if O.AcctNo = '' then
@@ -865,7 +871,7 @@ begin
           end
           else if C.NameIs('BIC') then
           begin
-            if C.Order(Last, 3, True, (O.BIC <> '')) then
+            if C.Order(Last, 3, True, ((O.BIC <> '') or O.IsMarkedEmpty('BIC'))) then
             begin
               O.BIC := C.ElementText;
               if O.BIC = '' then
@@ -874,7 +880,7 @@ begin
           end
           else if C.NameIs('IBAN') then
           begin
-            if C.Order(Last, 4, True, (O.IBAN <> '')) then
+            if C.Order(Last, 4, True, ((O.IBAN <> '') or O.IsMarkedEmpty('IBAN'))) then
             begin
               O.IBAN := C.ElementText;
               if O.IBAN = '' then
@@ -884,7 +890,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -935,7 +941,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -958,7 +964,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('Type') then
           begin
-            if C.Order(Last, 0, True, (O.TypeElement <> '')) then
+            if C.Order(Last, 0, True, ((O.TypeElement <> '') or O.IsMarkedEmpty('Type'))) then
             begin
               O.TypeElement := C.ElementText;
               if O.TypeElement = '' then
@@ -967,7 +973,7 @@ begin
           end
           else if C.NameIs('LblBoQBkdn') then
           begin
-            if C.Order(Last, 1, True, (O.LblBoQBkdn <> '')) then
+            if C.Order(Last, 1, True, ((O.LblBoQBkdn <> '') or O.IsMarkedEmpty('LblBoQBkdn'))) then
             begin
               O.LblBoQBkdn := C.ElementText;
               if O.LblBoQBkdn = '' then
@@ -976,7 +982,7 @@ begin
           end
           else if C.NameIs('Length') then
           begin
-            if C.Order(Last, 2, True, (O.LengthElement <> '')) then
+            if C.Order(Last, 2, True, ((O.LengthElement <> '') or O.IsMarkedEmpty('Length'))) then
             begin
               O.LengthElement := C.ElementText;
               if O.LengthElement = '' then
@@ -985,7 +991,7 @@ begin
           end
           else if C.NameIs('Num') then
           begin
-            if C.Order(Last, 3, True, (O.Num <> '')) then
+            if C.Order(Last, 3, True, ((O.Num <> '') or O.IsMarkedEmpty('Num'))) then
             begin
               O.Num := C.ElementText;
               if O.Num = '' then
@@ -994,7 +1000,7 @@ begin
           end
           else if C.NameIs('Alignment') then
           begin
-            if C.Order(Last, 4, True, (O.Alignment <> '')) then
+            if C.Order(Last, 4, True, ((O.Alignment <> '') or O.IsMarkedEmpty('Alignment'))) then
             begin
               O.Alignment := C.ElementText;
               if O.Alignment = '' then
@@ -1004,7 +1010,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -1056,7 +1062,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -1105,7 +1111,7 @@ begin
           end
           else if C.NameIs('CONo') then
           begin
-            if C.Order(Last, 2, True, (O.CONo <> '')) then
+            if C.Order(Last, 2, True, ((O.CONo <> '') or O.IsMarkedEmpty('CONo'))) then
             begin
               O.CONo := C.ElementText;
               if O.CONo = '' then
@@ -1114,7 +1120,7 @@ begin
           end
           else if C.NameIs('COStatus') then
           begin
-            if C.Order(Last, 3, True, (O.COStatus <> '')) then
+            if C.Order(Last, 3, True, ((O.COStatus <> '') or O.IsMarkedEmpty('COStatus'))) then
             begin
               O.COStatus := C.ElementText;
               if O.COStatus = '' then
@@ -1123,7 +1129,7 @@ begin
           end
           else if C.NameIs('ALNBGroupNo') then
           begin
-            if C.Order(Last, 4, True, (O.ALNBGroupNo <> '')) then
+            if C.Order(Last, 4, True, ((O.ALNBGroupNo <> '') or O.IsMarkedEmpty('ALNBGroupNo'))) then
             begin
               O.ALNBGroupNo := C.ElementText;
               if O.ALNBGroupNo = '' then
@@ -1132,7 +1138,7 @@ begin
           end
           else if C.NameIs('ALNBSerNo') then
           begin
-            if C.Order(Last, 5, True, (O.ALNBSerNo <> '')) then
+            if C.Order(Last, 5, True, ((O.ALNBSerNo <> '') or O.IsMarkedEmpty('ALNBSerNo'))) then
             begin
               O.ALNBSerNo := C.ElementText;
               if O.ALNBSerNo = '' then
@@ -1141,7 +1147,7 @@ begin
           end
           else if C.NameIs('Accepted') then
           begin
-            if C.Order(Last, 6, True, (O.Accepted <> '')) then
+            if C.Order(Last, 6, True, ((O.Accepted <> '') or O.IsMarkedEmpty('Accepted'))) then
             begin
               O.Accepted := C.ElementText;
               if O.Accepted = '' then
@@ -1150,7 +1156,7 @@ begin
           end
           else if C.NameIs('NotApplBoQ') then
           begin
-            if C.Order(Last, 7, True, (O.NotApplBoQ <> '')) then
+            if C.Order(Last, 7, True, ((O.NotApplBoQ <> '') or O.IsMarkedEmpty('NotApplBoQ'))) then
             begin
               O.NotApplBoQ := C.ElementText;
               if O.NotApplBoQ = '' then
@@ -1180,7 +1186,7 @@ begin
           end
           else if C.NameIs('AlterBidStatus') then
           begin
-            if C.Order(Last, 11, True, (O.AlterBidStatus <> '')) then
+            if C.Order(Last, 11, True, ((O.AlterBidStatus <> '') or O.IsMarkedEmpty('AlterBidStatus'))) then
             begin
               O.AlterBidStatus := C.ElementText;
               if O.AlterBidStatus = '' then
@@ -1190,7 +1196,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -1213,7 +1219,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('Name') then
           begin
-            if C.Order(Last, 0, True, (O.Name <> '')) then
+            if C.Order(Last, 0, True, ((O.Name <> '') or O.IsMarkedEmpty('Name'))) then
             begin
               O.Name := C.ElementText;
               if O.Name = '' then
@@ -1222,7 +1228,7 @@ begin
           end
           else if C.NameIs('LblBoQ') then
           begin
-            if C.Order(Last, 1, True, (O.LblBoQ <> '')) then
+            if C.Order(Last, 1, True, ((O.LblBoQ <> '') or O.IsMarkedEmpty('LblBoQ'))) then
             begin
               O.LblBoQ := C.ElementText;
               if O.LblBoQ = '' then
@@ -1238,7 +1244,7 @@ begin
           end
           else if C.NameIs('CONo') then
           begin
-            if C.Order(Last, 3, True, (O.CONo <> '')) then
+            if C.Order(Last, 3, True, ((O.CONo <> '') or O.IsMarkedEmpty('CONo'))) then
             begin
               O.CONo := C.ElementText;
               if O.CONo = '' then
@@ -1247,7 +1253,7 @@ begin
           end
           else if C.NameIs('COStatus') then
           begin
-            if C.Order(Last, 4, True, (O.COStatus <> '')) then
+            if C.Order(Last, 4, True, ((O.COStatus <> '') or O.IsMarkedEmpty('COStatus'))) then
             begin
               O.COStatus := C.ElementText;
               if O.COStatus = '' then
@@ -1256,7 +1262,7 @@ begin
           end
           else if C.NameIs('Date') then
           begin
-            if C.Order(Last, 5, True, (O.Date <> '')) then
+            if C.Order(Last, 5, True, ((O.Date <> '') or O.IsMarkedEmpty('Date'))) then
             begin
               O.Date := C.ElementText;
               if O.Date = '' then
@@ -1265,7 +1271,7 @@ begin
           end
           else if C.NameIs('OutlCompl') then
           begin
-            if C.Order(Last, 6, True, (O.OutlCompl <> '')) then
+            if C.Order(Last, 6, True, ((O.OutlCompl <> '') or O.IsMarkedEmpty('OutlCompl'))) then
             begin
               O.OutlCompl := C.ElementText;
               if O.OutlCompl = '' then
@@ -1281,7 +1287,7 @@ begin
           end
           else if C.NameIs('NoUPComps') then
           begin
-            if C.Order(Last, 8, True, (O.NoUPComps <> '')) then
+            if C.Order(Last, 8, True, ((O.NoUPComps <> '') or O.IsMarkedEmpty('NoUPComps'))) then
             begin
               O.NoUPComps := C.ElementText;
               if O.NoUPComps = '' then
@@ -1332,7 +1338,7 @@ begin
           end
           else if C.NameIs('LblTime') then
           begin
-            if C.Order(Last, 15, True, (O.LblTime <> '')) then
+            if C.Order(Last, 15, True, ((O.LblTime <> '') or O.IsMarkedEmpty('LblTime'))) then
             begin
               O.LblTime := C.ElementText;
               if O.LblTime = '' then
@@ -1377,7 +1383,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -1435,7 +1441,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -1465,7 +1471,7 @@ begin
           end
           else if C.NameIs('CashDiscDate') then
           begin
-            if C.Order(Last, 1, True, (O.CashDiscDate <> '')) then
+            if C.Order(Last, 1, True, ((O.CashDiscDate <> '') or O.IsMarkedEmpty('CashDiscDate'))) then
             begin
               O.CashDiscDate := C.ElementText;
               if O.CashDiscDate = '' then
@@ -1474,15 +1480,17 @@ begin
           end
           else if C.NameIs('DiscountPcnt') then
           begin
-            if C.Order(Last, 2, True, O.DiscountPcnt.HasValue) then
+            if C.Order(Last, 2, True, (O.DiscountPcnt.HasValue or O.IsMarkedEmpty('DiscountPcnt'))) then
             begin
               C.ElementDecimal(O.DiscountPcnt);
+              if not O.DiscountPcnt.HasValue then
+                O.MarkEmpty('DiscountPcnt');
             end;
           end
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -1516,7 +1524,7 @@ begin
         if C.IsGaeb then
           C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -1546,7 +1554,7 @@ begin
           end
           else if C.NameIs('CnstSiteIDNo') then
           begin
-            if C.Order(Last, 1, True, (O.CnstSiteIDNo <> '')) then
+            if C.Order(Last, 1, True, ((O.CnstSiteIDNo <> '') or O.IsMarkedEmpty('CnstSiteIDNo'))) then
             begin
               O.CnstSiteIDNo := C.ElementText;
               if O.CnstSiteIDNo = '' then
@@ -1555,7 +1563,7 @@ begin
           end
           else if C.NameIs('CnstSiteName') then
           begin
-            if C.Order(Last, 2, True, (O.CnstSiteName <> '')) then
+            if C.Order(Last, 2, True, ((O.CnstSiteName <> '') or O.IsMarkedEmpty('CnstSiteName'))) then
             begin
               O.CnstSiteName := C.ElementText;
               if O.CnstSiteName = '' then
@@ -1572,7 +1580,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -1595,7 +1603,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('CONo') then
           begin
-            if C.Order(Last, 0, True, (O.CONo <> '')) then
+            if C.Order(Last, 0, True, ((O.CONo <> '') or O.IsMarkedEmpty('CONo'))) then
             begin
               O.CONo := C.ElementText;
               if O.CONo = '' then
@@ -1604,7 +1612,7 @@ begin
           end
           else if C.NameIs('COPhase') then
           begin
-            if C.Order(Last, 1, True, (O.COPhase <> '')) then
+            if C.Order(Last, 1, True, ((O.COPhase <> '') or O.IsMarkedEmpty('COPhase'))) then
             begin
               O.COPhase := C.ElementText;
               if O.COPhase = '' then
@@ -1613,7 +1621,7 @@ begin
           end
           else if C.NameIs('COStatus') then
           begin
-            if C.Order(Last, 2, True, (O.COStatus <> '')) then
+            if C.Order(Last, 2, True, ((O.COStatus <> '') or O.IsMarkedEmpty('COStatus'))) then
             begin
               O.COStatus := C.ElementText;
               if O.COStatus = '' then
@@ -1622,7 +1630,7 @@ begin
           end
           else if C.NameIs('COInit') then
           begin
-            if C.Order(Last, 3, True, (O.COInit <> '')) then
+            if C.Order(Last, 3, True, ((O.COInit <> '') or O.IsMarkedEmpty('COInit'))) then
             begin
               O.COInit := C.ElementText;
               if O.COInit = '' then
@@ -1638,7 +1646,7 @@ begin
           end
           else if C.NameIs('RefBoQCOInfo') then
           begin
-            if C.Order(Last, 5, True, (O.RefBoQCOInfo <> '')) then
+            if C.Order(Last, 5, True, ((O.RefBoQCOInfo <> '') or O.IsMarkedEmpty('RefBoQCOInfo'))) then
             begin
               O.RefBoQCOInfo := C.ElementText;
               if O.RefBoQCOInfo = '' then
@@ -1647,7 +1655,7 @@ begin
           end
           else if C.NameIs('CODate') then
           begin
-            if C.Order(Last, 6, True, (O.CODate <> '')) then
+            if C.Order(Last, 6, True, ((O.CODate <> '') or O.IsMarkedEmpty('CODate'))) then
             begin
               O.CODate := C.ElementText;
               if O.CODate = '' then
@@ -1657,7 +1665,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -1681,7 +1689,7 @@ begin
         if C.IsGaeb then
           C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -1709,7 +1717,7 @@ begin
         if C.IsGaeb then
           C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -1732,7 +1740,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('ComplTSA') then
           begin
-            if C.Order(Last, 0, True, (O.ComplTSA <> '')) then
+            if C.Order(Last, 0, True, ((O.ComplTSA <> '') or O.IsMarkedEmpty('ComplTSA'))) then
             begin
               O.ComplTSA := C.ElementText;
               if O.ComplTSA = '' then
@@ -1741,7 +1749,7 @@ begin
           end
           else if C.NameIs('ComplTSB') then
           begin
-            if C.Order(Last, 1, True, (O.ComplTSB <> '')) then
+            if C.Order(Last, 1, True, ((O.ComplTSB <> '') or O.IsMarkedEmpty('ComplTSB'))) then
             begin
               O.ComplTSB := C.ElementText;
               if O.ComplTSB = '' then
@@ -1765,7 +1773,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -1788,14 +1796,16 @@ begin
         if C.IsGaeb then
           if C.NameIs('Percent') then
           begin
-            if C.Order(Last, 0, True, O.Percent.HasValue) then
+            if C.Order(Last, 0, True, (O.Percent.HasValue or O.IsMarkedEmpty('Percent'))) then
             begin
               C.ElementDecimal(O.Percent);
+              if not O.Percent.HasValue then
+                O.MarkEmpty('Percent');
             end;
           end
           else if C.NameIs('Number') then
           begin
-            if C.Order(Last, 1, True, (O.Number <> '')) then
+            if C.Order(Last, 1, True, ((O.Number <> '') or O.IsMarkedEmpty('Number'))) then
             begin
               O.Number := C.ElementText;
               if O.Number = '' then
@@ -1805,7 +1815,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -1834,14 +1844,16 @@ begin
         if C.IsGaeb then
           if C.NameIs('CostApproachQty') then
           begin
-            if C.Order(Last, 0, True, O.CostApproachQty.HasValue) then
+            if C.Order(Last, 0, True, (O.CostApproachQty.HasValue or O.IsMarkedEmpty('CostApproachQty'))) then
             begin
               C.ElementDecimal(O.CostApproachQty);
+              if not O.CostApproachQty.HasValue then
+                O.MarkEmpty('CostApproachQty');
             end;
           end
           else if C.NameIs('CostApproachQU') then
           begin
-            if C.Order(Last, 1, True, (O.CostApproachQU <> '')) then
+            if C.Order(Last, 1, True, ((O.CostApproachQU <> '') or O.IsMarkedEmpty('CostApproachQU'))) then
             begin
               O.CostApproachQU := C.ElementText;
               if O.CostApproachQU = '' then
@@ -1850,22 +1862,26 @@ begin
           end
           else if C.NameIs('Performance') then
           begin
-            if C.Order(Last, 2, True, O.Performance.HasValue) then
+            if C.Order(Last, 2, True, (O.Performance.HasValue or O.IsMarkedEmpty('Performance'))) then
             begin
               C.ElementDecimal(O.Performance);
+              if not O.Performance.HasValue then
+                O.MarkEmpty('Performance');
             end;
           end
           else if C.NameIs('Value') then
           begin
-            if C.Order(Last, 3, True, O.Value.HasValue) then
+            if C.Order(Last, 3, True, (O.Value.HasValue or O.IsMarkedEmpty('Value'))) then
             begin
               C.ElementDecimal(O.Value);
+              if not O.Value.HasValue then
+                O.MarkEmpty('Value');
             end;
           end
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -1901,7 +1917,7 @@ begin
           end
           else if C.NameIs('CostTypeUnit') then
           begin
-            if C.Order(Last, 1, True, (O.CostTypeUnit <> '')) then
+            if C.Order(Last, 1, True, ((O.CostTypeUnit <> '') or O.IsMarkedEmpty('CostTypeUnit'))) then
             begin
               O.CostTypeUnit := C.ElementText;
               if O.CostTypeUnit = '' then
@@ -1910,15 +1926,17 @@ begin
           end
           else if C.NameIs('Markup') then
           begin
-            if C.Order(Last, 2, True, O.Markup.HasValue) then
+            if C.Order(Last, 2, True, (O.Markup.HasValue or O.IsMarkedEmpty('Markup'))) then
             begin
               C.ElementDecimal(O.Markup);
+              if not O.Markup.HasValue then
+                O.MarkEmpty('Markup');
             end;
           end
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -1941,7 +1959,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('CPVNo') then
           begin
-            if C.Order(Last, 0, True, (O.CPVNo <> '')) then
+            if C.Order(Last, 0, True, ((O.CPVNo <> '') or O.IsMarkedEmpty('CPVNo'))) then
             begin
               O.CPVNo := C.ElementText;
               if O.CPVNo = '' then
@@ -1950,7 +1968,7 @@ begin
           end
           else if C.NameIs('CPVText') then
           begin
-            if C.Order(Last, 1, True, (O.CPVText <> '')) then
+            if C.Order(Last, 1, True, ((O.CPVText <> '') or O.IsMarkedEmpty('CPVText'))) then
             begin
               O.CPVText := C.ElementText;
               if O.CPVText = '' then
@@ -1960,7 +1978,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -1983,7 +2001,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('CtlgID') then
           begin
-            if C.Order(Last, 0, True, (O.CtlgID <> '')) then
+            if C.Order(Last, 0, True, ((O.CtlgID <> '') or O.IsMarkedEmpty('CtlgID'))) then
             begin
               O.CtlgID := C.ElementText;
               if O.CtlgID = '' then
@@ -1992,7 +2010,7 @@ begin
           end
           else if C.NameIs('CtlgType') then
           begin
-            if C.Order(Last, 1, True, (O.CtlgType <> '')) then
+            if C.Order(Last, 1, True, ((O.CtlgType <> '') or O.IsMarkedEmpty('CtlgType'))) then
             begin
               O.CtlgType := C.ElementText;
               if O.CtlgType = '' then
@@ -2001,7 +2019,7 @@ begin
           end
           else if C.NameIs('CtlgName') then
           begin
-            if C.Order(Last, 2, True, (O.CtlgName <> '')) then
+            if C.Order(Last, 2, True, ((O.CtlgName <> '') or O.IsMarkedEmpty('CtlgName'))) then
             begin
               O.CtlgName := C.ElementText;
               if O.CtlgName = '' then
@@ -2010,7 +2028,7 @@ begin
           end
           else if C.NameIs('CtlgAssignType') then
           begin
-            if C.Order(Last, 3, True, (O.CtlgAssignType <> '')) then
+            if C.Order(Last, 3, True, ((O.CtlgAssignType <> '') or O.IsMarkedEmpty('CtlgAssignType'))) then
             begin
               O.CtlgAssignType := C.ElementText;
               if O.CtlgAssignType = '' then
@@ -2020,7 +2038,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -2043,7 +2061,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('CtlgID') then
           begin
-            if C.Order(Last, 0, True, (O.CtlgID <> '')) then
+            if C.Order(Last, 0, True, ((O.CtlgID <> '') or O.IsMarkedEmpty('CtlgID'))) then
             begin
               O.CtlgID := C.ElementText;
               if O.CtlgID = '' then
@@ -2052,7 +2070,7 @@ begin
           end
           else if C.NameIs('CtlgCode') then
           begin
-            if C.Order(Last, 1, True, (O.CtlgCode <> '')) then
+            if C.Order(Last, 1, True, ((O.CtlgCode <> '') or O.IsMarkedEmpty('CtlgCode'))) then
             begin
               O.CtlgCode := C.ElementText;
               if O.CtlgCode = '' then
@@ -2069,7 +2087,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -2116,7 +2134,7 @@ begin
           end
           else if C.NameIs('DPNo') then
           begin
-            if C.Order(Last, 1, True, (O.DPNo <> '')) then
+            if C.Order(Last, 1, True, ((O.DPNo <> '') or O.IsMarkedEmpty('DPNo'))) then
             begin
               O.DPNo := C.ElementText;
               if O.DPNo = '' then
@@ -2125,7 +2143,7 @@ begin
           end
           else if C.NameIs('AwardNo') then
           begin
-            if C.Order(Last, 2, True, (O.AwardNo <> '')) then
+            if C.Order(Last, 2, True, ((O.AwardNo <> '') or O.IsMarkedEmpty('AwardNo'))) then
             begin
               O.AwardNo := C.ElementText;
               if O.AwardNo = '' then
@@ -2134,7 +2152,7 @@ begin
           end
           else if C.NameIs('AcctsPayNo') then
           begin
-            if C.Order(Last, 3, True, (O.AcctsPayNo <> '')) then
+            if C.Order(Last, 3, True, ((O.AcctsPayNo <> '') or O.IsMarkedEmpty('AcctsPayNo'))) then
             begin
               O.AcctsPayNo := C.ElementText;
               if O.AcctsPayNo = '' then
@@ -2143,7 +2161,7 @@ begin
           end
           else if C.NameIs('BidderNo') then
           begin
-            if C.Order(Last, 4, True, (O.BidderNo <> '')) then
+            if C.Order(Last, 4, True, ((O.BidderNo <> '') or O.IsMarkedEmpty('BidderNo'))) then
             begin
               O.BidderNo := C.ElementText;
               if O.BidderNo = '' then
@@ -2152,7 +2170,7 @@ begin
           end
           else if C.NameIs('CntryType') then
           begin
-            if C.Order(Last, 5, True, (O.CntryType <> '')) then
+            if C.Order(Last, 5, True, ((O.CntryType <> '') or O.IsMarkedEmpty('CntryType'))) then
             begin
               O.CntryType := C.ElementText;
               if O.CntryType = '' then
@@ -2161,7 +2179,7 @@ begin
           end
           else if C.NameIs('CntryName') then
           begin
-            if C.Order(Last, 6, True, (O.CntryName <> '')) then
+            if C.Order(Last, 6, True, ((O.CntryName <> '') or O.IsMarkedEmpty('CntryName'))) then
             begin
               O.CntryName := C.ElementText;
               if O.CntryName = '' then
@@ -2170,7 +2188,7 @@ begin
           end
           else if C.NameIs('SectorType') then
           begin
-            if C.Order(Last, 7, True, (O.SectorType <> '')) then
+            if C.Order(Last, 7, True, ((O.SectorType <> '') or O.IsMarkedEmpty('SectorType'))) then
             begin
               O.SectorType := C.ElementText;
               if O.SectorType = '' then
@@ -2179,7 +2197,7 @@ begin
           end
           else if C.NameIs('PrefBidType') then
           begin
-            if C.Order(Last, 8, True, (O.PrefBidType <> '')) then
+            if C.Order(Last, 8, True, ((O.PrefBidType <> '') or O.IsMarkedEmpty('PrefBidType'))) then
             begin
               O.PrefBidType := C.ElementText;
               if O.PrefBidType = '' then
@@ -2188,7 +2206,7 @@ begin
           end
           else if C.NameIs('SCType') then
           begin
-            if C.Order(Last, 9, True, (O.SCType <> '')) then
+            if C.Order(Last, 9, True, ((O.SCType <> '') or O.IsMarkedEmpty('SCType'))) then
             begin
               O.SCType := C.ElementText;
               if O.SCType = '' then
@@ -2212,7 +2230,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -2255,7 +2273,7 @@ begin
           end
           else if C.NameIs('WICNo') then
           begin
-            if C.Order(Last, 2, True, (O.WICNo <> '')) then
+            if C.Order(Last, 2, True, ((O.WICNo <> '') or O.IsMarkedEmpty('WICNo'))) then
             begin
               O.WICNo := C.ElementText;
               if O.WICNo = '' then
@@ -2286,7 +2304,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -2336,7 +2354,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -2393,7 +2411,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -2492,7 +2510,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -2598,7 +2616,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -2650,7 +2668,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -2673,7 +2691,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('Version') then
           begin
-            if C.Order(Last, 0, True, (O.Version <> '')) then
+            if C.Order(Last, 0, True, ((O.Version <> '') or O.IsMarkedEmpty('Version'))) then
             begin
               O.Version := C.ElementText;
               if O.Version = '' then
@@ -2682,7 +2700,7 @@ begin
           end
           else if C.NameIs('VersDate') then
           begin
-            if C.Order(Last, 1, True, (O.VersDate <> '')) then
+            if C.Order(Last, 1, True, ((O.VersDate <> '') or O.IsMarkedEmpty('VersDate'))) then
             begin
               O.VersDate := C.ElementText;
               if O.VersDate = '' then
@@ -2691,7 +2709,7 @@ begin
           end
           else if C.NameIs('Date') then
           begin
-            if C.Order(Last, 2, True, (O.Date <> '')) then
+            if C.Order(Last, 2, True, ((O.Date <> '') or O.IsMarkedEmpty('Date'))) then
             begin
               O.Date := C.ElementText;
               if O.Date = '' then
@@ -2700,7 +2718,7 @@ begin
           end
           else if C.NameIs('Time') then
           begin
-            if C.Order(Last, 3, True, (O.Time <> '')) then
+            if C.Order(Last, 3, True, ((O.Time <> '') or O.IsMarkedEmpty('Time'))) then
             begin
               O.Time := C.ElementText;
               if O.Time = '' then
@@ -2709,7 +2727,7 @@ begin
           end
           else if C.NameIs('ProgSystem') then
           begin
-            if C.Order(Last, 4, True, (O.ProgSystem <> '')) then
+            if C.Order(Last, 4, True, ((O.ProgSystem <> '') or O.IsMarkedEmpty('ProgSystem'))) then
             begin
               O.ProgSystem := C.ElementText;
               if O.ProgSystem = '' then
@@ -2718,7 +2736,7 @@ begin
           end
           else if C.NameIs('ProgName') then
           begin
-            if C.Order(Last, 5, True, (O.ProgName <> '')) then
+            if C.Order(Last, 5, True, ((O.ProgName <> '') or O.IsMarkedEmpty('ProgName'))) then
             begin
               O.ProgName := C.ElementText;
               if O.ProgName = '' then
@@ -2727,7 +2745,7 @@ begin
           end
           else if C.NameIs('Certific') then
           begin
-            if C.Order(Last, 6, True, (O.Certific <> '')) then
+            if C.Order(Last, 6, True, ((O.Certific <> '') or O.IsMarkedEmpty('Certific'))) then
             begin
               O.Certific := C.ElementText;
               if O.Certific = '' then
@@ -2737,7 +2755,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -2819,7 +2837,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('InfoPerson') then
           begin
-            if C.Order(Last, 0, True, (O.InfoPerson <> '')) then
+            if C.Order(Last, 0, True, ((O.InfoPerson <> '') or O.IsMarkedEmpty('InfoPerson'))) then
             begin
               O.InfoPerson := C.ElementText;
               if O.InfoPerson = '' then
@@ -2828,7 +2846,7 @@ begin
           end
           else if C.NameIs('AttestPerson') then
           begin
-            if C.Order(Last, 1, True, (O.AttestPerson <> '')) then
+            if C.Order(Last, 1, True, ((O.AttestPerson <> '') or O.IsMarkedEmpty('AttestPerson'))) then
             begin
               O.AttestPerson := C.ElementText;
               if O.AttestPerson = '' then
@@ -2845,7 +2863,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -2868,7 +2886,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('InsAsName') then
           begin
-            if C.Order(Last, 0, True, (O.InsAsName <> '')) then
+            if C.Order(Last, 0, True, ((O.InsAsName <> '') or O.IsMarkedEmpty('InsAsName'))) then
             begin
               O.InsAsName := C.ElementText;
               if O.InsAsName = '' then
@@ -2877,7 +2895,7 @@ begin
           end
           else if C.NameIs('InsAsDate') then
           begin
-            if C.Order(Last, 1, True, (O.InsAsDate <> '')) then
+            if C.Order(Last, 1, True, ((O.InsAsDate <> '') or O.IsMarkedEmpty('InsAsDate'))) then
             begin
               O.InsAsDate := C.ElementText;
               if O.InsAsDate = '' then
@@ -2886,7 +2904,7 @@ begin
           end
           else if C.NameIs('InsAsNo') then
           begin
-            if C.Order(Last, 2, True, (O.InsAsNo <> '')) then
+            if C.Order(Last, 2, True, ((O.InsAsNo <> '') or O.IsMarkedEmpty('InsAsNo'))) then
             begin
               O.InsAsNo := C.ElementText;
               if O.InsAsNo = '' then
@@ -2896,7 +2914,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -2937,7 +2955,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('ALNGroupNo') then
           begin
-            if C.Order(Last, 0, True, (O.ALNGroupNo <> '')) then
+            if C.Order(Last, 0, True, ((O.ALNGroupNo <> '') or O.IsMarkedEmpty('ALNGroupNo'))) then
             begin
               O.ALNGroupNo := C.ElementText;
               if O.ALNGroupNo = '' then
@@ -2946,7 +2964,7 @@ begin
           end
           else if C.NameIs('ALNSerNo') then
           begin
-            if C.Order(Last, 1, True, (O.ALNSerNo <> '')) then
+            if C.Order(Last, 1, True, ((O.ALNSerNo <> '') or O.IsMarkedEmpty('ALNSerNo'))) then
             begin
               O.ALNSerNo := C.ElementText;
               if O.ALNSerNo = '' then
@@ -2955,7 +2973,7 @@ begin
           end
           else if C.NameIs('Accepted') then
           begin
-            if C.Order(Last, 2, True, (O.Accepted <> '')) then
+            if C.Order(Last, 2, True, ((O.Accepted <> '') or O.IsMarkedEmpty('Accepted'))) then
             begin
               O.Accepted := C.ElementText;
               if O.Accepted = '' then
@@ -2964,7 +2982,7 @@ begin
           end
           else if C.NameIs('Provis') then
           begin
-            if C.Order(Last, 3, True, (O.Provis <> '')) then
+            if C.Order(Last, 3, True, ((O.Provis <> '') or O.IsMarkedEmpty('Provis'))) then
             begin
               O.Provis := C.ElementText;
               if O.Provis = '' then
@@ -2973,7 +2991,7 @@ begin
           end
           else if C.NameIs('ProvisAccpt') then
           begin
-            if C.Order(Last, 4, True, (O.ProvisAccpt <> '')) then
+            if C.Order(Last, 4, True, ((O.ProvisAccpt <> '') or O.IsMarkedEmpty('ProvisAccpt'))) then
             begin
               O.ProvisAccpt := C.ElementText;
               if O.ProvisAccpt = '' then
@@ -2982,7 +3000,7 @@ begin
           end
           else if C.NameIs('LumpSumItem') then
           begin
-            if C.Order(Last, 5, True, (O.LumpSumItem <> '')) then
+            if C.Order(Last, 5, True, ((O.LumpSumItem <> '') or O.IsMarkedEmpty('LumpSumItem'))) then
             begin
               O.LumpSumItem := C.ElementText;
               if O.LumpSumItem = '' then
@@ -2991,7 +3009,7 @@ begin
           end
           else if C.NameIs('NotAppl') then
           begin
-            if C.Order(Last, 6, True, (O.NotAppl <> '')) then
+            if C.Order(Last, 6, True, ((O.NotAppl <> '') or O.IsMarkedEmpty('NotAppl'))) then
             begin
               O.NotAppl := C.ElementText;
               if O.NotAppl = '' then
@@ -3000,7 +3018,7 @@ begin
           end
           else if C.NameIs('HourIt') then
           begin
-            if C.Order(Last, 7, True, (O.HourIt <> '')) then
+            if C.Order(Last, 7, True, ((O.HourIt <> '') or O.IsMarkedEmpty('HourIt'))) then
             begin
               O.HourIt := C.ElementText;
               if O.HourIt = '' then
@@ -3009,7 +3027,7 @@ begin
           end
           else if C.NameIs('KeyIt') then
           begin
-            if C.Order(Last, 8, True, (O.KeyIt <> '')) then
+            if C.Order(Last, 8, True, ((O.KeyIt <> '') or O.IsMarkedEmpty('KeyIt'))) then
             begin
               O.KeyIt := C.ElementText;
               if O.KeyIt = '' then
@@ -3018,7 +3036,7 @@ begin
           end
           else if C.NameIs('UPBkdn') then
           begin
-            if C.Order(Last, 9, True, (O.UPBkdn <> '')) then
+            if C.Order(Last, 9, True, ((O.UPBkdn <> '') or O.IsMarkedEmpty('UPBkdn'))) then
             begin
               O.UPBkdn := C.ElementText;
               if O.UPBkdn = '' then
@@ -3027,7 +3045,7 @@ begin
           end
           else if C.NameIs('MarkupIt') then
           begin
-            if C.Order(Last, 10, True, (O.MarkupIt <> '')) then
+            if C.Order(Last, 10, True, ((O.MarkupIt <> '') or O.IsMarkedEmpty('MarkupIt'))) then
             begin
               O.MarkupIt := C.ElementText;
               if O.MarkupIt = '' then
@@ -3036,7 +3054,7 @@ begin
           end
           else if C.NameIs('CONo') then
           begin
-            if C.Order(Last, 11, True, (O.CONo <> '')) then
+            if C.Order(Last, 11, True, ((O.CONo <> '') or O.IsMarkedEmpty('CONo'))) then
             begin
               O.CONo := C.ElementText;
               if O.CONo = '' then
@@ -3045,7 +3063,7 @@ begin
           end
           else if C.NameIs('COStatus') then
           begin
-            if C.Order(Last, 12, True, (O.COStatus <> '')) then
+            if C.Order(Last, 12, True, ((O.COStatus <> '') or O.IsMarkedEmpty('COStatus'))) then
             begin
               O.COStatus := C.ElementText;
               if O.COStatus = '' then
@@ -3054,7 +3072,7 @@ begin
           end
           else if C.NameIs('RefDescr') then
           begin
-            if C.Order(Last, 13, True, (O.RefDescr <> '')) then
+            if C.Order(Last, 13, True, ((O.RefDescr <> '') or O.IsMarkedEmpty('RefDescr'))) then
             begin
               O.RefDescr := C.ElementText;
               if O.RefDescr = '' then
@@ -3077,7 +3095,7 @@ begin
           end
           else if C.NameIs('HoldOutType') then
           begin
-            if C.Order(Last, 16, True, (O.HoldOutType <> '')) then
+            if C.Order(Last, 16, True, ((O.HoldOutType <> '') or O.IsMarkedEmpty('HoldOutType'))) then
             begin
               O.HoldOutType := C.ElementText;
               if O.HoldOutType = '' then
@@ -3086,14 +3104,16 @@ begin
           end
           else if C.NameIs('UseDur') then
           begin
-            if C.Order(Last, 17, True, O.UseDur.HasValue) then
+            if C.Order(Last, 17, True, (O.UseDur.HasValue or O.IsMarkedEmpty('UseDur'))) then
             begin
               C.ElementDecimal(O.UseDur);
+              if not O.UseDur.HasValue then
+                O.MarkEmpty('UseDur');
             end;
           end
           else if C.NameIs('UseDurLblTime') then
           begin
-            if C.Order(Last, 18, True, (O.UseDurLblTime <> '')) then
+            if C.Order(Last, 18, True, ((O.UseDurLblTime <> '') or O.IsMarkedEmpty('UseDurLblTime'))) then
             begin
               O.UseDurLblTime := C.ElementText;
               if O.UseDurLblTime = '' then
@@ -3109,7 +3129,7 @@ begin
           end
           else if C.NameIs('QtyTBD') then
           begin
-            if C.Order(Last, 20, True, (O.QtyTBD <> '')) then
+            if C.Order(Last, 20, True, ((O.QtyTBD <> '') or O.IsMarkedEmpty('QtyTBD'))) then
             begin
               O.QtyTBD := C.ElementText;
               if O.QtyTBD = '' then
@@ -3118,7 +3138,7 @@ begin
           end
           else if C.NameIs('NotOffered') then
           begin
-            if C.Order(Last, 21, True, (O.NotOffered <> '')) then
+            if C.Order(Last, 21, True, ((O.NotOffered <> '') or O.IsMarkedEmpty('NotOffered'))) then
             begin
               O.NotOffered := C.ElementText;
               if O.NotOffered = '' then
@@ -3127,9 +3147,11 @@ begin
           end
           else if C.NameIs('Qty') then
           begin
-            if C.Order(Last, 22, True, O.Qty.HasValue) then
+            if C.Order(Last, 22, True, (O.Qty.HasValue or O.IsMarkedEmpty('Qty'))) then
             begin
               C.ElementDecimal(O.Qty);
+              if not O.Qty.HasValue then
+                O.MarkEmpty('Qty');
             end;
           end
           else if C.NameIs('QtySplit') then
@@ -3141,21 +3163,25 @@ begin
           end
           else if C.NameIs('PredQty') then
           begin
-            if C.Order(Last, 24, True, O.PredQty.HasValue) then
+            if C.Order(Last, 24, True, (O.PredQty.HasValue or O.IsMarkedEmpty('PredQty'))) then
             begin
               C.ElementDecimal(O.PredQty);
+              if not O.PredQty.HasValue then
+                O.MarkEmpty('PredQty');
             end;
           end
           else if C.NameIs('BillQty') then
           begin
-            if C.Order(Last, 25, True, O.BillQty.HasValue) then
+            if C.Order(Last, 25, True, (O.BillQty.HasValue or O.IsMarkedEmpty('BillQty'))) then
             begin
               C.ElementDecimal(O.BillQty);
+              if not O.BillQty.HasValue then
+                O.MarkEmpty('BillQty');
             end;
           end
           else if C.NameIs('QU') then
           begin
-            if C.Order(Last, 26, True, (O.QU <> '')) then
+            if C.Order(Last, 26, True, ((O.QU <> '') or O.IsMarkedEmpty('QU'))) then
             begin
               O.QU := C.ElementText;
               if O.QU = '' then
@@ -3171,126 +3197,160 @@ begin
           end
           else if C.NameIs('UP') then
           begin
-            if C.Order(Last, 28, True, O.UP.HasValue) then
+            if C.Order(Last, 28, True, (O.UP.HasValue or O.IsMarkedEmpty('UP'))) then
             begin
               C.ElementDecimal(O.UP);
+              if not O.UP.HasValue then
+                O.MarkEmpty('UP');
             end;
           end
           else if C.NameIs('UP110') then
           begin
-            if C.Order(Last, 29, True, O.UP110.HasValue) then
+            if C.Order(Last, 29, True, (O.UP110.HasValue or O.IsMarkedEmpty('UP110'))) then
             begin
               C.ElementDecimal(O.UP110);
+              if not O.UP110.HasValue then
+                O.MarkEmpty('UP110');
             end;
           end
           else if C.NameIs('UPComp1') then
           begin
-            if C.Order(Last, 30, True, O.UPComp1.HasValue) then
+            if C.Order(Last, 30, True, (O.UPComp1.HasValue or O.IsMarkedEmpty('UPComp1'))) then
             begin
               C.ElementDecimal(O.UPComp1);
+              if not O.UPComp1.HasValue then
+                O.MarkEmpty('UPComp1');
             end;
           end
           else if C.NameIs('UPComp2') then
           begin
-            if C.Order(Last, 31, True, O.UPComp2.HasValue) then
+            if C.Order(Last, 31, True, (O.UPComp2.HasValue or O.IsMarkedEmpty('UPComp2'))) then
             begin
               C.ElementDecimal(O.UPComp2);
+              if not O.UPComp2.HasValue then
+                O.MarkEmpty('UPComp2');
             end;
           end
           else if C.NameIs('UPComp3') then
           begin
-            if C.Order(Last, 32, True, O.UPComp3.HasValue) then
+            if C.Order(Last, 32, True, (O.UPComp3.HasValue or O.IsMarkedEmpty('UPComp3'))) then
             begin
               C.ElementDecimal(O.UPComp3);
+              if not O.UPComp3.HasValue then
+                O.MarkEmpty('UPComp3');
             end;
           end
           else if C.NameIs('UPComp4') then
           begin
-            if C.Order(Last, 33, True, O.UPComp4.HasValue) then
+            if C.Order(Last, 33, True, (O.UPComp4.HasValue or O.IsMarkedEmpty('UPComp4'))) then
             begin
               C.ElementDecimal(O.UPComp4);
+              if not O.UPComp4.HasValue then
+                O.MarkEmpty('UPComp4');
             end;
           end
           else if C.NameIs('UPComp5') then
           begin
-            if C.Order(Last, 34, True, O.UPComp5.HasValue) then
+            if C.Order(Last, 34, True, (O.UPComp5.HasValue or O.IsMarkedEmpty('UPComp5'))) then
             begin
               C.ElementDecimal(O.UPComp5);
+              if not O.UPComp5.HasValue then
+                O.MarkEmpty('UPComp5');
             end;
           end
           else if C.NameIs('UPComp6') then
           begin
-            if C.Order(Last, 35, True, O.UPComp6.HasValue) then
+            if C.Order(Last, 35, True, (O.UPComp6.HasValue or O.IsMarkedEmpty('UPComp6'))) then
             begin
               C.ElementDecimal(O.UPComp6);
+              if not O.UPComp6.HasValue then
+                O.MarkEmpty('UPComp6');
             end;
           end
           else if C.NameIs('DiscountPcnt') then
           begin
-            if C.Order(Last, 36, True, O.DiscountPcnt.HasValue) then
+            if C.Order(Last, 36, True, (O.DiscountPcnt.HasValue or O.IsMarkedEmpty('DiscountPcnt'))) then
             begin
               C.ElementDecimal(O.DiscountPcnt);
+              if not O.DiscountPcnt.HasValue then
+                O.MarkEmpty('DiscountPcnt');
             end;
           end
           else if C.NameIs('UPFrom') then
           begin
-            if C.Order(Last, 37, True, O.UPFrom.HasValue) then
+            if C.Order(Last, 37, True, (O.UPFrom.HasValue or O.IsMarkedEmpty('UPFrom'))) then
             begin
               C.ElementDecimal(O.UPFrom);
+              if not O.UPFrom.HasValue then
+                O.MarkEmpty('UPFrom');
             end;
           end
           else if C.NameIs('UPAvg') then
           begin
-            if C.Order(Last, 38, True, O.UPAvg.HasValue) then
+            if C.Order(Last, 38, True, (O.UPAvg.HasValue or O.IsMarkedEmpty('UPAvg'))) then
             begin
               C.ElementDecimal(O.UPAvg);
+              if not O.UPAvg.HasValue then
+                O.MarkEmpty('UPAvg');
             end;
           end
           else if C.NameIs('UPTo') then
           begin
-            if C.Order(Last, 39, True, O.UPTo.HasValue) then
+            if C.Order(Last, 39, True, (O.UPTo.HasValue or O.IsMarkedEmpty('UPTo'))) then
             begin
               C.ElementDecimal(O.UPTo);
+              if not O.UPTo.HasValue then
+                O.MarkEmpty('UPTo');
             end;
           end
           else if C.NameIs('UPWgFrom') then
           begin
-            if C.Order(Last, 40, True, O.UPWgFrom.HasValue) then
+            if C.Order(Last, 40, True, (O.UPWgFrom.HasValue or O.IsMarkedEmpty('UPWgFrom'))) then
             begin
               C.ElementDecimal(O.UPWgFrom);
+              if not O.UPWgFrom.HasValue then
+                O.MarkEmpty('UPWgFrom');
             end;
           end
           else if C.NameIs('UPWgAvg') then
           begin
-            if C.Order(Last, 41, True, O.UPWgAvg.HasValue) then
+            if C.Order(Last, 41, True, (O.UPWgAvg.HasValue or O.IsMarkedEmpty('UPWgAvg'))) then
             begin
               C.ElementDecimal(O.UPWgAvg);
+              if not O.UPWgAvg.HasValue then
+                O.MarkEmpty('UPWgAvg');
             end;
           end
           else if C.NameIs('UPWgTo') then
           begin
-            if C.Order(Last, 42, True, O.UPWgTo.HasValue) then
+            if C.Order(Last, 42, True, (O.UPWgTo.HasValue or O.IsMarkedEmpty('UPWgTo'))) then
             begin
               C.ElementDecimal(O.UPWgTo);
+              if not O.UPWgTo.HasValue then
+                O.MarkEmpty('UPWgTo');
             end;
           end
           else if C.NameIs('IT') then
           begin
-            if C.Order(Last, 43, True, O.IT.HasValue) then
+            if C.Order(Last, 43, True, (O.IT.HasValue or O.IsMarkedEmpty('IT'))) then
             begin
               C.ElementDecimal(O.IT);
+              if not O.IT.HasValue then
+                O.MarkEmpty('IT');
             end;
           end
           else if C.NameIs('VAT') then
           begin
-            if C.Order(Last, 44, True, O.VAT.HasValue) then
+            if C.Order(Last, 44, True, (O.VAT.HasValue or O.IsMarkedEmpty('VAT'))) then
             begin
               C.ElementDecimal(O.VAT);
+              if not O.VAT.HasValue then
+                O.MarkEmpty('VAT');
             end;
           end
           else if C.NameIs('PriceInfo') then
           begin
-            if C.Order(Last, 45, True, (O.PriceInfo <> '')) then
+            if C.Order(Last, 45, True, ((O.PriceInfo <> '') or O.IsMarkedEmpty('PriceInfo'))) then
             begin
               O.PriceInfo := C.ElementText;
               if O.PriceInfo = '' then
@@ -3299,9 +3359,11 @@ begin
           end
           else if C.NameIs('TimeQu') then
           begin
-            if C.Order(Last, 46, True, O.TimeQu.HasValue) then
+            if C.Order(Last, 46, True, (O.TimeQu.HasValue or O.IsMarkedEmpty('TimeQu'))) then
             begin
               C.ElementDecimal(O.TimeQu);
+              if not O.TimeQu.HasValue then
+                O.MarkEmpty('TimeQu');
             end;
           end
           else if C.NameIs('Description') then
@@ -3320,7 +3382,7 @@ begin
           end
           else if C.NameIs('SumDescr') then
           begin
-            if C.Order(Last, 49, True, (O.SumDescr <> '')) then
+            if C.Order(Last, 49, True, ((O.SumDescr <> '') or O.IsMarkedEmpty('SumDescr'))) then
             begin
               O.SumDescr := C.ElementText;
               if O.SumDescr = '' then
@@ -3343,7 +3405,7 @@ begin
           end
           else if C.NameIs('AlterBidStatus') then
           begin
-            if C.Order(Last, 52, True, (O.AlterBidStatus <> '')) then
+            if C.Order(Last, 52, True, ((O.AlterBidStatus <> '') or O.IsMarkedEmpty('AlterBidStatus'))) then
             begin
               O.AlterBidStatus := C.ElementText;
               if O.AlterBidStatus = '' then
@@ -3367,7 +3429,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -3419,7 +3481,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -3514,7 +3576,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -3599,7 +3661,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -3628,7 +3690,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('LotGrNo') then
           begin
-            if C.Order(Last, 0, True, (O.LotGrNo <> '')) then
+            if C.Order(Last, 0, True, ((O.LotGrNo <> '') or O.IsMarkedEmpty('LotGrNo'))) then
             begin
               O.LotGrNo := C.ElementText;
               if O.LotGrNo = '' then
@@ -3659,7 +3721,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -3682,7 +3744,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('MaintType') then
           begin
-            if C.Order(Last, 0, True, (O.MaintType <> '')) then
+            if C.Order(Last, 0, True, ((O.MaintType <> '') or O.IsMarkedEmpty('MaintType'))) then
             begin
               O.MaintType := C.ElementText;
               if O.MaintType = '' then
@@ -3691,7 +3753,7 @@ begin
           end
           else if C.NameIs('ProcessType') then
           begin
-            if C.Order(Last, 1, True, (O.ProcessType <> '')) then
+            if C.Order(Last, 1, True, ((O.ProcessType <> '') or O.IsMarkedEmpty('ProcessType'))) then
             begin
               O.ProcessType := C.ElementText;
               if O.ProcessType = '' then
@@ -3700,7 +3762,7 @@ begin
           end
           else if C.NameIs('ContrTransDate') then
           begin
-            if C.Order(Last, 2, True, (O.ContrTransDate <> '')) then
+            if C.Order(Last, 2, True, ((O.ContrTransDate <> '') or O.IsMarkedEmpty('ContrTransDate'))) then
             begin
               O.ContrTransDate := C.ElementText;
               if O.ContrTransDate = '' then
@@ -3709,7 +3771,7 @@ begin
           end
           else if C.NameIs('ContrTransTime') then
           begin
-            if C.Order(Last, 3, True, (O.ContrTransTime <> '')) then
+            if C.Order(Last, 3, True, ((O.ContrTransTime <> '') or O.IsMarkedEmpty('ContrTransTime'))) then
             begin
               O.ContrTransTime := C.ElementText;
               if O.ContrTransTime = '' then
@@ -3718,7 +3780,7 @@ begin
           end
           else if C.NameIs('ContrLaw') then
           begin
-            if C.Order(Last, 4, True, (O.ContrLaw <> '')) then
+            if C.Order(Last, 4, True, ((O.ContrLaw <> '') or O.IsMarkedEmpty('ContrLaw'))) then
             begin
               O.ContrLaw := C.ElementText;
               if O.ContrLaw = '' then
@@ -3727,7 +3789,7 @@ begin
           end
           else if C.NameIs('Deadline') then
           begin
-            if C.Order(Last, 5, True, (O.Deadline <> '')) then
+            if C.Order(Last, 5, True, ((O.Deadline <> '') or O.IsMarkedEmpty('Deadline'))) then
             begin
               O.Deadline := C.ElementText;
               if O.Deadline = '' then
@@ -3737,7 +3799,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -3778,7 +3840,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('ALNGroupNo') then
           begin
-            if C.Order(Last, 0, True, (O.ALNGroupNo <> '')) then
+            if C.Order(Last, 0, True, ((O.ALNGroupNo <> '') or O.IsMarkedEmpty('ALNGroupNo'))) then
             begin
               O.ALNGroupNo := C.ElementText;
               if O.ALNGroupNo = '' then
@@ -3787,7 +3849,7 @@ begin
           end
           else if C.NameIs('ALNSerNo') then
           begin
-            if C.Order(Last, 1, True, (O.ALNSerNo <> '')) then
+            if C.Order(Last, 1, True, ((O.ALNSerNo <> '') or O.IsMarkedEmpty('ALNSerNo'))) then
             begin
               O.ALNSerNo := C.ElementText;
               if O.ALNSerNo = '' then
@@ -3796,7 +3858,7 @@ begin
           end
           else if C.NameIs('Accepted') then
           begin
-            if C.Order(Last, 2, True, (O.Accepted <> '')) then
+            if C.Order(Last, 2, True, ((O.Accepted <> '') or O.IsMarkedEmpty('Accepted'))) then
             begin
               O.Accepted := C.ElementText;
               if O.Accepted = '' then
@@ -3805,7 +3867,7 @@ begin
           end
           else if C.NameIs('Provis') then
           begin
-            if C.Order(Last, 3, True, (O.Provis <> '')) then
+            if C.Order(Last, 3, True, ((O.Provis <> '') or O.IsMarkedEmpty('Provis'))) then
             begin
               O.Provis := C.ElementText;
               if O.Provis = '' then
@@ -3814,7 +3876,7 @@ begin
           end
           else if C.NameIs('ProvisAccpt') then
           begin
-            if C.Order(Last, 4, True, (O.ProvisAccpt <> '')) then
+            if C.Order(Last, 4, True, ((O.ProvisAccpt <> '') or O.IsMarkedEmpty('ProvisAccpt'))) then
             begin
               O.ProvisAccpt := C.ElementText;
               if O.ProvisAccpt = '' then
@@ -3823,7 +3885,7 @@ begin
           end
           else if C.NameIs('NotAppl') then
           begin
-            if C.Order(Last, 5, True, (O.NotAppl <> '')) then
+            if C.Order(Last, 5, True, ((O.NotAppl <> '') or O.IsMarkedEmpty('NotAppl'))) then
             begin
               O.NotAppl := C.ElementText;
               if O.NotAppl = '' then
@@ -3832,7 +3894,7 @@ begin
           end
           else if C.NameIs('HourIt') then
           begin
-            if C.Order(Last, 6, True, (O.HourIt <> '')) then
+            if C.Order(Last, 6, True, ((O.HourIt <> '') or O.IsMarkedEmpty('HourIt'))) then
             begin
               O.HourIt := C.ElementText;
               if O.HourIt = '' then
@@ -3841,7 +3903,7 @@ begin
           end
           else if C.NameIs('KeyIt') then
           begin
-            if C.Order(Last, 7, True, (O.KeyIt <> '')) then
+            if C.Order(Last, 7, True, ((O.KeyIt <> '') or O.IsMarkedEmpty('KeyIt'))) then
             begin
               O.KeyIt := C.ElementText;
               if O.KeyIt = '' then
@@ -3850,7 +3912,7 @@ begin
           end
           else if C.NameIs('CONo') then
           begin
-            if C.Order(Last, 8, True, (O.CONo <> '')) then
+            if C.Order(Last, 8, True, ((O.CONo <> '') or O.IsMarkedEmpty('CONo'))) then
             begin
               O.CONo := C.ElementText;
               if O.CONo = '' then
@@ -3859,7 +3921,7 @@ begin
           end
           else if C.NameIs('COStatus') then
           begin
-            if C.Order(Last, 9, True, (O.COStatus <> '')) then
+            if C.Order(Last, 9, True, ((O.COStatus <> '') or O.IsMarkedEmpty('COStatus'))) then
             begin
               O.COStatus := C.ElementText;
               if O.COStatus = '' then
@@ -3868,7 +3930,7 @@ begin
           end
           else if C.NameIs('RefDescr') then
           begin
-            if C.Order(Last, 10, True, (O.RefDescr <> '')) then
+            if C.Order(Last, 10, True, ((O.RefDescr <> '') or O.IsMarkedEmpty('RefDescr'))) then
             begin
               O.RefDescr := C.ElementText;
               if O.RefDescr = '' then
@@ -3891,7 +3953,7 @@ begin
           end
           else if C.NameIs('MarkupType') then
           begin
-            if C.Order(Last, 13, True, (O.MarkupType <> '')) then
+            if C.Order(Last, 13, True, ((O.MarkupType <> '') or O.IsMarkedEmpty('MarkupType'))) then
             begin
               O.MarkupType := C.ElementText;
               if O.MarkupType = '' then
@@ -3907,30 +3969,38 @@ begin
           end
           else if C.NameIs('ITMarkup') then
           begin
-            if C.Order(Last, 15, True, O.ITMarkup.HasValue) then
+            if C.Order(Last, 15, True, (O.ITMarkup.HasValue or O.IsMarkedEmpty('ITMarkup'))) then
             begin
               C.ElementDecimal(O.ITMarkup);
+              if not O.ITMarkup.HasValue then
+                O.MarkEmpty('ITMarkup');
             end;
           end
           else if C.NameIs('Markup') then
           begin
-            if C.Order(Last, 16, True, O.Markup.HasValue) then
+            if C.Order(Last, 16, True, (O.Markup.HasValue or O.IsMarkedEmpty('Markup'))) then
             begin
               C.ElementDecimal(O.Markup);
+              if not O.Markup.HasValue then
+                O.MarkEmpty('Markup');
             end;
           end
           else if C.NameIs('DiscountPcnt') then
           begin
-            if C.Order(Last, 17, True, O.DiscountPcnt.HasValue) then
+            if C.Order(Last, 17, True, (O.DiscountPcnt.HasValue or O.IsMarkedEmpty('DiscountPcnt'))) then
             begin
               C.ElementDecimal(O.DiscountPcnt);
+              if not O.DiscountPcnt.HasValue then
+                O.MarkEmpty('DiscountPcnt');
             end;
           end
           else if C.NameIs('IT') then
           begin
-            if C.Order(Last, 18, True, O.IT.HasValue) then
+            if C.Order(Last, 18, True, (O.IT.HasValue or O.IsMarkedEmpty('IT'))) then
             begin
               C.ElementDecimal(O.IT);
+              if not O.IT.HasValue then
+                O.MarkEmpty('IT');
             end;
           end
           else if C.NameIs('Description') then
@@ -3949,7 +4019,7 @@ begin
           end
           else if C.NameIs('AlterBidStatus') then
           begin
-            if C.Order(Last, 21, True, (O.AlterBidStatus <> '')) then
+            if C.Order(Last, 21, True, ((O.AlterBidStatus <> '') or O.IsMarkedEmpty('AlterBidStatus'))) then
             begin
               O.AlterBidStatus := C.ElementText;
               if O.AlterBidStatus = '' then
@@ -3959,7 +4029,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -3989,15 +4059,17 @@ begin
           end
           else if C.NameIs('SubQty') then
           begin
-            if C.Order(Last, 1, True, O.SubQty.HasValue) then
+            if C.Order(Last, 1, True, (O.SubQty.HasValue or O.IsMarkedEmpty('SubQty'))) then
             begin
               C.ElementDecimal(O.SubQty);
+              if not O.SubQty.HasValue then
+                O.MarkEmpty('SubQty');
             end;
           end
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -4020,7 +4092,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('BidUpDown') then
           begin
-            if C.Order(Last, 0, True, (O.BidUpDown <> '')) then
+            if C.Order(Last, 0, True, ((O.BidUpDown <> '') or O.IsMarkedEmpty('BidUpDown'))) then
             begin
               O.BidUpDown := C.ElementText;
               if O.BidUpDown = '' then
@@ -4036,7 +4108,7 @@ begin
           end
           else if C.NameIs('MastAgrNo') then
           begin
-            if C.Order(Last, 2, True, (O.MastAgrNo <> '')) then
+            if C.Order(Last, 2, True, ((O.MastAgrNo <> '') or O.IsMarkedEmpty('MastAgrNo'))) then
             begin
               O.MastAgrNo := C.ElementText;
               if O.MastAgrNo = '' then
@@ -4052,7 +4124,7 @@ begin
           end
           else if C.NameIs('MastAgrBeg') then
           begin
-            if C.Order(Last, 4, True, (O.MastAgrBeg <> '')) then
+            if C.Order(Last, 4, True, ((O.MastAgrBeg <> '') or O.IsMarkedEmpty('MastAgrBeg'))) then
             begin
               O.MastAgrBeg := C.ElementText;
               if O.MastAgrBeg = '' then
@@ -4061,7 +4133,7 @@ begin
           end
           else if C.NameIs('MastAgrDur') then
           begin
-            if C.Order(Last, 5, True, (O.MastAgrDur <> '')) then
+            if C.Order(Last, 5, True, ((O.MastAgrDur <> '') or O.IsMarkedEmpty('MastAgrDur'))) then
             begin
               O.MastAgrDur := C.ElementText;
               if O.MastAgrDur = '' then
@@ -4070,7 +4142,7 @@ begin
           end
           else if C.NameIs('MastAgrEnd') then
           begin
-            if C.Order(Last, 6, True, (O.MastAgrEnd <> '')) then
+            if C.Order(Last, 6, True, ((O.MastAgrEnd <> '') or O.IsMarkedEmpty('MastAgrEnd'))) then
             begin
               O.MastAgrEnd := C.ElementText;
               if O.MastAgrEnd = '' then
@@ -4079,7 +4151,7 @@ begin
           end
           else if C.NameIs('MastAgrDate') then
           begin
-            if C.Order(Last, 7, True, (O.MastAgrDate <> '')) then
+            if C.Order(Last, 7, True, ((O.MastAgrDate <> '') or O.IsMarkedEmpty('MastAgrDate'))) then
             begin
               O.MastAgrDate := C.ElementText;
               if O.MastAgrDate = '' then
@@ -4088,7 +4160,7 @@ begin
           end
           else if C.NameIs('MastAgrVers') then
           begin
-            if C.Order(Last, 8, True, (O.MastAgrVers <> '')) then
+            if C.Order(Last, 8, True, ((O.MastAgrVers <> '') or O.IsMarkedEmpty('MastAgrVers'))) then
             begin
               O.MastAgrVers := C.ElementText;
               if O.MastAgrVers = '' then
@@ -4097,30 +4169,38 @@ begin
           end
           else if C.NameIs('TotContrVal') then
           begin
-            if C.Order(Last, 9, True, O.TotContrVal.HasValue) then
+            if C.Order(Last, 9, True, (O.TotContrVal.HasValue or O.IsMarkedEmpty('TotContrVal'))) then
             begin
               C.ElementDecimal(O.TotContrVal);
+              if not O.TotContrVal.HasValue then
+                O.MarkEmpty('TotContrVal');
             end;
           end
           else if C.NameIs('MinContrVal') then
           begin
-            if C.Order(Last, 10, True, O.MinContrVal.HasValue) then
+            if C.Order(Last, 10, True, (O.MinContrVal.HasValue or O.IsMarkedEmpty('MinContrVal'))) then
             begin
               C.ElementDecimal(O.MinContrVal);
+              if not O.MinContrVal.HasValue then
+                O.MarkEmpty('MinContrVal');
             end;
           end
           else if C.NameIs('MinContrAwd') then
           begin
-            if C.Order(Last, 11, True, O.MinContrAwd.HasValue) then
+            if C.Order(Last, 11, True, (O.MinContrAwd.HasValue or O.IsMarkedEmpty('MinContrAwd'))) then
             begin
               C.ElementDecimal(O.MinContrAwd);
+              if not O.MinContrAwd.HasValue then
+                O.MarkEmpty('MinContrAwd');
             end;
           end
           else if C.NameIs('MaxContrVal') then
           begin
-            if C.Order(Last, 12, True, O.MaxContrVal.HasValue) then
+            if C.Order(Last, 12, True, (O.MaxContrVal.HasValue or O.IsMarkedEmpty('MaxContrVal'))) then
             begin
               C.ElementDecimal(O.MaxContrVal);
+              if not O.MaxContrVal.HasValue then
+                O.MarkEmpty('MaxContrVal');
             end;
           end
           else if C.NameIs('ContrValCode') then
@@ -4147,7 +4227,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -4211,7 +4291,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -4241,7 +4321,7 @@ begin
           end
           else if C.NameIs('NotifSiteIDNo') then
           begin
-            if C.Order(Last, 1, True, (O.NotifSiteIDNo <> '')) then
+            if C.Order(Last, 1, True, ((O.NotifSiteIDNo <> '') or O.IsMarkedEmpty('NotifSiteIDNo'))) then
             begin
               O.NotifSiteIDNo := C.ElementText;
               if O.NotifSiteIDNo = '' then
@@ -4250,7 +4330,7 @@ begin
           end
           else if C.NameIs('NotifSiteName') then
           begin
-            if C.Order(Last, 2, True, (O.NotifSiteName <> '')) then
+            if C.Order(Last, 2, True, ((O.NotifSiteName <> '') or O.IsMarkedEmpty('NotifSiteName'))) then
             begin
               O.NotifSiteName := C.ElementText;
               if O.NotifSiteName = '' then
@@ -4267,7 +4347,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -4332,7 +4412,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -4397,7 +4477,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -4420,7 +4500,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('OutlTSA') then
           begin
-            if C.Order(Last, 0, True, (O.OutlTSA <> '')) then
+            if C.Order(Last, 0, True, ((O.OutlTSA <> '') or O.IsMarkedEmpty('OutlTSA'))) then
             begin
               O.OutlTSA := C.ElementText;
               if O.OutlTSA = '' then
@@ -4437,7 +4517,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -4488,7 +4568,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -4518,7 +4598,7 @@ begin
           end
           else if C.NameIs('DPNo') then
           begin
-            if C.Order(Last, 1, True, (O.DPNo <> '')) then
+            if C.Order(Last, 1, True, ((O.DPNo <> '') or O.IsMarkedEmpty('DPNo'))) then
             begin
               O.DPNo := C.ElementText;
               if O.DPNo = '' then
@@ -4527,7 +4607,7 @@ begin
           end
           else if C.NameIs('AwardNo') then
           begin
-            if C.Order(Last, 2, True, (O.AwardNo <> '')) then
+            if C.Order(Last, 2, True, ((O.AwardNo <> '') or O.IsMarkedEmpty('AwardNo'))) then
             begin
               O.AwardNo := C.ElementText;
               if O.AwardNo = '' then
@@ -4536,7 +4616,7 @@ begin
           end
           else if C.NameIs('AcctRecNo') then
           begin
-            if C.Order(Last, 3, True, (O.AcctRecNo <> '')) then
+            if C.Order(Last, 3, True, ((O.AcctRecNo <> '') or O.IsMarkedEmpty('AcctRecNo'))) then
             begin
               O.AcctRecNo := C.ElementText;
               if O.AcctRecNo = '' then
@@ -4545,7 +4625,7 @@ begin
           end
           else if C.NameIs('CntryType') then
           begin
-            if C.Order(Last, 4, True, (O.CntryType <> '')) then
+            if C.Order(Last, 4, True, ((O.CntryType <> '') or O.IsMarkedEmpty('CntryType'))) then
             begin
               O.CntryType := C.ElementText;
               if O.CntryType = '' then
@@ -4554,7 +4634,7 @@ begin
           end
           else if C.NameIs('CntryName') then
           begin
-            if C.Order(Last, 5, True, (O.CntryName <> '')) then
+            if C.Order(Last, 5, True, ((O.CntryName <> '') or O.IsMarkedEmpty('CntryName'))) then
             begin
               O.CntryName := C.ElementText;
               if O.CntryName = '' then
@@ -4571,7 +4651,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -4628,7 +4708,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -4657,7 +4737,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('PerfNo') then
           begin
-            if C.Order(Last, 0, True, (O.PerfNo <> '')) then
+            if C.Order(Last, 0, True, ((O.PerfNo <> '') or O.IsMarkedEmpty('PerfNo'))) then
             begin
               O.PerfNo := C.ElementText;
               if O.PerfNo = '' then
@@ -4666,7 +4746,7 @@ begin
           end
           else if C.NameIs('PerfLbl') then
           begin
-            if C.Order(Last, 1, True, (O.PerfLbl <> '')) then
+            if C.Order(Last, 1, True, ((O.PerfLbl <> '') or O.IsMarkedEmpty('PerfLbl'))) then
             begin
               O.PerfLbl := C.ElementText;
               if O.PerfLbl = '' then
@@ -4682,7 +4762,7 @@ begin
           end
           else if C.NameIs('CONo') then
           begin
-            if C.Order(Last, 3, True, (O.CONo <> '')) then
+            if C.Order(Last, 3, True, ((O.CONo <> '') or O.IsMarkedEmpty('CONo'))) then
             begin
               O.CONo := C.ElementText;
               if O.CONo = '' then
@@ -4691,7 +4771,7 @@ begin
           end
           else if C.NameIs('AlterBidStatus') then
           begin
-            if C.Order(Last, 4, True, (O.AlterBidStatus <> '')) then
+            if C.Order(Last, 4, True, ((O.AlterBidStatus <> '') or O.IsMarkedEmpty('AlterBidStatus'))) then
             begin
               O.AlterBidStatus := C.ElementText;
               if O.AlterBidStatus = '' then
@@ -4708,7 +4788,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -4751,7 +4831,7 @@ begin
           end
           else if C.NameIs('WICNo') then
           begin
-            if C.Order(Last, 2, True, (O.WICNo <> '')) then
+            if C.Order(Last, 2, True, ((O.WICNo <> '') or O.IsMarkedEmpty('WICNo'))) then
             begin
               O.WICNo := C.ElementText;
               if O.WICNo = '' then
@@ -4789,7 +4869,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -4799,6 +4879,8 @@ end;
 procedure ReadPMLText(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlPMLText);
 var
   I, D, Last: Integer;
+  T: TLandrixGaebString;
+  Span: TLandrixGaebXmlSpan;
 begin
   C.Enter(O);
   for I := 0 to C.Reader.AttributeCount - 1 do
@@ -4839,7 +4921,16 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if C.MixedParagraphs then
+        begin
+          if C.MixedText(T) then
+          begin
+            Span := O.AddSpan;
+            Span.Present := True;
+            Span.Value := T;
+          end;
+        end
+        else if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -4862,7 +4953,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('NamePrj') then
           begin
-            if C.Order(Last, 0, True, (O.NamePrj <> '')) then
+            if C.Order(Last, 0, True, ((O.NamePrj <> '') or O.IsMarkedEmpty('NamePrj'))) then
             begin
               O.NamePrj := C.ElementText;
               if O.NamePrj = '' then
@@ -4871,7 +4962,7 @@ begin
           end
           else if C.NameIs('PrjID') then
           begin
-            if C.Order(Last, 1, True, (O.PrjID <> '')) then
+            if C.Order(Last, 1, True, ((O.PrjID <> '') or O.IsMarkedEmpty('PrjID'))) then
             begin
               O.PrjID := C.ElementText;
               if O.PrjID = '' then
@@ -4880,7 +4971,7 @@ begin
           end
           else if C.NameIs('LblPrj') then
           begin
-            if C.Order(Last, 2, True, (O.LblPrj <> '')) then
+            if C.Order(Last, 2, True, ((O.LblPrj <> '') or O.IsMarkedEmpty('LblPrj'))) then
             begin
               O.LblPrj := C.ElementText;
               if O.LblPrj = '' then
@@ -4896,7 +4987,7 @@ begin
           end
           else if C.NameIs('Cur') then
           begin
-            if C.Order(Last, 4, True, (O.Cur <> '')) then
+            if C.Order(Last, 4, True, ((O.Cur <> '') or O.IsMarkedEmpty('Cur'))) then
             begin
               O.Cur := C.ElementText;
               if O.Cur = '' then
@@ -4905,7 +4996,7 @@ begin
           end
           else if C.NameIs('CurLbl') then
           begin
-            if C.Order(Last, 5, True, (O.CurLbl <> '')) then
+            if C.Order(Last, 5, True, ((O.CurLbl <> '') or O.IsMarkedEmpty('CurLbl'))) then
             begin
               O.CurLbl := C.ElementText;
               if O.CurLbl = '' then
@@ -4914,7 +5005,7 @@ begin
           end
           else if C.NameIs('BidCommPerm') then
           begin
-            if C.Order(Last, 6, True, (O.BidCommPerm <> '')) then
+            if C.Order(Last, 6, True, ((O.BidCommPerm <> '') or O.IsMarkedEmpty('BidCommPerm'))) then
             begin
               O.BidCommPerm := C.ElementText;
               if O.BidCommPerm = '' then
@@ -4923,7 +5014,7 @@ begin
           end
           else if C.NameIs('AlterBidPerm') then
           begin
-            if C.Order(Last, 7, True, (O.AlterBidPerm <> '')) then
+            if C.Order(Last, 7, True, ((O.AlterBidPerm <> '') or O.IsMarkedEmpty('AlterBidPerm'))) then
             begin
               O.AlterBidPerm := C.ElementText;
               if O.AlterBidPerm = '' then
@@ -4939,7 +5030,7 @@ begin
           end
           else if C.NameIs('UPFracDig') then
           begin
-            if C.Order(Last, 9, True, (O.UPFracDig <> '')) then
+            if C.Order(Last, 9, True, ((O.UPFracDig <> '') or O.IsMarkedEmpty('UPFracDig'))) then
             begin
               O.UPFracDig := C.ElementText;
               if O.UPFracDig = '' then
@@ -4956,7 +5047,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5001,7 +5092,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5065,7 +5156,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -5103,7 +5194,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5131,7 +5222,7 @@ begin
         if C.IsGaeb then
           C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5154,9 +5245,11 @@ begin
         if C.IsGaeb then
           if C.NameIs('Qty') then
           begin
-            if C.Order(Last, 0, True, O.Qty.HasValue) then
+            if C.Order(Last, 0, True, (O.Qty.HasValue or O.IsMarkedEmpty('Qty'))) then
             begin
               C.ElementDecimal(O.Qty);
+              if not O.Qty.HasValue then
+                O.MarkEmpty('Qty');
             end;
           end
           else if C.NameIs('QDetermItem') then
@@ -5169,7 +5262,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5198,7 +5291,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('MethodDescription') then
           begin
-            if C.Order(Last, 0, True, (O.MethodDescription <> '')) then
+            if C.Order(Last, 0, True, ((O.MethodDescription <> '') or O.IsMarkedEmpty('MethodDescription'))) then
             begin
               O.MethodDescription := C.ElementText;
               if O.MethodDescription = '' then
@@ -5207,7 +5300,7 @@ begin
           end
           else if C.NameIs('OrdDescr') then
           begin
-            if C.Order(Last, 1, True, (O.OrdDescr <> '')) then
+            if C.Order(Last, 1, True, ((O.OrdDescr <> '') or O.IsMarkedEmpty('OrdDescr'))) then
             begin
               O.OrdDescr := C.ElementText;
               if O.OrdDescr = '' then
@@ -5216,7 +5309,7 @@ begin
           end
           else if C.NameIs('ProjDescr') then
           begin
-            if C.Order(Last, 2, True, (O.ProjDescr <> '')) then
+            if C.Order(Last, 2, True, ((O.ProjDescr <> '') or O.IsMarkedEmpty('ProjDescr'))) then
             begin
               O.ProjDescr := C.ElementText;
               if O.ProjDescr = '' then
@@ -5225,7 +5318,7 @@ begin
           end
           else if C.NameIs('ServiceProvisionStartDate') then
           begin
-            if C.Order(Last, 3, True, (O.ServiceProvisionStartDate <> '')) then
+            if C.Order(Last, 3, True, ((O.ServiceProvisionStartDate <> '') or O.IsMarkedEmpty('ServiceProvisionStartDate'))) then
             begin
               O.ServiceProvisionStartDate := C.ElementText;
               if O.ServiceProvisionStartDate = '' then
@@ -5234,7 +5327,7 @@ begin
           end
           else if C.NameIs('ServiceProvisionEndDate') then
           begin
-            if C.Order(Last, 4, True, (O.ServiceProvisionEndDate <> '')) then
+            if C.Order(Last, 4, True, ((O.ServiceProvisionEndDate <> '') or O.IsMarkedEmpty('ServiceProvisionEndDate'))) then
             begin
               O.ServiceProvisionEndDate := C.ElementText;
               if O.ServiceProvisionEndDate = '' then
@@ -5265,7 +5358,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5288,16 +5381,20 @@ begin
         if C.IsGaeb then
           if C.NameIs('QtyPcnt') then
           begin
-            if C.Order(Last, 0, True, O.QtyPcnt.HasValue) then
+            if C.Order(Last, 0, True, (O.QtyPcnt.HasValue or O.IsMarkedEmpty('QtyPcnt'))) then
             begin
               C.ElementDecimal(O.QtyPcnt);
+              if not O.QtyPcnt.HasValue then
+                O.MarkEmpty('QtyPcnt');
             end;
           end
           else if C.NameIs('Qty') then
           begin
-            if C.Order(Last, 1, True, O.Qty.HasValue) then
+            if C.Order(Last, 1, True, (O.Qty.HasValue or O.IsMarkedEmpty('Qty'))) then
             begin
               C.ElementDecimal(O.Qty);
+              if not O.Qty.HasValue then
+                O.MarkEmpty('Qty');
             end;
           end
           else if C.NameIs('CtlgAssign') then
@@ -5310,7 +5407,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5338,7 +5435,7 @@ begin
         if C.IsGaeb then
           C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5366,7 +5463,7 @@ begin
         if C.IsGaeb then
           C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5394,7 +5491,7 @@ begin
         if C.IsGaeb then
           C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5422,7 +5519,7 @@ begin
         if C.IsGaeb then
           C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5458,7 +5555,7 @@ begin
           end
           else if C.NameIs('CONo') then
           begin
-            if C.Order(Last, 1, True, (O.CONo <> '')) then
+            if C.Order(Last, 1, True, ((O.CONo <> '') or O.IsMarkedEmpty('CONo'))) then
             begin
               O.CONo := C.ElementText;
               if O.CONo = '' then
@@ -5467,7 +5564,7 @@ begin
           end
           else if C.NameIs('AlterBidStatus') then
           begin
-            if C.Order(Last, 2, True, (O.AlterBidStatus <> '')) then
+            if C.Order(Last, 2, True, ((O.AlterBidStatus <> '') or O.IsMarkedEmpty('AlterBidStatus'))) then
             begin
               O.AlterBidStatus := C.ElementText;
               if O.AlterBidStatus = '' then
@@ -5484,7 +5581,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5514,7 +5611,7 @@ begin
           end
           else if C.NameIs('RequestIDNo') then
           begin
-            if C.Order(Last, 1, True, (O.RequestIDNo <> '')) then
+            if C.Order(Last, 1, True, ((O.RequestIDNo <> '') or O.IsMarkedEmpty('RequestIDNo'))) then
             begin
               O.RequestIDNo := C.ElementText;
               if O.RequestIDNo = '' then
@@ -5523,7 +5620,7 @@ begin
           end
           else if C.NameIs('RequestName') then
           begin
-            if C.Order(Last, 2, True, (O.RequestName <> '')) then
+            if C.Order(Last, 2, True, ((O.RequestName <> '') or O.IsMarkedEmpty('RequestName'))) then
             begin
               O.RequestName := C.ElementText;
               if O.RequestName = '' then
@@ -5540,7 +5637,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5601,7 +5698,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5624,7 +5721,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('CtlgName') then
           begin
-            if C.Order(Last, 0, True, (O.CtlgName <> '')) then
+            if C.Order(Last, 0, True, ((O.CtlgName <> '') or O.IsMarkedEmpty('CtlgName'))) then
             begin
               O.CtlgName := C.ElementText;
               if O.CtlgName = '' then
@@ -5633,7 +5730,7 @@ begin
           end
           else if C.NameIs('VersDate') then
           begin
-            if C.Order(Last, 1, True, (O.VersDate <> '')) then
+            if C.Order(Last, 1, True, ((O.VersDate <> '') or O.IsMarkedEmpty('VersDate'))) then
             begin
               O.VersDate := C.ElementText;
               if O.VersDate = '' then
@@ -5642,7 +5739,7 @@ begin
           end
           else if C.NameIs('WCtg') then
           begin
-            if C.Order(Last, 2, True, (O.WCtg <> '')) then
+            if C.Order(Last, 2, True, ((O.WCtg <> '') or O.IsMarkedEmpty('WCtg'))) then
             begin
               O.WCtg := C.ElementText;
               if O.WCtg = '' then
@@ -5651,7 +5748,7 @@ begin
           end
           else if C.NameIs('Group') then
           begin
-            if C.Order(Last, 3, True, (O.Group <> '')) then
+            if C.Order(Last, 3, True, ((O.Group <> '') or O.IsMarkedEmpty('Group'))) then
             begin
               O.Group := C.ElementText;
               if O.Group = '' then
@@ -5660,7 +5757,7 @@ begin
           end
           else if C.NameIs('CostGrp') then
           begin
-            if C.Order(Last, 4, True, (O.CostGrp <> '')) then
+            if C.Order(Last, 4, True, ((O.CostGrp <> '') or O.IsMarkedEmpty('CostGrp'))) then
             begin
               O.CostGrp := C.ElementText;
               if O.CostGrp = '' then
@@ -5670,7 +5767,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5693,7 +5790,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('ArtChrIdent') then
           begin
-            if C.Order(Last, 0, True, (O.ArtChrIdent <> '')) then
+            if C.Order(Last, 0, True, ((O.ArtChrIdent <> '') or O.IsMarkedEmpty('ArtChrIdent'))) then
             begin
               O.ArtChrIdent := C.ElementText;
               if O.ArtChrIdent = '' then
@@ -5702,7 +5799,7 @@ begin
           end
           else if C.NameIs('ArtChIdx') then
           begin
-            if C.Order(Last, 1, True, (O.ArtChIdx <> '')) then
+            if C.Order(Last, 1, True, ((O.ArtChIdx <> '') or O.IsMarkedEmpty('ArtChIdx'))) then
             begin
               O.ArtChIdx := C.ElementText;
               if O.ArtChIdx = '' then
@@ -5711,7 +5808,7 @@ begin
           end
           else if C.NameIs('ChVIdent') then
           begin
-            if C.Order(Last, 2, True, (O.ChVIdent <> '')) then
+            if C.Order(Last, 2, True, ((O.ChVIdent <> '') or O.IsMarkedEmpty('ChVIdent'))) then
             begin
               O.ChVIdent := C.ElementText;
               if O.ChVIdent = '' then
@@ -5720,7 +5817,7 @@ begin
           end
           else if C.NameIs('OutlTextPart') then
           begin
-            if C.Order(Last, 3, True, (O.OutlTextPart <> '')) then
+            if C.Order(Last, 3, True, ((O.OutlTextPart <> '') or O.IsMarkedEmpty('OutlTextPart'))) then
             begin
               O.OutlTextPart := C.ElementText;
               if O.OutlTextPart = '' then
@@ -5730,7 +5827,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5787,7 +5884,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('SubDNo') then
           begin
-            if C.Order(Last, 0, True, (O.SubDNo <> '')) then
+            if C.Order(Last, 0, True, ((O.SubDNo <> '') or O.IsMarkedEmpty('SubDNo'))) then
             begin
               O.SubDNo := C.ElementText;
               if O.SubDNo = '' then
@@ -5803,7 +5900,7 @@ begin
           end
           else if C.NameIs('QtySpec') then
           begin
-            if C.Order(Last, 2, True, (O.QtySpec <> '')) then
+            if C.Order(Last, 2, True, ((O.QtySpec <> '') or O.IsMarkedEmpty('QtySpec'))) then
             begin
               O.QtySpec := C.ElementText;
               if O.QtySpec = '' then
@@ -5812,7 +5909,7 @@ begin
           end
           else if C.NameIs('QtyTBD') then
           begin
-            if C.Order(Last, 3, True, (O.QtyTBD <> '')) then
+            if C.Order(Last, 3, True, ((O.QtyTBD <> '') or O.IsMarkedEmpty('QtyTBD'))) then
             begin
               O.QtyTBD := C.ElementText;
               if O.QtyTBD = '' then
@@ -5821,14 +5918,16 @@ begin
           end
           else if C.NameIs('Qty') then
           begin
-            if C.Order(Last, 4, True, O.Qty.HasValue) then
+            if C.Order(Last, 4, True, (O.Qty.HasValue or O.IsMarkedEmpty('Qty'))) then
             begin
               C.ElementDecimal(O.Qty);
+              if not O.Qty.HasValue then
+                O.MarkEmpty('Qty');
             end;
           end
           else if C.NameIs('QU') then
           begin
-            if C.Order(Last, 5, True, (O.QU <> '')) then
+            if C.Order(Last, 5, True, ((O.QU <> '') or O.IsMarkedEmpty('QU'))) then
             begin
               O.QU := C.ElementText;
               if O.QU = '' then
@@ -5837,7 +5936,7 @@ begin
           end
           else if C.NameIs('UPSpec') then
           begin
-            if C.Order(Last, 6, True, (O.UPSpec <> '')) then
+            if C.Order(Last, 6, True, ((O.UPSpec <> '') or O.IsMarkedEmpty('UPSpec'))) then
             begin
               O.UPSpec := C.ElementText;
               if O.UPSpec = '' then
@@ -5846,7 +5945,7 @@ begin
           end
           else if C.NameIs('UPBkdn') then
           begin
-            if C.Order(Last, 7, True, (O.UPBkdn <> '')) then
+            if C.Order(Last, 7, True, ((O.UPBkdn <> '') or O.IsMarkedEmpty('UPBkdn'))) then
             begin
               O.UPBkdn := C.ElementText;
               if O.UPBkdn = '' then
@@ -5855,51 +5954,65 @@ begin
           end
           else if C.NameIs('UP') then
           begin
-            if C.Order(Last, 8, True, O.UP.HasValue) then
+            if C.Order(Last, 8, True, (O.UP.HasValue or O.IsMarkedEmpty('UP'))) then
             begin
               C.ElementDecimal(O.UP);
+              if not O.UP.HasValue then
+                O.MarkEmpty('UP');
             end;
           end
           else if C.NameIs('UPComp1') then
           begin
-            if C.Order(Last, 9, True, O.UPComp1.HasValue) then
+            if C.Order(Last, 9, True, (O.UPComp1.HasValue or O.IsMarkedEmpty('UPComp1'))) then
             begin
               C.ElementDecimal(O.UPComp1);
+              if not O.UPComp1.HasValue then
+                O.MarkEmpty('UPComp1');
             end;
           end
           else if C.NameIs('UPComp2') then
           begin
-            if C.Order(Last, 10, True, O.UPComp2.HasValue) then
+            if C.Order(Last, 10, True, (O.UPComp2.HasValue or O.IsMarkedEmpty('UPComp2'))) then
             begin
               C.ElementDecimal(O.UPComp2);
+              if not O.UPComp2.HasValue then
+                O.MarkEmpty('UPComp2');
             end;
           end
           else if C.NameIs('UPComp3') then
           begin
-            if C.Order(Last, 11, True, O.UPComp3.HasValue) then
+            if C.Order(Last, 11, True, (O.UPComp3.HasValue or O.IsMarkedEmpty('UPComp3'))) then
             begin
               C.ElementDecimal(O.UPComp3);
+              if not O.UPComp3.HasValue then
+                O.MarkEmpty('UPComp3');
             end;
           end
           else if C.NameIs('UPComp4') then
           begin
-            if C.Order(Last, 12, True, O.UPComp4.HasValue) then
+            if C.Order(Last, 12, True, (O.UPComp4.HasValue or O.IsMarkedEmpty('UPComp4'))) then
             begin
               C.ElementDecimal(O.UPComp4);
+              if not O.UPComp4.HasValue then
+                O.MarkEmpty('UPComp4');
             end;
           end
           else if C.NameIs('UPComp5') then
           begin
-            if C.Order(Last, 13, True, O.UPComp5.HasValue) then
+            if C.Order(Last, 13, True, (O.UPComp5.HasValue or O.IsMarkedEmpty('UPComp5'))) then
             begin
               C.ElementDecimal(O.UPComp5);
+              if not O.UPComp5.HasValue then
+                O.MarkEmpty('UPComp5');
             end;
           end
           else if C.NameIs('UPComp6') then
           begin
-            if C.Order(Last, 14, True, O.UPComp6.HasValue) then
+            if C.Order(Last, 14, True, (O.UPComp6.HasValue or O.IsMarkedEmpty('UPComp6'))) then
             begin
               C.ElementDecimal(O.UPComp6);
+              if not O.UPComp6.HasValue then
+                O.MarkEmpty('UPComp6');
             end;
           end
           else if C.NameIs('CtlgAssign') then
@@ -5912,7 +6025,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -5997,7 +6110,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -6082,7 +6195,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -6191,7 +6304,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -6307,7 +6420,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -6403,7 +6516,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -6500,7 +6613,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -6523,50 +6636,62 @@ begin
         if C.IsGaeb then
           if C.NameIs('UpComp1') then
           begin
-            if C.Order(Last, 0, True, O.UpComp1.HasValue) then
+            if C.Order(Last, 0, True, (O.UpComp1.HasValue or O.IsMarkedEmpty('UpComp1'))) then
             begin
               C.ElementDecimal(O.UpComp1);
+              if not O.UpComp1.HasValue then
+                O.MarkEmpty('UpComp1');
             end;
           end
           else if C.NameIs('UpComp2') then
           begin
-            if C.Order(Last, 1, True, O.UpComp2.HasValue) then
+            if C.Order(Last, 1, True, (O.UpComp2.HasValue or O.IsMarkedEmpty('UpComp2'))) then
             begin
               C.ElementDecimal(O.UpComp2);
+              if not O.UpComp2.HasValue then
+                O.MarkEmpty('UpComp2');
             end;
           end
           else if C.NameIs('UpComp3') then
           begin
-            if C.Order(Last, 2, True, O.UpComp3.HasValue) then
+            if C.Order(Last, 2, True, (O.UpComp3.HasValue or O.IsMarkedEmpty('UpComp3'))) then
             begin
               C.ElementDecimal(O.UpComp3);
+              if not O.UpComp3.HasValue then
+                O.MarkEmpty('UpComp3');
             end;
           end
           else if C.NameIs('UpComp4') then
           begin
-            if C.Order(Last, 3, True, O.UpComp4.HasValue) then
+            if C.Order(Last, 3, True, (O.UpComp4.HasValue or O.IsMarkedEmpty('UpComp4'))) then
             begin
               C.ElementDecimal(O.UpComp4);
+              if not O.UpComp4.HasValue then
+                O.MarkEmpty('UpComp4');
             end;
           end
           else if C.NameIs('UpComp5') then
           begin
-            if C.Order(Last, 4, True, O.UpComp5.HasValue) then
+            if C.Order(Last, 4, True, (O.UpComp5.HasValue or O.IsMarkedEmpty('UpComp5'))) then
             begin
               C.ElementDecimal(O.UpComp5);
+              if not O.UpComp5.HasValue then
+                O.MarkEmpty('UpComp5');
             end;
           end
           else if C.NameIs('UpComp6') then
           begin
-            if C.Order(Last, 5, True, O.UpComp6.HasValue) then
+            if C.Order(Last, 5, True, (O.UpComp6.HasValue or O.IsMarkedEmpty('UpComp6'))) then
             begin
               C.ElementDecimal(O.UpComp6);
+              if not O.UpComp6.HasValue then
+                O.MarkEmpty('UpComp6');
             end;
           end
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -6589,51 +6714,65 @@ begin
         if C.IsGaeb then
           if C.NameIs('Total') then
           begin
-            if C.Order(Last, 0, True, O.Total.HasValue) then
+            if C.Order(Last, 0, True, (O.Total.HasValue or O.IsMarkedEmpty('Total'))) then
             begin
               C.ElementDecimal(O.Total);
+              if not O.Total.HasValue then
+                O.MarkEmpty('Total');
             end;
           end
           else if C.NameIs('DiscountPcnt') then
           begin
-            if C.Order(Last, 1, True, O.DiscountPcnt.HasValue) then
+            if C.Order(Last, 1, True, (O.DiscountPcnt.HasValue or O.IsMarkedEmpty('DiscountPcnt'))) then
             begin
               C.ElementDecimal(O.DiscountPcnt);
+              if not O.DiscountPcnt.HasValue then
+                O.MarkEmpty('DiscountPcnt');
             end;
           end
           else if C.NameIs('DiscountAmt') then
           begin
-            if C.Order(Last, 2, True, O.DiscountAmt.HasValue) then
+            if C.Order(Last, 2, True, (O.DiscountAmt.HasValue or O.IsMarkedEmpty('DiscountAmt'))) then
             begin
               C.ElementDecimal(O.DiscountAmt);
+              if not O.DiscountAmt.HasValue then
+                O.MarkEmpty('DiscountAmt');
             end;
           end
           else if C.NameIs('TotAfterDisc') then
           begin
-            if C.Order(Last, 3, True, O.TotAfterDisc.HasValue) then
+            if C.Order(Last, 3, True, (O.TotAfterDisc.HasValue or O.IsMarkedEmpty('TotAfterDisc'))) then
             begin
               C.ElementDecimal(O.TotAfterDisc);
+              if not O.TotAfterDisc.HasValue then
+                O.MarkEmpty('TotAfterDisc');
             end;
           end
           else if C.NameIs('TotalLSUM') then
           begin
-            if C.Order(Last, 4, True, O.TotalLSUM.HasValue) then
+            if C.Order(Last, 4, True, (O.TotalLSUM.HasValue or O.IsMarkedEmpty('TotalLSUM'))) then
             begin
               C.ElementDecimal(O.TotalLSUM);
+              if not O.TotalLSUM.HasValue then
+                O.MarkEmpty('TotalLSUM');
             end;
           end
           else if C.NameIs('VAT') then
           begin
-            if C.Order(Last, 5, True, O.VAT.HasValue) then
+            if C.Order(Last, 5, True, (O.VAT.HasValue or O.IsMarkedEmpty('VAT'))) then
             begin
               C.ElementDecimal(O.VAT);
+              if not O.VAT.HasValue then
+                O.MarkEmpty('VAT');
             end;
           end
           else if C.NameIs('TotalNet') then
           begin
-            if C.Order(Last, 6, True, O.TotalNet.HasValue) then
+            if C.Order(Last, 6, True, (O.TotalNet.HasValue or O.IsMarkedEmpty('TotalNet'))) then
             begin
               C.ElementDecimal(O.TotalNet);
+              if not O.TotalNet.HasValue then
+                O.MarkEmpty('TotalNet');
             end;
           end
           else if C.NameIs('TotalNetUpComp') then
@@ -6652,22 +6791,26 @@ begin
           end
           else if C.NameIs('VATAmount') then
           begin
-            if C.Order(Last, 9, True, O.VATAmount.HasValue) then
+            if C.Order(Last, 9, True, (O.VATAmount.HasValue or O.IsMarkedEmpty('VATAmount'))) then
             begin
               C.ElementDecimal(O.VATAmount);
+              if not O.VATAmount.HasValue then
+                O.MarkEmpty('VATAmount');
             end;
           end
           else if C.NameIs('TotalGross') then
           begin
-            if C.Order(Last, 10, True, O.TotalGross.HasValue) then
+            if C.Order(Last, 10, True, (O.TotalGross.HasValue or O.IsMarkedEmpty('TotalGross'))) then
             begin
               C.ElementDecimal(O.TotalGross);
+              if not O.TotalGross.HasValue then
+                O.MarkEmpty('TotalGross');
             end;
           end
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -6729,7 +6872,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -6791,7 +6934,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
     else
       ;
@@ -6850,7 +6993,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -6909,7 +7052,7 @@ begin
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -6934,22 +7077,26 @@ begin
         if C.IsGaeb then
           if C.NameIs('TotalNetPart') then
           begin
-            if C.Order(Last, 0, True, O.TotalNetPart.HasValue) then
+            if C.Order(Last, 0, True, (O.TotalNetPart.HasValue or O.IsMarkedEmpty('TotalNetPart'))) then
             begin
               C.ElementDecimal(O.TotalNetPart);
+              if not O.TotalNetPart.HasValue then
+                O.MarkEmpty('TotalNetPart');
             end;
           end
           else if C.NameIs('VATAmount') then
           begin
-            if C.Order(Last, 1, True, O.VATAmount.HasValue) then
+            if C.Order(Last, 1, True, (O.VATAmount.HasValue or O.IsMarkedEmpty('VATAmount'))) then
             begin
               C.ElementDecimal(O.VATAmount);
+              if not O.VATAmount.HasValue then
+                O.MarkEmpty('VATAmount');
             end;
           end
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -6976,7 +7123,7 @@ begin
         if C.IsGaeb then
           if C.NameIs('LblRefWage') then
           begin
-            if C.Order(Last, 0, True, (O.LblRefWage <> '')) then
+            if C.Order(Last, 0, True, ((O.LblRefWage <> '') or O.IsMarkedEmpty('LblRefWage'))) then
             begin
               O.LblRefWage := C.ElementText;
               if O.LblRefWage = '' then
@@ -6985,9 +7132,11 @@ begin
           end
           else if C.NameIs('RedPriceComp') then
           begin
-            if C.Order(Last, 1, True, O.RedPriceComp.HasValue) then
+            if C.Order(Last, 1, True, (O.RedPriceComp.HasValue or O.IsMarkedEmpty('RedPriceComp'))) then
             begin
               C.ElementDecimal(O.RedPriceComp);
+              if not O.RedPriceComp.HasValue then
+                O.MarkEmpty('RedPriceComp');
             end;
           end
           else if C.NameIs('RefBoQ') then
@@ -7067,13 +7216,15 @@ begin
               if C.Order(GRefGroupLast, 1, True, False) then
               begin
                 C.ElementDecimal(GRefGroup.WgChangeRate);
+                if not GRefGroup.WgChangeRate.HasValue then
+                  GRefGroup.MarkEmpty('WgChangeRate');
               end;
             end;
           end
           else
             C.UnknownElement;
       xttText, xttCData:
-        if not C.Reader.IsWhitespace then
+        if not C.TextIsBlank then
           C.TextInElementContent(nil);
     else
       ;
@@ -7156,12 +7307,14 @@ begin
     Reader.LoadFromBuffer(PAnsiChar(Buffer)^, Size);
     Context := TLandrixGaebXmlReadContext.Create(Reader, ADetection.Namespace, ADiagnostics);
     try
+      Context.MixedParagraphs := ADetection.Target.Version = gv30;
       Result := TLandrixGaebXmlGAEB.Create;
       try
         if Context.MoveToRoot then
           ReadGAEB(Context, Result);
         while Reader.Read do
           ;
+        Context.Finish;
       except
         Result.Free;
         raise;

@@ -153,7 +153,7 @@ end;
 
 procedure TestDecimalTooPrecise;
 var
-  G: TLandrixGaebXmlGAEB;
+  G, G2: TLandrixGaebXmlGAEB;
   Diags: TLandrixGaebDiagnostics;
   Options: TLandrixGaebXmlWriteOptions;
   S: TLandrixXmlUtf8;
@@ -181,6 +181,39 @@ begin
     S := LandrixGaebXmlWriteUtf8(G, LandrixGaebTarget(gv33, ge2021_05, gp83), Options, nil);
     Check(Contains(S, '<Qty>1.2345</Qty>'), 'PreserveScale writes the value as it is');
   finally
+    G.Free;
+    Diags.Free;
+  end;
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := Read(Doc33(Body));
+  G2 := nil;
+  try
+    with G.Award.AwardInfo.CtlgAssign.Add do
+    begin
+      CtlgID := 'K1';
+      CtlgCode := 'C1';
+      Quantity.Present := True;
+      Check(Quantity.Value.TrySetText('1234567890123'), 'thirteen digits');
+    end;
+    { padding to the six fraction digits of the slot would make 19 digits,
+      which the reader rejects: the value is written with its own scale }
+    S := LandrixGaebXmlWriteUtf8(G, LandrixGaebTarget(gv33, ge2021_05, gp83),
+      LandrixGaebXmlDefaultWriteOptions, Diags);
+    Check(Contains(S, '>1234567890123</Quantity>'), 'not padded beyond 18 digits');
+    G2 := Read(S);
+    CheckEqualsStr('1234567890123', LandrixXmlUtf8ToString(G2.Award.AwardInfo.CtlgAssign[0].Quantity.Value.Text),
+      'read back');
+    { content that does not fit: best effort leaves the element out instead
+      of writing it empty }
+    Check(G.Award.AwardInfo.CtlgAssign[0].Quantity.Value.TrySetText('1.0000001'), 'seven digits');
+    Options := LandrixGaebXmlDefaultWriteOptions;
+    Options.Mode := gwmBestEffort;
+    Diags.Clear;
+    S := LandrixGaebXmlWriteUtf8(G, LandrixGaebTarget(gv33, ge2021_05, gp83), Options, Diags);
+    Check(not Contains(S, '<Quantity'), 'element left out');
+    CheckEquals(1, Diags.CountOf('GAEB-WRT-002'), 'loss reported: ' + Diags.ToText);
+  finally
+    G2.Free;
     G.Free;
     Diags.Free;
   end;

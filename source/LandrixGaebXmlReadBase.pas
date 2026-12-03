@@ -74,9 +74,40 @@ uses
   LandrixXmlReader,
   LandrixGaebTypes,
   LandrixGaebDiagnostics,
+  LandrixGaebNameTable,
   LandrixGaebXmlBase;
 
+const
+  { Messages of one rule listed per read or check; the rest is counted.
+    DE: Meldungen einer Regel je Lesen oder Pruefen; der Rest wird
+    gezaehlt. }
+  LandrixGaebMaxMessagesPerRule = 1000;
+
 type
+  { Lets at most AMax messages of each rule through and reports the rest
+    with their number (Flush): a file with millions of faults must not
+    give millions of messages, each with its path.
+    DE: Laesst je Regel hoechstens AMax Meldungen durch und meldet den Rest
+    mit seiner Anzahl (Flush): eine Datei mit Millionen Fehlern darf nicht
+    Millionen Meldungen mit je ihrem Pfad ergeben. }
+  TLandrixGaebRuleLimit = class(TObject)
+  private
+    FMax: Integer;
+    FIds: array of string;
+    FSeverities: array of TLandrixGaebSeverity;
+    FCounts: array of Integer;
+    FCount: Integer;
+  public
+    constructor Create(AMax: Integer);
+    { True if the message may be listed; counts it in any case.
+      DE: True, wenn die Meldung aufgefuehrt werden darf; zaehlt sie in
+      jedem Fall. }
+    function Allow(const ARuleId: string; ASeverity: TLandrixGaebSeverity): Boolean;
+    { One message per rule with the number of messages not listed.
+      DE: Eine Meldung je Regel mit der Anzahl der nicht aufgefuehrten. }
+    procedure Flush(ADiagnostics: TLandrixGaebDiagnostics);
+  end;
+
   { State of one read: the pull reader, the expected namespace and the
     diagnostics. Used by the generated reader only.
     DE: Zustand eines Lesevorgangs: Pull-Reader, erwarteter Namespace und
@@ -86,8 +117,10 @@ type
     FReader: TLandrixXmlReader;
     FNamespace: TLandrixXmlUtf8;
     FDiagnostics: TLandrixGaebDiagnostics;
-    FForeign: TStringList;
+    FForeign: TLandrixGaebNameTable;
+    FLimit: TLandrixGaebRuleLimit;
     FLegacy: Boolean;
+    FMixedParagraphs: Boolean;
     procedure Report(const ARuleId: string; ASeverity: TLandrixGaebSeverity;
       const AMessage: string);
     function NamespaceIsGaeb(const ASpan: TLandrixXmlSpan): Boolean;
@@ -136,6 +169,35 @@ type
     { True when reading GAEB DA XML 3.0 or 3.1 (namespace 200407).
       DE: True beim Lesen von GAEB DA XML 3.0 oder 3.1 (Namespace 200407). }
     property Legacy: Boolean read FLegacy;
+    { True for GAEB DA XML 3.0, whose paragraphs (p, tgpMLText) have mixed
+      content: text in p is content, not an error. Set by the generated
+      reader.
+      DE: True fuer GAEB DA XML 3.0, dessen Absaetze (p, tgpMLText)
+      gemischten Inhalt haben: Text in p ist Inhalt, kein Fehler. Vom
+      generierten Leser gesetzt. }
+    property MixedParagraphs: Boolean read FMixedParagraphs write FMixedParagraphs;
+    { Reports the messages not listed (LandrixGaebMaxMessagesPerRule);
+      called by the generated reader at the end.
+      DE: Meldet die nicht aufgefuehrten Meldungen
+      (LandrixGaebMaxMessagesPerRule); vom generierten Leser am Ende
+      aufgerufen. }
+    procedure Finish;
+    { Text of mixed content (the current text node) as the value of a span
+      (tgNormalizedString: a tab becomes a space, a run of white space
+      with a line break one space); False for a text node that is only
+      white space with a line break, which only lays out the file.
+      DE: Text gemischten Inhalts (der aktuelle Textknoten) als Wert eines
+      span (tgNormalizedString: ein Tabulator wird ein Leerzeichen, eine
+      Folge von Leerraum mit Zeilenumbruch ein Leerzeichen); False fuer
+      einen Textknoten nur aus Leerraum mit Zeilenumbruch, der nur die
+      Datei gliedert. }
+    function MixedText(out AText: TLandrixGaebString): Boolean;
+    { True if the current text or CDATA token holds white space only: it
+      lays out element content (as in the content model check).
+      DE: True, wenn das aktuelle Text- oder CDATA-Token nur Leerraum
+      enthaelt: es gliedert Elementinhalt (wie bei der Inhaltsmodell-
+      pruefung). }
+    function TextIsBlank: Boolean;
     { Checks the schema order: AIndex is the position of the element in its
       class, ASingle tells that it may occur once, AHave that it was already
       read. False for a repetition of a single element (also out of order),
@@ -207,7 +269,71 @@ type
     property Reader: TLandrixXmlReader read FReader;
   end;
 
+{ Capacity for a growing text buffer that must hold ANeeded bytes: about
+  twice as much, without an Integer overflow near MaxInt.
+  DE: Kapazitaet fuer einen wachsenden Textpuffer, der ANeeded Bytes
+  aufnehmen muss: etwa das Doppelte, ohne Integer-Ueberlauf nahe MaxInt. }
+function LandrixGaebGrowCapacity(ANeeded: Integer): Integer;
+
 implementation
+
+{ TLandrixGaebRuleLimit }
+
+constructor TLandrixGaebRuleLimit.Create(AMax: Integer);
+begin
+  inherited Create;
+  FMax := AMax;
+end;
+
+function TLandrixGaebRuleLimit.Allow(const ARuleId: string; ASeverity: TLandrixGaebSeverity): Boolean;
+var
+  I: Integer;
+begin
+  { the rules come from the code, not from the file: a few }
+  I := 0;
+  while (I < FCount) and (FIds[I] <> ARuleId) do
+    Inc(I);
+  if I = FCount then
+  begin
+    if FCount >= Length(FIds) then
+    begin
+      SetLength(FIds, 2 * FCount + 8);
+      SetLength(FSeverities, 2 * FCount + 8);
+      SetLength(FCounts, 2 * FCount + 8);
+    end;
+    FIds[I] := ARuleId;
+    FSeverities[I] := ASeverity;
+    FCounts[I] := 0;
+    Inc(FCount);
+  end;
+  if FCounts[I] < MaxInt then
+    Inc(FCounts[I]);
+  Result := FCounts[I] <= FMax;
+end;
+
+procedure TLandrixGaebRuleLimit.Flush(ADiagnostics: TLandrixGaebDiagnostics);
+var
+  I: Integer;
+begin
+  for I := 0 to FCount - 1 do
+    if FCounts[I] > FMax then
+    begin
+      if ADiagnostics <> nil then
+        ADiagnostics.AddDiagnostic(FIds[I], FSeverities[I], IntToStr(FCounts[I] - FMax) +
+          ' further message(s) of this rule not listed');
+      FCounts[I] := FMax;
+    end;
+end;
+
+function LandrixGaebGrowCapacity(ANeeded: Integer): Integer;
+begin
+  if ANeeded > (MaxInt - 64) div 2 then
+    { still geometric towards MaxInt, so that many small pieces after a
+      large one do not copy the buffer each time }
+    Result := ANeeded + (MaxInt - ANeeded) div 2
+  else
+    Result := 2 * ANeeded + 64;
+end;
 
 const
   NamespaceXmlns = 'http://www.w3.org/2000/xmlns/';
@@ -223,13 +349,14 @@ begin
   FReader := AReader;
   FNamespace := ANamespace;
   FDiagnostics := ADiagnostics;
-  FForeign := TStringList.Create;
-  FForeign.Sorted := True;
+  FForeign := TLandrixGaebNameTable.Create;
+  FLimit := TLandrixGaebRuleLimit.Create(LandrixGaebMaxMessagesPerRule);
   FLegacy := ANamespace = 'http://www.gaeb.de/GAEB_DA_XML/200407';
 end;
 
 destructor TLandrixGaebXmlReadContext.Destroy;
 begin
+  FLimit.Free;
   FForeign.Free;
   inherited Destroy;
 end;
@@ -237,9 +364,14 @@ end;
 procedure TLandrixGaebXmlReadContext.Report(const ARuleId: string;
   ASeverity: TLandrixGaebSeverity; const AMessage: string);
 begin
-  if FDiagnostics <> nil then
+  if (FDiagnostics <> nil) and FLimit.Allow(ARuleId, ASeverity) then
     FDiagnostics.AddAt(ARuleId, ASeverity, FReader.ElementPathW, FReader.Line,
       FReader.Column, FReader.Offset, AMessage);
+end;
+
+procedure TLandrixGaebXmlReadContext.Finish;
+begin
+  FLimit.Flush(FDiagnostics);
 end;
 
 function TLandrixGaebXmlReadContext.NamespaceIsGaeb(const ASpan: TLandrixXmlSpan): Boolean;
@@ -267,17 +399,17 @@ begin
 end;
 
 procedure TLandrixGaebXmlReadContext.ReportForeign(const ANamespace: TLandrixXmlUtf8);
-var
-  Ns: string;
 begin
-  Ns := LandrixXmlUtf8ToString(ANamespace);
-  if FForeign.IndexOf(Ns) >= 0 then
+  { namespaces compare as written (a search tree: logarithmic for any
+    number of them); in the message escaped and cut, since the file may
+    hold long ones with line breaks }
+  if not FForeign.Add(LandrixXmlUtf8ToWide(ANamespace), 0) then
     Exit;
-  FForeign.Add(Ns);
-  if Ns = '' then
+  if ANamespace = '' then
     Report('GAEB-XML-002', gsWarning, 'elements without namespace skipped')
   else
-    Report('GAEB-XML-002', gsWarning, 'elements or attributes of namespace ' + Ns + ' skipped');
+    Report('GAEB-XML-002', gsWarning, 'elements or attributes of namespace ' +
+      LandrixXmlEscapeForMessage(ANamespace, 80) + ' skipped');
 end;
 
 function TLandrixGaebXmlReadContext.IsGaeb: Boolean;
@@ -384,14 +516,28 @@ end;
 
 function TLandrixGaebXmlReadContext.ReadText: TLandrixXmlUtf8;
 var
-  D: Integer;
+  D, Len, N: Integer;
+  V: TLandrixXmlUtf8;
 begin
+  { the pieces (text, CDATA) collected in a buffer grown by doubling: many
+    pieces must not copy the text each time }
   Result := '';
+  Len := 0;
   D := FReader.Depth;
   while Next(D) do
     case FReader.TokenType of
       xttText, xttCData:
-        Result := Result + FReader.ValueUtf8;
+        begin
+          V := FReader.ValueUtf8;
+          N := Length(V);
+          if N > 0 then
+          begin
+            if Len + N > Length(Result) then
+              SetLength(Result, LandrixGaebGrowCapacity(Len + N));
+            Move(V[1], Result[Len + 1], N);
+            Inc(Len, N);
+          end;
+        end;
       xttStartElement:
         begin
           Report('GAEB-XML-008', gsError, 'element ' +
@@ -401,6 +547,7 @@ begin
     else
       ;
     end;
+  SetLength(Result, Len);
 end;
 
 function TLandrixGaebXmlReadContext.ElementTextUtf8: TLandrixXmlUtf8;
@@ -428,7 +575,7 @@ procedure TLandrixGaebXmlReadContext.ReadDecimal(const AText: TLandrixXmlUtf8;
   var AValue: TLandrixGaebDecimal; const APath: TLandrixGaebString; ALine, AColumn: Integer;
   AOffset: Int64);
 begin
-  if not AValue.TrySetText(AText) and (FDiagnostics <> nil) then
+  if not AValue.TrySetText(AText) and (FDiagnostics <> nil) and FLimit.Allow('GAEB-XML-003', gsError) then
     FDiagnostics.AddAt('GAEB-XML-003', gsError, APath, ALine, AColumn, AOffset,
       'invalid decimal (not xs:decimal or more than 18 digits); value dropped');
 end;
@@ -437,7 +584,7 @@ procedure TLandrixGaebXmlReadContext.ReadDecimalText(const AText: TLandrixXmlUtf
   var AValue: TLandrixGaebDecimalText; const APath: TLandrixGaebString; ALine, AColumn: Integer;
   AOffset: Int64);
 begin
-  if not AValue.TrySetText(AText) and (FDiagnostics <> nil) then
+  if not AValue.TrySetText(AText) and (FDiagnostics <> nil) and FLimit.Allow('GAEB-XML-003', gsError) then
     FDiagnostics.AddAt('GAEB-XML-003', gsError, APath, ALine, AColumn, AOffset,
       'invalid decimal (not xs:decimal); value dropped');
 end;
@@ -539,11 +686,77 @@ begin
     LandrixXmlUtf8ToString(FReader.AttributeLocalNameUtf8(AIndex)) + ' ignored');
 end;
 
+function TLandrixGaebXmlReadContext.MixedText(out AText: TLandrixGaebString): Boolean;
+var
+  S: TLandrixGaebString;
+  I, J, N: Integer;
+  HasBreak, RunBreak: Boolean;
+begin
+  S := FReader.ValueW;
+  AText := '';
+  SetLength(AText, Length(S));
+  N := 0;
+  HasBreak := False;
+  I := 1;
+  while I <= Length(S) do
+    if (S[I] = ' ') or (S[I] = #9) or (S[I] = #10) or (S[I] = #13) then
+    begin
+      { a run of white space: with a line break it lays out the file and
+        becomes one space, else each character becomes a space }
+      J := I;
+      RunBreak := False;
+      while (J <= Length(S)) and ((S[J] = ' ') or (S[J] = #9) or (S[J] = #10) or (S[J] = #13)) do
+      begin
+        if (S[J] = #10) or (S[J] = #13) then
+          RunBreak := True;
+        Inc(J);
+      end;
+      if RunBreak then
+      begin
+        HasBreak := True;
+        Inc(N);
+        AText[N] := ' ';
+      end
+      else
+        while I < J do
+        begin
+          Inc(N);
+          AText[N] := ' ';
+          Inc(I);
+        end;
+      I := J;
+    end
+    else
+    begin
+      Inc(N);
+      AText[N] := S[I];
+      Inc(I);
+    end;
+  SetLength(AText, N);
+  Result := not (HasBreak and FReader.IsWhitespace);
+end;
+
+function TLandrixGaebXmlReadContext.TextIsBlank: Boolean;
+var
+  S: TLandrixXmlUtf8;
+  I: Integer;
+begin
+  Result := FReader.IsWhitespace;
+  if Result or (FReader.TokenType <> xttCData) then
+    Exit;
+  { the reader does not tell white space for CDATA }
+  S := FReader.ValueUtf8;
+  for I := 1 to Length(S) do
+    if not (S[I] in [' ', #9, #10, #13]) then
+      Exit;
+  Result := True;
+end;
+
 procedure TLandrixGaebXmlReadContext.TextInElementContent(AChildren: TLandrixGaebXmlNodeList);
 var
   Node: TLandrixGaebXmlTextNode;
 begin
-  if FReader.IsWhitespace then
+  if TextIsBlank then
     Exit;
   if AChildren <> nil then
   begin

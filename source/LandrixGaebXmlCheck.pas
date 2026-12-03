@@ -90,12 +90,16 @@ uses
   LandrixGaebXmlModel;
 
 { Checks a document in a buffer against the target it declares (detected as
-  by the reader). True if no error was found. Targets without grammar raise
+  by the reader; DP decides the phase). The elements must be in the
+  namespace of that target: a namespace of another phase is an error.
+  True if no error was found. Targets without grammar raise
   ELandrixGaebError, input that is not well-formed ELandrixXmlError.
   ADiagnostics may be nil.
   DE: Prueft ein Dokument in einem Puffer gegen das Ziel, das es angibt
-  (erkannt wie beim Leser). True, wenn kein Fehler gefunden wurde. Ziele
-  ohne Grammatik loesen ELandrixGaebError aus, nicht wohlgeformte Eingaben
+  (erkannt wie beim Leser; DP bestimmt die Phase). Die Elemente muessen im
+  Namespace dieses Ziels stehen: ein Namespace einer anderen Phase ist ein
+  Fehler. True, wenn kein Fehler gefunden wurde. Ziele ohne Grammatik
+  loesen ELandrixGaebError aus, nicht wohlgeformte Eingaben
   ELandrixXmlError. ADiagnostics darf nil sein. }
 function LandrixGaebXmlCheckBuffer(Buffer: Pointer; Size: Integer;
   ADiagnostics: TLandrixGaebDiagnostics; out ADetection: TLandrixGaebDetection): Boolean;
@@ -137,6 +141,8 @@ uses
   Contnrs,
   LandrixXmlReader,
   LandrixXmlXsdTypes,
+  LandrixGaebNameTable,
+  LandrixGaebXmlReadBase,
   LandrixGaebXmlGrammar,
   LandrixGaebXmlWriter;
 
@@ -146,6 +152,8 @@ const
   NamespaceXsi = 'http://www.w3.org/2001/XMLSchema-instance';
   { names listed in "expected ..." }
   MaxExpected = 8;
+  { distinct child names of an element searched linearly }
+  MaxLinearNames = 32;
 
 type
   { An open element. ChildNames/ChildCounts count the children by name for
@@ -157,11 +165,17 @@ type
     Fallback: Integer;
     Name: TLandrixXmlUtf8;
     Index: Integer;
+    { text of a simple element: Text[1..TextLen], grown by doubling (many
+      text or CDATA pieces must not copy the text each time) }
     Text: TLandrixXmlUtf8;
+    TextLen: Integer;
     TextReported: Boolean;
     ChildNames: array of TLandrixXmlUtf8;
     ChildCounts: array of Integer;
     ChildKinds: Integer;
+    { beyond MaxLinearNames names: name -> position in ChildCounts (a
+      search tree; a linear search would be quadratic for many names) }
+    ChildTable: TLandrixGaebNameTable;
   end;
 
   { An IDREF whose ID was not seen yet. }
@@ -173,20 +187,16 @@ type
     Offset: Int64;
   end;
 
-  TUtf8Array = array of TLandrixXmlUtf8;
-  TBooleanArray = array of Boolean;
-
-  { Set of byte strings (open addressing; TStringList would compare
-    locale-dependent and convert UTF-8 under Delphi 6). }
+  { A set of IDs in a search tree, compared as written: logarithmic for
+    any IDs of the file (a hash with a fixed function let crafted IDs
+    collide; TStringList would compare locale-dependent and convert UTF-8
+    under Delphi 6). }
   TUtf8Set = class(TObject)
   private
-    FSlots: TUtf8Array;
-    FUsed: TBooleanArray;
-    FCount: Integer;
-    function Find(const S: TLandrixXmlUtf8): Integer;
-    procedure Grow;
+    FTable: TLandrixGaebNameTable;
   public
     constructor Create;
+    destructor Destroy; override;
     { False if S was already in the set. }
     function Add(const S: TLandrixXmlUtf8): Boolean;
     function Contains(const S: TLandrixXmlUtf8): Boolean;
@@ -205,6 +215,7 @@ type
     FIdType: TLandrixXmlXsdSimpleType;
     FIdRefType: TLandrixXmlXsdSimpleType;
     FIds: TUtf8Set;
+    FLimit: TLandrixGaebRuleLimit;
     FRefs: array of TPendingRef;
     FRefCount: Integer;
     function Path(const AChild: TLandrixXmlUtf8; AChildIndex: Integer): TLandrixGaebString;
@@ -288,67 +299,23 @@ end;
 constructor TUtf8Set.Create;
 begin
   inherited Create;
-  SetLength(FSlots, 64);
-  SetLength(FUsed, 64);
+  FTable := TLandrixGaebNameTable.Create;
 end;
 
-function TUtf8Set.Find(const S: TLandrixXmlUtf8): Integer;
-var
-  H: Cardinal;
-  I, Mask: Integer;
+destructor TUtf8Set.Destroy;
 begin
-  { FNV-1a; the product in Int64 (32 x 24 bits) cannot overflow in checked
-    builds. Rotate and xor clustered IDs such as I1..I99999 (four of eight
-    bits per digit) and made the probing quadratic. }
-  H := 2166136261;
-  for I := 1 to Length(S) do
-    H := Cardinal((Int64(H xor Cardinal(Ord(S[I]))) * 16777619) and $FFFFFFFF);
-  Mask := Integer(Length(FSlots)) - 1;
-  Result := Integer(H and Cardinal(Mask));
-  while FUsed[Result] and (FSlots[Result] <> S) do
-    Result := (Result + 1) and Mask;
-end;
-
-procedure TUtf8Set.Grow;
-var
-  OldSlots: TUtf8Array;
-  OldUsed: TBooleanArray;
-  I, J: Integer;
-begin
-  OldSlots := FSlots;
-  OldUsed := FUsed;
-  FSlots := nil;
-  FUsed := nil;
-  SetLength(FSlots, Length(OldSlots) * 2);
-  SetLength(FUsed, Length(OldSlots) * 2);
-  for I := 0 to Integer(High(OldSlots)) do
-    if OldUsed[I] then
-    begin
-      J := Find(OldSlots[I]);
-      FSlots[J] := OldSlots[I];
-      FUsed[J] := True;
-    end;
+  FTable.Free;
+  inherited Destroy;
 end;
 
 function TUtf8Set.Add(const S: TLandrixXmlUtf8): Boolean;
-var
-  I: Integer;
 begin
-  if (FCount + 1) * 2 > Length(FSlots) then
-    Grow;
-  I := Find(S);
-  Result := not FUsed[I];
-  if Result then
-  begin
-    FSlots[I] := S;
-    FUsed[I] := True;
-    Inc(FCount);
-  end;
+  Result := FTable.Add(LandrixXmlUtf8ToWide(S), 0);
 end;
 
 function TUtf8Set.Contains(const S: TLandrixXmlUtf8): Boolean;
 begin
-  Result := FUsed[Find(S)];
+  Result := FTable.Find(LandrixXmlUtf8ToWide(S)) >= 0;
 end;
 
 { TChecker }
@@ -365,10 +332,16 @@ begin
   FIdType := LandrixXmlXsdBuiltinType('ID');
   FIdRefType := LandrixXmlXsdBuiltinType('IDREF');
   FIds := TUtf8Set.Create;
+  FLimit := TLandrixGaebRuleLimit.Create(LandrixGaebMaxMessagesPerRule);
 end;
 
 destructor TChecker.Destroy;
+var
+  I: Integer;
 begin
+  for I := 0 to Integer(Length(FFrames)) - 1 do
+    FFrames[I].ChildTable.Free;
+  FLimit.Free;
   FIds.Free;
   FOwned.Free;
   inherited Destroy;
@@ -391,7 +364,8 @@ procedure TChecker.ReportChild(const AChild: TLandrixXmlUtf8; AChildIndex: Integ
   const ARuleId, AMessage: string);
 begin
   Inc(FErrors);
-  if FDiagnostics <> nil then
+  { the path only for a message listed }
+  if (FDiagnostics <> nil) and FLimit.Allow(ARuleId, gsError) then
     FDiagnostics.AddAt(ARuleId, gsError, Path(AChild, AChildIndex), FReader.Line,
       FReader.Column, FReader.Offset, AMessage);
 end;
@@ -482,7 +456,7 @@ begin
       Ns := FReader.AttributeNamespaceUriUtf8(I);
       if (Ns <> NamespaceXmlns) and (Ns <> NamespaceXml) and (Ns <> NamespaceXsi) then
         Report('GAEB-CHK-003', 'attribute ' + LandrixXmlUtf8ToString(FReader.AttributeLocalNameUtf8(I)) +
-          ' of namespace ' + LandrixXmlUtf8ToString(Ns) + ' not allowed');
+          ' of namespace ' + LandrixXmlEscapeForMessage(Ns, 80) + ' not allowed');
       Continue;
     end;
     J := 0;
@@ -533,21 +507,49 @@ end;
 function TChecker.SiblingIndex(AFrame: Integer; const AName: TLandrixXmlUtf8): Integer;
 var
   I, N: Integer;
+  Key: TLandrixGaebString;
 begin
   N := FFrames[AFrame].ChildKinds;
-  for I := 0 to N - 1 do
-    if FFrames[AFrame].ChildNames[I] = AName then
-    begin
-      Inc(FFrames[AFrame].ChildCounts[I]);
-      Result := FFrames[AFrame].ChildCounts[I];
-      Exit;
-    end;
-  if N >= Length(FFrames[AFrame].ChildNames) then
+  if FFrames[AFrame].ChildTable <> nil then
   begin
-    SetLength(FFrames[AFrame].ChildNames, N * 2 + 4);
-    SetLength(FFrames[AFrame].ChildCounts, N * 2 + 4);
+    { many names (a file with thousands of different children) }
+    Key := LandrixXmlUtf8ToWide(AName);
+    I := FFrames[AFrame].ChildTable.Find(Key);
+    if I < 0 then
+    begin
+      I := N;
+      FFrames[AFrame].ChildTable.Add(Key, I);
+    end;
+  end
+  else
+  begin
+    I := 0;
+    while (I < N) and (FFrames[AFrame].ChildNames[I] <> AName) do
+      Inc(I);
+    if (I = N) and (N >= MaxLinearNames) then
+    begin
+      { from here on a search tree, filled with the names so far }
+      FFrames[AFrame].ChildTable := TLandrixGaebNameTable.Create;
+      for I := 0 to N - 1 do
+        FFrames[AFrame].ChildTable.Add(LandrixXmlUtf8ToWide(FFrames[AFrame].ChildNames[I]), I);
+      FFrames[AFrame].ChildTable.Add(LandrixXmlUtf8ToWide(AName), N);
+      I := N;
+    end;
   end;
-  FFrames[AFrame].ChildNames[N] := AName;
+  if I < N then
+  begin
+    Inc(FFrames[AFrame].ChildCounts[I]);
+    Result := FFrames[AFrame].ChildCounts[I];
+    Exit;
+  end;
+  if N >= Length(FFrames[AFrame].ChildCounts) then
+  begin
+    SetLength(FFrames[AFrame].ChildCounts, N * 2 + 4);
+    if FFrames[AFrame].ChildTable = nil then
+      SetLength(FFrames[AFrame].ChildNames, N * 2 + 4);
+  end;
+  if FFrames[AFrame].ChildTable = nil then
+    FFrames[AFrame].ChildNames[N] := AName;
   FFrames[AFrame].ChildCounts[N] := 1;
   FFrames[AFrame].ChildKinds := N + 1;
   Result := 1;
@@ -617,8 +619,11 @@ begin
   FFrames[FDepth].Name := AName;
   FFrames[FDepth].Index := AIndex;
   FFrames[FDepth].Text := '';
+  FFrames[FDepth].TextLen := 0;
   FFrames[FDepth].TextReported := False;
   FFrames[FDepth].ChildKinds := 0;
+  FFrames[FDepth].ChildTable.Free;
+  FFrames[FDepth].ChildTable := nil;
   Inc(FDepth);
 end;
 
@@ -638,7 +643,7 @@ begin
       ReportChild(Name, Index, 'GAEB-CHK-003', 'element without namespace not allowed')
     else
       ReportChild(Name, Index, 'GAEB-CHK-003', 'element of namespace ' +
-        LandrixXmlUtf8ToString(FReader.NamespaceUriUtf8) + ' not allowed');
+        LandrixXmlEscapeForMessage(FReader.NamespaceUriUtf8, 80) + ' not allowed');
     FReader.Skip;
     Exit;
   end;
@@ -689,22 +694,39 @@ begin
     Report('GAEB-CHK-002', 'element ' + LandrixXmlUtf8ToString(FFrames[Top].Name) +
       ' incomplete; expected ' + Expected(FFrames[Top].State));
   if T.Simple >= 0 then
+  begin
+    SetLength(FFrames[Top].Text, FFrames[Top].TextLen);
     CheckValue(T.Simple, FFrames[Top].Text, '');
+  end;
   FFrames[Top].Text := '';
+  FFrames[Top].TextLen := 0;
+  FFrames[Top].ChildTable.Free;
+  FFrames[Top].ChildTable := nil;
   Dec(FDepth);
 end;
 
 procedure TChecker.Text;
 var
   T: TLandrixGaebXmlGrammarType;
-  Top: Integer;
+  Top, N: Integer;
+  V: TLandrixXmlUtf8;
 begin
   Top := FDepth - 1;
   if Top < 0 then
     Exit;
   T := LandrixGaebXmlGrammarTypes[FFrames[Top].TypeRow];
   if T.Simple >= 0 then
-    FFrames[Top].Text := FFrames[Top].Text + FReader.ValueUtf8
+  begin
+    V := FReader.ValueUtf8;
+    N := Length(V);
+    if N > 0 then
+    begin
+      if FFrames[Top].TextLen + N > Length(FFrames[Top].Text) then
+        SetLength(FFrames[Top].Text, LandrixGaebGrowCapacity(FFrames[Top].TextLen + N));
+      Move(V[1], FFrames[Top].Text[FFrames[Top].TextLen + 1], N);
+      Inc(FFrames[Top].TextLen, N);
+    end;
+  end
   else if not T.Mixed and not FFrames[Top].TextReported and not FReader.IsWhitespace and
     not ((FReader.TokenType = xttCData) and IsBlank(FReader.ValueUtf8)) then
   begin
@@ -721,7 +743,7 @@ begin
     if not FIds.Contains(FRefs[I].Value) then
     begin
       Inc(FErrors);
-      if FDiagnostics <> nil then
+      if (FDiagnostics <> nil) and FLimit.Allow('GAEB-CHK-009', gsError) then
         FDiagnostics.AddAt('GAEB-CHK-009', gsError, FRefs[I].Path, FRefs[I].Line,
           FRefs[I].Column, FRefs[I].Offset, 'IDREF without element of that ID');
     end;
@@ -741,6 +763,11 @@ begin
   begin
     Report('GAEB-CHK-010', 'root element must be ' + LandrixGaebXmlGrammarRootName +
       ' of namespace ' + LandrixXmlUtf8ToString(FNamespace));
+    { the rest is read all the same: input that is not well-formed raises
+      ELandrixXmlError as documented }
+    while FReader.Read do
+      ;
+    FLimit.Flush(FDiagnostics);
     Exit;
   end;
   Push(ARootType, FReader.LocalNameUtf8, 1);
@@ -757,6 +784,7 @@ begin
       ;
     end;
   ResolveRefs;
+  FLimit.Flush(FDiagnostics);
 end;
 
 { public functions }
@@ -811,6 +839,7 @@ function LandrixGaebXmlCheckBuffer(Buffer: Pointer; Size: Integer;
 var
   Diags: TLandrixGaebDiagnostics;
   First, Root: Integer;
+  Namespace: TLandrixXmlUtf8;
 begin
   Diags := ADiagnostics;
   if Diags = nil then
@@ -825,7 +854,16 @@ begin
       Diags.Free;
   end;
   Root := GrammarRoot(ADetection.Target);
-  Result := CheckRoot(Buffer, Size, ADetection.Namespace, Root, ADiagnostics) = 0;
+  { the namespace of the detected target, as LandrixGaebXmlCheckTarget: a
+    namespace that does not match DP is an error of the check, not only the
+    warning GAEB-DET-006 of the detection
+    DE: der Namespace des erkannten Ziels wie bei LandrixGaebXmlCheckTarget:
+    ein Namespace, der nicht zu DP passt, ist ein Fehler der Pruefung, nicht
+    nur die Warnung GAEB-DET-006 der Erkennung }
+  Namespace := LandrixGaebTargetNamespace(ADetection.Target);
+  if Namespace = '' then
+    Namespace := ADetection.Namespace;
+  Result := CheckRoot(Buffer, Size, Namespace, Root, ADiagnostics) = 0;
 end;
 
 function LandrixGaebXmlCheckStream(AStream: TStream; ADiagnostics: TLandrixGaebDiagnostics;

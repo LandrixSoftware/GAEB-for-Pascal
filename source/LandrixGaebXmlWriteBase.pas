@@ -100,6 +100,8 @@ type
     procedure Loss(const ARuleId, AMessage: string);
     function Path: TLandrixGaebString;
     procedure Enter(const AName: TLandrixXmlUtf8);
+    function DecimalText(const AValue: TLandrixGaebDecimal; ADigits: Integer;
+      out AText: TLandrixXmlUtf8): Boolean;
   public
     constructor Create(AWriter: TLandrixXmlWriter; const AOptions: TLandrixGaebXmlWriteOptions;
       const ATarget: TLandrixGaebTarget; ADiagnostics: TLandrixGaebDiagnostics);
@@ -149,6 +151,14 @@ type
     { Bounded decimal content (slot of the content). DE: Begrenzter
       Dezimalinhalt (Slot des Inhalts). }
     procedure ContentDecimal(ASlot: Integer; const AValue: TLandrixGaebDecimal);
+    { False (and the loss reported) if the decimal content of element AName
+      has more fraction digits than its slot allows; called before the
+      element is started, so that it is left out as a whole.
+      DE: False (und den Verlust gemeldet), wenn der Dezimalinhalt des
+      Elements AName mehr Nachkommastellen hat, als sein Slot erlaubt;
+      vor dem Beginn des Elements aufgerufen, damit es ganz wegfaellt. }
+    function ContentDecimalFits(ASlot: Integer; const AName: TLandrixXmlUtf8;
+      const AValue: TLandrixGaebDecimal): Boolean;
     { Unbounded decimal content. DE: Unbegrenzter Dezimalinhalt. }
     procedure ContentDecimalText(const AValue: TLandrixGaebDecimalText);
     { UTF-8 text content (Base64). DE: UTF-8-Textinhalt (Base64). }
@@ -301,6 +311,31 @@ begin
   Result := LandrixGaebXmlSlots[ASlot].Row;
 end;
 
+function SignificantDigits(const S: TLandrixXmlUtf8): Integer;
+var
+  I: Integer;
+begin
+  Result := 0;
+  for I := 1 to Length(S) do
+    if (S[I] >= '0') and (S[I] <= '9') and ((Result > 0) or (S[I] <> '0')) then
+      Inc(Result);
+end;
+
+function TLandrixGaebXmlWriteContext.DecimalText(const AValue: TLandrixGaebDecimal;
+  ADigits: Integer; out AText: TLandrixXmlUtf8): Boolean;
+begin
+  Result := True;
+  if FOptions.PreserveScale or (ADigits < 0) then
+    AText := AValue.Text
+  else if not AValue.TryTextWithScale(ADigits, AText) then
+    Result := False
+  else if SignificantDigits(AText) > 18 then
+    { the padding would make a number of more than 18 digits, which no
+      decimal of this library reads back: the value with its own scale,
+      which is below ADigits }
+    AText := AValue.Text;
+end;
+
 procedure TLandrixGaebXmlWriteContext.ValueText(ASlot: Integer; const AName: TLandrixXmlUtf8;
   const AValue: TLandrixGaebString);
 begin
@@ -319,9 +354,7 @@ begin
   Digits := LandrixGaebXmlSlots[ASlot].Fraction;
   if (FOptions.UPFracDig >= 0) and (FOptions.UPFracDig < Digits) and IsUnitPrice(AName) then
     Digits := FOptions.UPFracDig;
-  if FOptions.PreserveScale or (Digits < 0) then
-    S := AValue.Text
-  else if not AValue.TryTextWithScale(Digits, S) then
+  if not DecimalText(AValue, Digits, S) then
   begin
     Loss('GAEB-WRT-002', 'element ' + LandrixXmlUtf8ToString(AName) + ' has more than ' +
       IntToStr(Digits) + ' fraction digits');
@@ -353,9 +386,7 @@ begin
   if not Allowed(ASlot, AName, True) then
     Exit;
   Digits := LandrixGaebXmlSlots[ASlot].Fraction;
-  if FOptions.PreserveScale or (Digits < 0) then
-    S := AValue.Text
-  else if not AValue.TryTextWithScale(Digits, S) then
+  if not DecimalText(AValue, Digits, S) then
   begin
     Loss('GAEB-WRT-002', 'attribute ' + LandrixXmlUtf8ToString(AName) + ' has more than ' +
       IntToStr(Digits) + ' fraction digits');
@@ -386,14 +417,23 @@ begin
   if not AValue.HasValue then
     Exit;
   Digits := LandrixGaebXmlSlots[ASlot].Fraction;
-  if FOptions.PreserveScale or (Digits < 0) then
-    S := AValue.Text
-  else if not AValue.TryTextWithScale(Digits, S) then
+  if not DecimalText(AValue, Digits, S) then
   begin
     Loss('GAEB-WRT-002', 'content has more than ' + IntToStr(Digits) + ' fraction digits');
     Exit;
   end;
   FWriter.TextUtf8(S);
+end;
+
+function TLandrixGaebXmlWriteContext.ContentDecimalFits(ASlot: Integer;
+  const AName: TLandrixXmlUtf8; const AValue: TLandrixGaebDecimal): Boolean;
+var
+  S: TLandrixXmlUtf8;
+begin
+  Result := not AValue.HasValue or DecimalText(AValue, LandrixGaebXmlSlots[ASlot].Fraction, S);
+  if not Result then
+    Loss('GAEB-WRT-002', 'element ' + LandrixXmlUtf8ToString(AName) + ' has more than ' +
+      IntToStr(LandrixGaebXmlSlots[ASlot].Fraction) + ' fraction digits');
 end;
 
 procedure TLandrixGaebXmlWriteContext.ContentDecimalText(const AValue: TLandrixGaebDecimalText);

@@ -877,8 +877,12 @@ def have_expr(m, target):
         return "%s.Has%s" % (target, m["name"])
     if m["kind"] == "value":
         if m["vtype"] == "TLandrixGaebString":
-            return "(%s.%s <> '')" % (target, m["name"])
-        return "%s.%s.HasValue" % (target, m["name"])
+            # an empty element was read as well: it is marked empty
+            return "((%s.%s <> '') or %s.IsMarkedEmpty('%s'))" % (
+                target, m["name"], target, m["schema"])
+        # an empty or invalid decimal element was read as well: marked empty
+        return "(%s.%s.HasValue or %s.IsMarkedEmpty('%s'))" % (
+            target, m["name"], target, m["schema"])
     return "False"
 
 
@@ -890,10 +894,11 @@ def read_member(m, target, ind):
             return [ind + "%s.Add%s(C.ElementText).Present := True;" % (target, k["name"])]
         return [ind + "%s(C, %s.Add%s);" % ("Read" + k["cls"][len(CLASS_PREFIX):], target, k["name"])]
     if m["kind"] == "value":
-        if m["vtype"] == "TLandrixGaebDecimal":
-            return [ind + "C.ElementDecimal(%s.%s);" % (target, m["name"])]
-        if m["vtype"] == "TLandrixGaebDecimalText":
-            return [ind + "C.ElementDecimalText(%s.%s);" % (target, m["name"])]
+        if m["vtype"] in ("TLandrixGaebDecimal", "TLandrixGaebDecimalText"):
+            call = "ElementDecimal" if m["vtype"] == "TLandrixGaebDecimal" else "ElementDecimalText"
+            return [ind + "C.%s(%s.%s);" % (call, target, m["name"]),
+                    ind + "if not %s.%s.HasValue then" % (target, m["name"]),
+                    ind + "  %s.MarkEmpty('%s');" % (target, m["schema"])]
         return [ind + "%s.%s := C.ElementText;" % (target, m["name"]),
                 ind + "if %s.%s = '' then" % (target, m["name"]),
                 ind + "  %s.MarkEmpty('%s');" % (target, m["schema"])]
@@ -913,7 +918,15 @@ NESTED_LISTS = {
 }
 
 
+# GAEB DA XML 3.0 has mixed content in p (tgpMLText mixed="true"): text in
+# p is content there, read into a span of the model (3.2 onwards: element
+# content only)
+MIXED_LEGACY = {"tgpMLText"}
+
+
 def gen_read_proc(model, info, w):
+    schema_name = next(k for k, v in model.emit.items() if v is info)
+    mixed = schema_name in MIXED_LEGACY
     entries = dispatch_entries(model, info)
     groups = {}
     for _, _, g in entries:
@@ -932,6 +945,9 @@ def gen_read_proc(model, info, w):
     for field, g in sorted(groups.items()):
         w("  G%s: %s;" % (field, g["name"]))
         w("  G%sLast: Integer;" % field)
+    if mixed:
+        w("  T: TLandrixGaebString;")
+        w("  Span: TLandrixGaebXmlSpan;")
     w("begin")
     w("  C.Enter(O);")
     w("  for I := 0 to C.Reader.AttributeCount - 1 do")
@@ -1009,7 +1025,6 @@ def gen_read_proc(model, info, w):
         w("          end")
     # GAEB DA XML 3.0/3.1 allows a list directly inside a list: read it into
     # a new list item (li may hold lists); later versions do not allow it
-    schema_name = next(k for k, v in model.emit.items() if v is info)
     nested = NESTED_LISTS.get(schema_name)
     if nested and not first:
         li_index = next(i for i, m, g in entries if element_of(m) == "li")
@@ -1028,7 +1043,19 @@ def gen_read_proc(model, info, w):
         w("          else")
         w("            C.UnknownElement;")
     w("      xttText, xttCData:")
-    w("        if not C.Reader.IsWhitespace then")
+    if mixed:
+        w("        if C.MixedParagraphs then")
+        w("        begin")
+        w("          if C.MixedText(T) then")
+        w("          begin")
+        w("            Span := O.AddSpan;")
+        w("            Span.Present := True;")
+        w("            Span.Value := T;")
+        w("          end;")
+        w("        end")
+        w("        else if not C.TextIsBlank then")
+    else:
+        w("        if not C.TextIsBlank then")
     w("          C.TextInElementContent(%s);" % ("O.Children" if has_children else "nil"))
     w("    else")
     w("      ;")
@@ -1176,12 +1203,14 @@ begin
     Reader.LoadFromBuffer(PAnsiChar(Buffer)^, Size);
     Context := TLandrixGaebXmlReadContext.Create(Reader, ADetection.Namespace, ADiagnostics);
     try
+      Context.MixedParagraphs := ADetection.Target.Version = gv30;
       Result := %s.Create;
       try
         if Context.MoveToRoot then
           %s(Context, Result);
         while Reader.Read do
           ;
+        Context.Finish;
       except
         Result.Free;
         raise;
@@ -1500,6 +1529,12 @@ def gen_write_proc(model, prof, info, w):
         if is_root:
             w("  W.StartRoot(AName);")
         else:
+            for m in info["members"]:
+                if m["kind"] == "value" and not m["schema"] and m["vtype"] == "TLandrixGaebDecimal":
+                    # an element whose decimal content does not fit is left
+                    # out as a whole, not written empty
+                    w("  if not W.ContentDecimalFits(ARow + %d, AName, O.Value) then" % slot_of[("content", id(m))])
+                    w("    Exit;")
             w("  W.StartElement(AName, %s);" % ("True" if is_mixed(info) else "False"))
     for a in info["attributes"]:
         slot = slot_of[("attr", id(a))]

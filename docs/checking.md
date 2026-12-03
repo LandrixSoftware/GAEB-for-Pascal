@@ -125,8 +125,10 @@ end;
 Every finding has a stable rule identifier (`RuleId`), a severity (`gsInformation`,
 `gsWarning`, `gsError`, `gsFatal`), the path of the element, line and column where known,
 and an English message. Messages carry no values of the bill (texts, quantities, prices);
-a few name what the input declares, for example a foreign namespace, so treat logs like the
-input.
+a few name what the input declares, for example a foreign namespace (its first 80 characters,
+escaped as ASCII), so treat logs like the input. Reading and the content model check list at
+most 1000 messages per rule; one more message of the rule gives the number of those not
+listed.
 
 | Prefix | Source |
 |---|---|

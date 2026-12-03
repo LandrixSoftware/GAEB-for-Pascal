@@ -13,6 +13,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- GAEB DA XML 3.0: text directly in a paragraph of a label, outline or complement text
+  (`tgpMLText`, mixed content in 3.0) was an error, and the space between two `span` was
+  dropped ("Beton C25/30" became "BetonC25/30"). Both are read as text now; inside text,
+  white space with a line break counts as one space, a text node of only such white space
+  lays out the file and is left out.
 - GAEB 90: an item whose ordinal number differs from the next one only by its position
   in the field (item 1 index 2 against item 12 under the mask `PPI`) took the prices of
   the next item, which was lost.
@@ -35,6 +40,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `LandrixGaebFillMissingTotals` leaves a document without a bill (an award X86 without
   `BoQ`, after loading a GAEB DA 2000 or GAEB 90 award without bill as well) unchanged;
   it created an invalid `BoQ` with the total 0.
+- `LandrixGaebXmlCheckBuffer`, `...Stream` and `...File` check against the namespace of
+  the detected target, as `LandrixGaebXmlCheckTarget` does. A file with the namespace of
+  another phase than its `DP` (only a warning GAEB-DET-006 of the detection) passed the
+  check; the schema rejects it.
+- Reading GAEB DA XML: a CDATA section of white space only between elements lays out the
+  file, as in the content model check; it became a text node (GAEB-XML-007), and the
+  document could not be saved.
+- Writing GAEB DA XML: a decimal is padded to the fraction digits of its element only as
+  far as the number keeps 18 digits; a longer number could not be read back.
+- Writing GAEB DA XML in best-effort mode: an element with decimal content and
+  attributes (`CtlgAssign/Quantity`) whose value has too many fraction digits is left
+  out; it was written empty, which made the file invalid.
+- Reading GAEB DA XML: an element that may occur once and was empty or invalid
+  (`<Name1/>`, `<Qty/>`) counts as read; a later repetition is skipped and reported as one (GAEB-XML-004) instead of
+  replacing it.
 - Detection of GAEB DA XML: only `DP` in `Award` (or in the other elements whose type
   holds it) decides the phase; a stray `DP` elsewhere (`PrjInfo/DP`) did. Of a repeated
   `Version`, `VersDate` or `DP` in `GAEBInfo` the first counts, as for the reader.
@@ -50,6 +70,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Security
 
+- Reading and checking GAEB DA XML list at most 1000 messages per rule; a summary
+  message counts the rest. A file with millions of unknown elements filled the memory
+  with messages before.
+- The namespace of a file is cut to 80 characters and escaped in the messages
+  GAEB-DET-005, GAEB-XML-002 and GAEB-CHK-003; it could carry line breaks and any length. Namespaces
+  that differ only in case are different namespaces now.
+- Time that grew with the square of the input, now linear or n log n: long text
+  content in many pieces (reader and check), many different child names of one element
+  and many IDs in the check, many other namespaces, many labels in the pair rules, the
+  order of the items in the tree of the processing (worst case of the sort), RTF
+  bookmark names and the conversion of keys in GAEB DA 2000.
 - GAEB DA 2000: `LVGlied` beyond the seven levels of `BoQBkdn` are ignored and reported,
   and no more levels are derived from the ordinal numbers.
 - Detection of GAEB DA XML reads only the first of repeated `Version`, `VersDate` and

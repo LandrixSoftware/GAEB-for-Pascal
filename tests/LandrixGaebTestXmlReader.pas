@@ -175,6 +175,7 @@ var
   Diags: TLandrixGaebDiagnostics;
   G: TLandrixGaebXmlGAEB;
   S: AnsiString;
+  I: Integer;
 begin
   Diags := TLandrixGaebDiagnostics.Create;
   G := nil;
@@ -198,6 +199,71 @@ begin
     S := '<AwardInfo><Cur unit="x">EUR</Cur></AwardInfo>';
     G := ReadDoc(Doc(S), Diags);
     CheckEquals(1, Diags.CountOf('GAEB-XML-006'), 'attribute on a simple element: ' + Diags.ToText);
+    Diags.Clear;
+    G.Free;
+    G := nil;
+    { an empty element counts as read: its repetition is skipped }
+    S := '<OWN><Address><Name1/><Street>x</Street><Name1>y</Name1></Address></OWN>';
+    G := ReadDoc(Doc(S), Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-XML-004'), 'repetition after an empty element: ' + Diags.ToText);
+    CheckEquals(0, Diags.CountOf('GAEB-XML-005'), 'not an order problem');
+    Check(G.Award.OWN.Address.Name1 = '', 'the first (empty) one is kept');
+    Diags.Clear;
+    G.Free;
+    G := nil;
+    { the same for an empty decimal element }
+    S := OneItem;
+    I := PosBytes('<Qty>12.500</Qty><QU>m</QU>', S);
+    S := Copy(S, 1, I - 1) + '<Qty/><QU>m</QU><Qty>2</Qty>' + Copy(S, I + 27, MaxInt);
+    G := ReadDoc(Doc(S), Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-XML-004'), 'repetition after an empty Qty: ' + Diags.ToText);
+    Check(not FirstItem(G).Qty.HasValue, 'the repetition is not read');
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+end;
+
+procedure TestLimits;
+var
+  Diags: TLandrixGaebDiagnostics;
+  G: TLandrixGaebXmlGAEB;
+  S: AnsiString;
+  I: Integer;
+begin
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := nil;
+  try
+    { many unknown elements: at most 1000 messages of a rule and a summary }
+    S := '';
+    for I := 1 to 1500 do
+      S := S + '<Unknown/>';
+    G := ReadDoc(Doc('<AwardInfo>' + S + '<Cur>EUR</Cur></AwardInfo>'), Diags);
+    CheckEquals(1001, Diags.CountOf('GAEB-XML-001'), 'limited messages');
+    CheckEqualsStr('500 further message(s) of this rule not listed', Diags[Diags.Count - 1].Message,
+      'summary at the end');
+    Check(G.Award.AwardInfo.Cur = 'EUR', 'reading went on');
+    G.Free;
+    G := nil;
+    Diags.Clear;
+    { namespaces that differ in case are different; a long one is cut }
+    S := '<AwardInfo><v:Ext xmlns:v="urn:vendor"/><v:Ext xmlns:v="urn:Vendor"/>' +
+      '<v:Ext xmlns:v="urn:' + RepeatBytes('x', 500) + '"/>' +
+      '<Cur><![CDATA[E]]><![CDATA[U]]>R</Cur></AwardInfo>';
+    G := ReadDoc(Doc(S), Diags);
+    CheckEquals(3, Diags.CountOf('GAEB-XML-002'), 'three namespaces: ' + Diags.ToText);
+    for I := 0 to Integer(Diags.Count) - 1 do
+      Check(Length(Diags[I].Message) < 200, 'namespace cut in the message');
+    Check(G.Award.AwardInfo.Cur = 'EUR', 'CDATA pieces joined');
+    G.Free;
+    G := nil;
+    Diags.Clear;
+    { a CDATA section of white space between paragraphs lays out the text }
+    S := OneItem;
+    I := PosBytes('</p></Text>', S) + 4;
+    S := Copy(S, 1, I - 1) + '<![CDATA[ '#10' ]]>' + Copy(S, I, MaxInt);
+    G := ReadDoc(Doc(S), Diags);
+    CheckEquals(0, Diags.CountOf('GAEB-XML-007'), 'blank CDATA is no text: ' + Diags.ToText);
   finally
     G.Free;
     Diags.Free;
@@ -449,6 +515,7 @@ begin
   RegisterTest('XmlReader.TextInParagraph', TestTextInParagraph);
   RegisterTest('XmlReader.EmptyComplementBody', TestEmptyComplementBody);
   RegisterTest('XmlReader.Groups', TestGroups);
+  RegisterTest('XmlReader.Limits', TestLimits);
   RegisterTest('XmlReader.Rejected', TestRejected);
   RegisterTest('Local.Read', TestLocalRead);
 end;

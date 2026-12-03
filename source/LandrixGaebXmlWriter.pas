@@ -1069,6 +1069,8 @@ end;
 procedure WriteCtlgAssignQuantity(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlCtlgAssignQuantity; const AName: TLandrixXmlUtf8;
   ARow: Integer);
 begin
+  if not W.ContentDecimalFits(ARow + 0, AName, O.Value) then
+    Exit;
   W.StartElement(AName, False);
   if O.TypeAttr <> '' then
     W.AttrText(ARow + 1, 'Type', O.TypeAttr)

@@ -379,6 +379,55 @@ begin
   CheckEquals(LocalRead, LocalConverted, 'every file read is converted (best effort)');
 end;
 
+{ GAEB DA XML 3.0 has mixed content in p: text and the space between two
+  spans are content; white space with a line break only lays out the file. }
+procedure TestMixedParagraphs;
+var
+  Source: TLandrixXmlUtf8;
+  P: Integer;
+  Diags: TLandrixGaebDiagnostics;
+  Bill: TLandrixGaebBillOfQuantities;
+  Stream: TMemoryStream;
+  Det: TLandrixGaebDetection;
+  Output: TLandrixXmlUtf8;
+const
+  Old = '<p><span>Earthworks</span></p>';
+begin
+  Source := ReadFileBytes(DataFile('v30.x81'));
+  P := Pos(TLandrixXmlUtf8(Old), Source);
+  Check(P > 0, 'paragraph found');
+  Source := Copy(Source, 1, P - 1) + '<p>' + #10 + '  Earth <span>and</span> <span>rock</span> works</p>' +
+    Copy(Source, P + Length(Old), MaxInt);
+  Diags := TLandrixGaebDiagnostics.Create;
+  Stream := TMemoryStream.Create;
+  try
+    Stream.WriteBuffer(Source[1], Length(Source));
+    Stream.Position := 0;
+    Bill := TLandrixGaebBillOfQuantities.LoadFromStream(Stream, Diags, 0);
+    try
+      CheckEquals(0, ErrorCount(Diags), 'text in p is no error in 3.0: ' + Diags.ToText);
+      Check(Pos('Earth and rock works', string(TLandrixGaebCategory(Bill.Nodes(0)).Lbl)) > 0,
+        'text and spaces kept: ' + string(TLandrixGaebCategory(Bill.Nodes(0)).Lbl));
+      Diags.Clear;
+      Stream.Clear;
+      Bill.SaveToStream(Stream, Diags);
+    finally
+      Bill.Free;
+    end;
+    CheckEquals(0, ErrorCount(Diags), 'saved as 3.3 without error: ' + Diags.ToText);
+    Output := '';
+    SetLength(Output, Integer(Stream.Size));
+    if Length(Output) > 0 then
+      Move(Stream.Memory^, Output[1], Length(Output));
+    Diags.Clear;
+    Check(LandrixGaebXmlCheckBuffer(Pointer(Output), Integer(Length(Output)), Diags, Det),
+      'the 3.3 output passes the check: ' + Diags.ToText);
+  finally
+    Stream.Free;
+    Diags.Free;
+  end;
+end;
+
 procedure Register;
 begin
   RegisterTest('Xml3x.Read', TestRead);
@@ -387,6 +436,7 @@ begin
   RegisterTest('Xml3x.NotWrittenNotChecked', TestNotWrittenNotChecked);
   RegisterTest('Xml3x.CommunicationParent', TestCommunicationParent);
   RegisterTest('Xml3x.BuildAward', TestBuildAward);
+  RegisterTest('Xml3x.MixedParagraphs', TestMixedParagraphs);
   RegisterTest('Local.Xml3x', TestLocal);
 end;
 

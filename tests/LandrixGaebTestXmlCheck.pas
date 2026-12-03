@@ -534,6 +534,60 @@ begin
   end;
 end;
 
+procedure TestLimits;
+var
+  Diags: TLandrixGaebDiagnostics;
+  S: TLandrixXmlUtf8;
+  I: Integer;
+  Raised: Boolean;
+begin
+  Diags := TLandrixGaebDiagnostics.Create;
+  try
+    { many unknown children: at most 1000 messages of a rule and a summary }
+    S := '';
+    for I := 1 to 1500 do
+      S := S + '<Foo/>';
+    Check(not Run(Doc(Item('ID="I1" RNoPart="0010"', S + '<Qty>1</Qty><QU>m</QU>' + Desc)), Diags),
+      'unknown children');
+    CheckEquals(1001, Diags.CountOf('GAEB-CHK-001'), 'limited messages');
+    CheckEqualsStr('500 further message(s) of this rule not listed', Diags[Diags.Count - 1].Message,
+      'summary at the end');
+    { more than 32 different names among the siblings: the index of a
+      repeated name is still counted }
+    S := '';
+    for I := 1 to 40 do
+      S := S + '<A' + LandrixXmlStringToUtf8(IntToStr(I)) + '/>';
+    Check(not Run(Doc(Item('ID="I1" RNoPart="0010"', S + '<A5/><Qty>1</Qty><QU>m</QU>' + Desc)), Diags),
+      'many names');
+    CheckEquals(41, Diags.CountOf('GAEB-CHK-001'), 'every unknown child: ' + Diags.ToText);
+    CheckEqualsStr(ItemPath + '/A5[2]', string(Diags[Diags.Count - 1].Path), 'index of the repetition');
+    { a namespace that does not match DP: the check uses the namespace of
+      the detected target (DP 83), as LandrixGaebXmlCheckTarget }
+    Check(not Run(DocIn('DA84/3.3', '3.3', '2021-05', GoodItem), Diags), 'namespace of DP 84 with DP 83');
+    CheckEquals(1, Diags.CountOf('GAEB-DET-006'), 'mismatch warned: ' + Diags.ToText);
+    Check(Diags.CountOf('GAEB-CHK-010') + Diags.CountOf('GAEB-CHK-003') > 0, 'and rejected: ' + Diags.ToText);
+    Raised := False;
+    try
+      Run(Replace(DocIn('DA84/3.3', '3.3', '2021-05', GoodItem), '</GAEB>', '</GAEBX>'), Diags);
+    except
+      on ELandrixXmlError do
+        Raised := True;
+    end;
+    Check(Raised, 'not well-formed after the wrong root: raised as documented');
+    { the namespace of a foreign element is cut in the message }
+    Check(not Run(Doc(Item('ID="I1" RNoPart="0010"', '<x:Foo xmlns:x="urn:' +
+      RepeatUtf8('x', 500) + '"/><Qty>1</Qty><QU>m</QU>' + Desc)), Diags), 'foreign element');
+    CheckEquals(1, Diags.CountOf('GAEB-CHK-003'), 'foreign element reported');
+    Check(Length(MessageOf(Diags, 'GAEB-CHK-003')) < 200, 'namespace cut: ' + Diags.ToText);
+    Check(not Run(Doc(Item('ID="I1" RNoPart="0010" xmlns:x="urn:' + RepeatUtf8('x', 500) + '" x:a="1"',
+      '<Qty>1</Qty><QU>m</QU>' + Desc)), Diags), 'foreign attribute');
+    CheckEquals(1, Diags.CountOf('GAEB-CHK-003'), 'foreign attribute reported: ' + Diags.ToText);
+    Check(Length(MessageOf(Diags, 'GAEB-CHK-003')) < 200, 'namespace of the attribute cut');
+  finally
+    Diags.Free;
+  end;
+end;
+
 procedure Register;
 begin
   RegisterTest('XmlCheck.Valid', TestValid);
@@ -545,6 +599,7 @@ begin
   RegisterTest('XmlCheck.Model', TestModel);
   RegisterTest('XmlCheck.WriterCheck', TestWriterCheck);
   RegisterTest('XmlCheck.Convert', TestConvert);
+  RegisterTest('XmlCheck.Limits', TestLimits);
   RegisterTest('Local.Check', TestLocalCheck);
 end;
 

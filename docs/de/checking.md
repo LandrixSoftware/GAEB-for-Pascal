@@ -126,7 +126,10 @@ end;
 Jeder Befund hat eine stabile Regelkennung (`RuleId`), eine Schwere (`gsInformation`, `gsWarning`,
 `gsError`, `gsFatal`), den Pfad des Elements, Zeile und Spalte, soweit bekannt, und einen
 englischen Text. Die Texte enthalten keine Werte des LV (Texte, Mengen, Preise); einige nennen,
-was die Eingabe angibt, etwa einen fremden Namensraum, daher Protokolle wie die Eingabe behandeln.
+was die Eingabe angibt, etwa einen fremden Namensraum (seine ersten 80 Zeichen, als ASCII
+maskiert), daher Protokolle wie die Eingabe behandeln. Lesen und Inhaltsmodellprüfung führen je
+Regel höchstens 1000 Meldungen auf; eine weitere Meldung der Regel nennt die Anzahl der nicht
+aufgeführten.
 
 | Präfix | Herkunft |
 |---|---|

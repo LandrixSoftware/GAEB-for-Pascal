@@ -146,6 +146,7 @@ implementation
 uses
   LandrixXmlDecimal,
   LandrixGaebXmlBase,
+  LandrixGaebNameTable,
   LandrixGaebBoQTree;
 
 const
@@ -1206,6 +1207,7 @@ var
   A, B: TLandrixGaebXmlItem;
   Qty, Total: TLandrixXmlDecimal;
   FirstLabels, SecondLabels: TStringList;
+  Known: TLandrixGaebNameTable;
 
   function RuleOf(ANode: TRuleNode): string;
   begin
@@ -1342,12 +1344,21 @@ begin
         if A.HasDescription then
           ComplementLabels(A.Description, FirstLabels, True);
         ComplementLabels(B.Description, SecondLabels, True);
-        for J := 0 to SecondLabels.Count - 1 do
-          if FirstLabels.IndexOf(SecondLabels[J]) < 0 then
-          begin
-            FSecond.Report('GAEB-BR-PAIR-83-84-007', R.Path, 'text complement number not in the request');
-            Break;
-          end;
+        { a search tree: a linear search per complement would be quadratic
+          for items with many complements }
+        Known := TLandrixGaebNameTable.Create;
+        try
+          for J := 0 to FirstLabels.Count - 1 do
+            Known.Add(LandrixXmlUtf8ToWide(LandrixXmlStringToUtf8(FirstLabels[J])), J);
+          for J := 0 to SecondLabels.Count - 1 do
+            if Known.Find(LandrixXmlUtf8ToWide(LandrixXmlStringToUtf8(SecondLabels[J]))) < 0 then
+            begin
+              FSecond.Report('GAEB-BR-PAIR-83-84-007', R.Path, 'text complement number not in the request');
+              Break;
+            end;
+        finally
+          Known.Free;
+        end;
       end;
     end;
     if FSecondDoc.HasAward and FSecondDoc.Award.HasBoQ then
