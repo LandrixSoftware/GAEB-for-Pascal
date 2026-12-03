@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- LandrixXML 0.5.1 (Git submodule, was 0.4.0).
+
+
 ## Releases
 
 - [1.4.0](docs/changelog/1.4.0.md) - 2026-11-16
