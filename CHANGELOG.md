@@ -35,11 +35,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `LandrixGaebFillMissingTotals` leaves a document without a bill (an award X86 without
   `BoQ`, after loading a GAEB DA 2000 or GAEB 90 award without bill as well) unchanged;
   it created an invalid `BoQ` with the total 0.
+- Detection of GAEB DA XML: only `DP` in `Award` (or in the other elements whose type
+  holds it) decides the phase; a stray `DP` elsewhere (`PrjInfo/DP`) did. Of a repeated
+  `Version`, `VersDate` or `DP` in `GAEBInfo` the first counts, as for the reader.
+- Detection of GAEB DA XML: the namespace `200706` with `GAEBInfo/Version` 3.0 is 3.1
+  and reported (GAEB-DET-007); a 3.2+ namespace whose suffix names no phase
+  (`.../DA99X/3.3`) is unknown (GAEB-DET-005) instead of a warning about the phase.
+- `LandrixGaebDetectStream` and `LandrixGaebDetectFile` read the whole input (within the
+  size limit) when an XML document is not detected from its first MiB, for example a
+  long comment or white space before the root element; such a file was rejected.
+- Detection of GAEB DA 2000 follows the objects as the parser does: a `#begin` without
+  a valid name is ignored, a `#end` also closes objects left open inside it. The phase
+  could be missed or differ from the one the reader found.
 
 ### Security
 
 - GAEB DA 2000: `LVGlied` beyond the seven levels of `BoQBkdn` are ignored and reported,
   and no more levels are derived from the ordinal numbers.
+- Detection of GAEB DA XML reads only the first of repeated `Version`, `VersDate` and
+  `DP` in `GAEBInfo`; each could add a message.
 
 
 ## Releases

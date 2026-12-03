@@ -347,6 +347,10 @@ begin
     Check(not R.Accepted, 'unknown namespace rejected');
     CheckEquals(1, Diags.CountOf('GAEB-DET-005'), 'unknown namespace reported');
     Diags.Clear;
+    R := Detect(Xml('urn:' + RepeatBytes('x', 500), '3.3', '2021-05', '83'), Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-DET-005'), 'long namespace reported');
+    Check(Length(Diags[0].Message) < 200, 'long namespace cut in the message: ' + Diags.ToText);
+    Diags.Clear;
     R := Detect('<?xml version="1.0"?><GAEB><GAEBInfo><Version>3.3</Version></GAEBInfo></GAEB>', Diags);
     Check(not R.Accepted, 'GAEB without namespace rejected');
     CheckEquals(1, Diags.CountOf('GAEB-DET-005'), 'missing namespace reported');
@@ -563,12 +567,29 @@ begin
     { long object names are compared in full }
     Diags.Clear;
     R := Detect(DA2000(Info2000('1.2', 'ANSI'), 'Vergabe',
+      '    #begin[' + Repeated('A', 60) + ']' + CRLF +
+      '    #end[' + Repeated('B', 60) + ']' + CRLF +
+      '    [DP]84[end]' + CRLF +
+      '    #end[' + Repeated('A', 60) + ']' + CRLF +
+      '    [DP]83[end]' + CRLF), Diags);
+    CheckEqualsStr('83', R.SourcePhase, 'a different long name does not close the object');
+    { a name of more than 64 characters is no object for the parser: the DP
+      after it belongs to Vergabe }
+    Diags.Clear;
+    R := Detect(DA2000(Info2000('1.2', 'ANSI'), 'Vergabe',
       '    #begin[' + Repeated('A', 70) + ']' + CRLF +
-      '    #end[' + Repeated('B', 70) + ']' + CRLF +
       '    [DP]84[end]' + CRLF +
       '    #end[' + Repeated('A', 70) + ']' + CRLF +
       '    [DP]83[end]' + CRLF), Diags);
-    CheckEqualsStr('83', R.SourcePhase, 'a different long name does not close the object');
+    CheckEqualsStr('84', R.SourcePhase, 'as the parser reads it');
+    { a #end of an outer object closes an object left open inside it }
+    Diags.Clear;
+    S := '#begin[GAEB]' + CRLF + '  #begin[GAEBInfo]' + CRLF + Info2000('1.2', 'ANSI') +
+      '  #end[GAEBInfo]' + CRLF + '  #begin[PrjInfo]' + CRLF + '    #begin[Inner]' + CRLF +
+      '    [Name]P[end]' + CRLF + '  #end[PrjInfo]' + CRLF + '  #begin[Vergabe]' + CRLF +
+      '    [DP]84[end]' + CRLF + '  #end[Vergabe]' + CRLF + '#end[GAEB]' + CRLF;
+    R := Detect(S, Diags);
+    CheckEqualsStr('84', R.SourcePhase, 'Inner closed by #end[PrjInfo]: ' + Diags.ToText);
 
     { nesting deeper than the scan follows ends it as incomplete }
     Diags.Clear;
@@ -973,6 +994,72 @@ begin
   end;
 end;
 
+procedure TestXmlReviewCases;
+var
+  Diags: TLandrixGaebDiagnostics;
+  R: TLandrixGaebDetection;
+  S: AnsiString;
+  Stream: TMemoryStream;
+begin
+  Diags := TLandrixGaebDiagnostics.Create;
+  Stream := TMemoryStream.Create;
+  try
+    { DP outside the elements that hold it does not decide the phase }
+    S := Xml('http://www.gaeb.de/GAEB_DA_XML/DA83/3.3', '3.3', '2021-05', '83');
+    S := Copy(S, 1, PosBytes('</PrjInfo>', S) - 1) + '<DP>84</DP>' + Copy(S, PosBytes('</PrjInfo>', S), MaxInt);
+    R := Detect(S, Diags);
+    Check(R.Target.Phase = gp83, 'DP of Award decides: ' + Diags.ToText);
+    { a repeated Version: the first counts, as for the reader }
+    Diags.Clear;
+    S := Xml('http://www.gaeb.de/GAEB_DA_XML/DA83/3.3', '3.3</Version><Version>3.2', '2021-05', '83');
+    R := Detect(S, Diags);
+    CheckEquals(0, Diags.CountOf('GAEB-DET-007'), 'first Version: ' + Diags.ToText);
+    { 200706 belongs to 3.1 only }
+    Diags.Clear;
+    R := Detect(Xml('http://www.gaeb.de/GAEB_DA_XML/200706', '3.0', '', '93'), Diags);
+    Check(R.Target.Version = gv31, '200706 is 3.1');
+    CheckEquals(1, Diags.CountOf('GAEB-DET-007'), 'Version 3.0 reported: ' + Diags.ToText);
+    { a namespace suffix that names no phase }
+    Diags.Clear;
+    R := Detect(Xml('http://www.gaeb.de/GAEB_DA_XML/DA99X/3.3', '3.3', '2021-05', '83'), Diags);
+    Check(not R.Accepted, 'unknown suffix rejected');
+    CheckEquals(1, Diags.CountOf('GAEB-DET-005'), 'unknown suffix reported: ' + Diags.ToText);
+    { a comment longer than the prefix before the root element }
+    Diags.Clear;
+    S := '<?xml version="1.0" encoding="UTF-8"?><!--' + RepeatBytes('x', DetectPrefixSize + 100) + '-->' +
+      Copy(Xml('http://www.gaeb.de/GAEB_DA_XML/DA83/3.3', '3.3', '2021-05', '83'), 40, MaxInt);
+    Stream.WriteBuffer(S[1], Length(S));
+    Stream.Position := 0;
+    R := LandrixGaebDetectStream(Stream, Diags, 0);
+    Check(R.Accepted, 'long comment before the root: ' + Diags.ToText);
+    Check(R.Target.Phase = gp83, 'phase found');
+    CheckEquals(0, Integer(Stream.Position), 'position restored');
+    { only white space in the first MiB, then a document without declaration }
+    Diags.Clear;
+    S := RepeatBytes(' ', DetectPrefixSize + 100) +
+      Copy(Xml('http://www.gaeb.de/GAEB_DA_XML/DA83/3.3', '3.3', '2021-05', '83'), 41, MaxInt);
+    Stream.Clear;
+    Stream.WriteBuffer(S[1], Length(S));
+    Stream.Position := 0;
+    R := LandrixGaebDetectStream(Stream, Diags, 0);
+    Check(R.Accepted and (R.Target.Phase = gp83), 'white space before the root: ' + Diags.ToText);
+    { repetitions in GAEBInfo are not read: one message at most, and an
+      empty first one counts }
+    Diags.Clear;
+    S := Xml('http://www.gaeb.de/GAEB_DA_XML/DA83/3.3', '<x/></Version><Version><x/></Version>' +
+      '<Version><x/>', '2021-05', '83');
+    R := Detect(S, Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-DET-011'), 'one message: ' + Diags.ToText);
+    Diags.Clear;
+    S := Xml('http://www.gaeb.de/GAEB_DA_XML/DA83/3.3', '</Version><Version>3.2', '2021-05', '83');
+    R := Detect(S, Diags);
+    CheckEquals(0, Diags.CountOf('GAEB-DET-007'), 'the empty first Version counts: ' + Diags.ToText);
+  finally
+    Stream.Free;
+    Diags.Free;
+  end;
+end;
+
 procedure Register;
 begin
   RegisterTest('Detect.FormatFirstBytes', TestFormatFirstBytes);
@@ -991,6 +1078,7 @@ begin
   RegisterTest('Detect.DA2000HeaderRobust', TestDA2000HeaderRobust);
   RegisterTest('Detect.DA2000LineEnds', TestDA2000LineEnds);
   RegisterTest('Detect.DA2000SizeLimitFields', TestDA2000SizeLimitFields);
+  RegisterTest('Detect.XmlReviewCases', TestXmlReviewCases);
   RegisterTest('Local.Detect', TestLocalDetect);
   RegisterTest('Local.Sweep', TestLocalSweep);
   RegisterTest('Local.Faulty', TestLocalFaulty);

@@ -496,10 +496,12 @@ procedure DetectXml(Buffer: Pointer; Size: Integer; AIsPrefix: Boolean;
   var R: TLandrixGaebDetection);
 var
   Reader: TLandrixXmlReader;
-  RootSeen, InInfo, Done: Boolean;
-  VersionText, VersDateText, DPText, Ns, Suffix, NsVersion: string;
+  RootSeen, InInfo, InPhase, Done: Boolean;
+  VersionSeen, VersDateSeen, DPSeen: Boolean;
+  VersionText, VersDateText, DPText, Ns, Suffix, NsVersion, Text: string;
   NsKnown: Boolean;
   Local: TLandrixXmlUtf8;
+  Phase: TLandrixGaebPhase;
   NsVersionValue: TLandrixGaebVersion;
   DPPhase: TLandrixGaebPhase;
 
@@ -524,6 +526,10 @@ var
 begin
   RootSeen := False;
   InInfo := False;
+  InPhase := False;
+  VersionSeen := False;
+  VersDateSeen := False;
+  DPSeen := False;
   Done := False;
   VersionText := '';
   VersDateText := '';
@@ -568,15 +574,37 @@ begin
                 if (DPText <> '') and (Local <> 'GAEBInfo') then
                   Done := True;
                 InInfo := Local = 'GAEBInfo';
+                { the elements whose schema types hold DP }
+                InPhase := (Local = 'Award') or (Local = 'Order') or (Local = 'Invoice') or
+                  (Local = 'QtyDeterm') or (Local = 'ElementalCosting') or (Local = 'SC_Evaluation');
               end
-              else if (Reader.Depth = 2) and InInfo and (Local = 'DP') then
-                { 3.3 X61 (beta) carries DP in GAEBInfo }
-                DPText := ElementText('DP')
-              else if (Reader.Depth = 2) and InInfo and (Local = 'Version') then
-                VersionText := ElementText('Version')
-              else if (Reader.Depth = 2) and InInfo and (Local = 'VersDate') then
-                VersDateText := ElementText('VersDate')
-              else if (Reader.Depth = 2) and (not InInfo) and (Local = 'DP') then
+              else if (Reader.Depth = 2) and InInfo and
+                (((Local = 'DP') and not DPSeen) or ((Local = 'Version') and not VersionSeen) or
+                ((Local = 'VersDate') and not VersDateSeen)) then
+              begin
+                { 3.3 X61 (beta) carries DP in GAEBInfo; of a repeated
+                  element the first counts (also when empty), as for the
+                  reader, and the repetitions are not read }
+                Text := ElementText(LandrixXmlUtf8ToString(Local));
+                if Local = 'DP' then
+                begin
+                  DPSeen := True;
+                  DPText := Text;
+                end
+                else if Local = 'Version' then
+                begin
+                  VersionSeen := True;
+                  VersionText := Text;
+                end
+                else
+                begin
+                  VersDateSeen := True;
+                  VersDateText := Text;
+                end;
+              end
+              else if (Reader.Depth = 2) and InInfo then
+                Reader.Skip
+              else if (Reader.Depth = 2) and InPhase and (Local = 'DP') then
               begin
                 DPText := ElementText('DP');
                 Done := True;
@@ -619,7 +647,14 @@ begin
   begin
     NsKnown := True;
     R.Target.Version := LandrixGaebVersionFromText(LandrixXmlStringToUtf8(VersionText));
-    if not (R.Target.Version in [gv30, gv31]) then
+    if (R.Target.Version = gv30) and (Ns = NamespacePrefix + '200706') then
+    begin
+      { 200706 is used by 3.1 only }
+      R.Target.Version := gv31;
+      AddDiag(ADiagnostics, 'GAEB-DET-007', gsWarning, 0, 0, -1,
+        'GAEBInfo/Version does not match the namespace of GAEB DA XML 3.1');
+    end
+    else if not (R.Target.Version in [gv30, gv31]) then
     begin
       { 200706 is used by 3.1 only; for 200407 the version stays open }
       if Ns = NamespacePrefix + '200706' then
@@ -634,9 +669,14 @@ begin
   else if SplitNamespace(Ns, Suffix, NsVersion) then
   begin
     NsVersionValue := LandrixGaebVersionFromText(LandrixXmlStringToUtf8(NsVersion));
+    { the suffix must name a phase of that version }
     if NsVersionValue in [gv32, gv33, gv34] then
+      for Phase := Succ(gpUnknown) to High(TLandrixGaebPhase) do
+        if LandrixGaebTargetNamespace(LandrixGaebTarget(NsVersionValue, geUnknown, Phase)) =
+          R.Namespace then
+          NsKnown := True;
+    if NsKnown then
     begin
-      NsKnown := True;
       R.Target.Version := NsVersionValue;
       if (VersionText <> '') and (LandrixGaebVersionFromText(LandrixXmlStringToUtf8(VersionText)) <> NsVersionValue) then
         AddDiag(ADiagnostics, 'GAEB-DET-007', gsWarning, 0, 0, -1,
@@ -645,8 +685,10 @@ begin
   end;
   if not NsKnown then
   begin
+    { the namespace of the file escaped and cut (ASCII, at most 80
+      characters): it may be long and hold line breaks }
     AddDiag(ADiagnostics, 'GAEB-DET-005', gsError, 0, 0, -1,
-      'unknown namespace of the GAEB root element: ' + Ns);
+      'unknown namespace of the GAEB root element: ' + LandrixXmlEscapeForMessage(R.Namespace, 80));
     R.Accepted := False;
     Exit;
   end;
@@ -782,7 +824,10 @@ end;
 { Reads the header of a GAEB DA 2000 file: GAEBInfo/Version,
   GAEBInfo/Zeichensatz and DP of the main object (Vergabe, LVKatalog, ...).
   A line-based scan of the structure only; values spanning lines are
-  skipped, a closing #end that does not match the open object is ignored.
+  skipped. Objects are followed as by the parser: a #begin without a name
+  of letters, digits and _ (at most 64) is ignored, a #end closes the
+  innermost open object of its name and the objects inside it, a #end
+  without an open object of its name is ignored.
   The first occurrence counts, an empty one as missing. Messages name the
   element, never its value. }
 procedure DetectDA2000(Buffer: Pointer; Size: Integer; AIsPrefix: Boolean;
@@ -800,6 +845,7 @@ var
   VersionSeen, PhaseSeen, CharsetSeen: Boolean;
   Value, Name: string;
   Names: array[1..MaxNames] of string;
+  Level: Integer;
 
   procedure Report(const ARuleId: string; ASeverity: TLandrixGaebSeverity;
     const AMessage: string);
@@ -832,6 +878,18 @@ var
     SetLength(Result, Stop2 - AStart);
     for I := AStart to Stop2 - 1 do
       Result[I - AStart + 1] := Char(LowerAscii(Q[I]));
+  end;
+
+  { True if the name of #begin[...] at index 7 of the line is a name the
+    parser takes: letters, digits and _, 1 to 64 of them, then ']'. }
+  function ValidBeginName: Boolean;
+  var
+    I: Integer;
+  begin
+    I := 7;
+    while (I < Len) and (I < 71) and (Q[I] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) do
+      Inc(I);
+    Result := (I > 7) and (I < Len) and (Q[I] = ']');
   end;
 
   { True for the objects that carry DP as their first element. }
@@ -885,6 +943,8 @@ begin
       Continue;
     if (Len >= 7) and SameTextAt(Q, 7, '#begin[') then
     begin
+      if not ValidBeginName then
+        Continue;
       Name := BlockName(7);
       if Depth >= MaxNames then
       begin
@@ -910,17 +970,25 @@ begin
     if (Len >= 5) and SameTextAt(Q, 5, '#end[') then
     begin
       Name := BlockName(5);
-      if (Depth > 0) and (Name <> '') and (Names[Depth] = Name) then
+      Level := Depth;
+      while (Level > 0) and (Names[Level] <> Name) do
+        Dec(Level);
+      if (Level > 0) and (Name <> '') then
       begin
-        if Depth = 2 then
+        { closes the objects inside as well, as the parser does }
+        if Level <= 2 then
         begin
-          if Kind = KindInfo then
-            InfoClosed := True
-          else if Kind = KindMain then
-            MainDone := True;
+          if Depth >= 2 then
+            if Kind = KindInfo then
+              InfoClosed := True
+            else if Kind = KindMain then
+              MainDone := True;
           Kind := KindOther;
         end;
-        Dec(Depth);
+        Depth := Level - 1;
+        { the end of the root: the parser stops here }
+        if Level = 1 then
+          Break;
       end;
       if (InfoClosed or InfoPassed) and (PhaseSeen or MainDone) then
         Break;
@@ -928,10 +996,12 @@ begin
     end;
     if Q[0] <> '[' then
       Continue;
+    { a key as the parser takes it: letters, digits and _ (1 to 64); any
+      other line is a stray line and starts no value }
     Close := 1;
-    while (Close < Len) and (Q[Close] <> ']') do
+    while (Close < Len) and (Close < 65) and (Q[Close] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) do
       Inc(Close);
-    if Close >= Len then
+    if (Close >= Len) or (Close = 1) or (Q[Close] <> ']') then
       Continue;
     KeyStart := Q + 1;
     Mark := FindEndMark(Q + Close + 1, Len - Close - 1);
@@ -1126,12 +1196,59 @@ begin
   end;
 end;
 
+{ True if the buffer holds XML white space only (after a byte order mark;
+  for UTF-16 the zero bytes too): its format is open until more of the
+  input is read. }
+function OnlyWhiteSpace(Buffer: Pointer; Size: Integer): Boolean;
+var
+  P: PAnsiChar;
+  I: Integer;
+  Wide: Boolean;
+begin
+  P := PAnsiChar(Buffer);
+  I := 0;
+  Wide := False;
+  if (Size >= 3) and (P[0] = #$EF) and (P[1] = #$BB) and (P[2] = #$BF) then
+    I := 3
+  else if (Size >= 2) and (((P[0] = #$FF) and (P[1] = #$FE)) or ((P[0] = #$FE) and (P[1] = #$FF))) then
+  begin
+    I := 2;
+    Wide := True;
+  end;
+  Result := False;
+  while I < Size do
+  begin
+    if not ((P[I] in [' ', #9, #10, #13]) or (Wide and (P[I] = #0))) then
+      Exit;
+    Inc(I);
+  end;
+  Result := True;
+end;
+
+{ Reads up to ACount bytes into ABuffer (from index 1); a stream may
+  deliver less than asked for in one call. }
+function ReadUpTo(AStream: TStream; var ABuffer: AnsiString; ACount: Integer): Integer;
+var
+  Got: Integer;
+begin
+  Result := 0;
+  while Result < ACount do
+  begin
+    Got := AStream.Read(ABuffer[Result + 1], ACount - Result);
+    if Got <= 0 then
+      Break;
+    Inc(Result, Got);
+  end;
+end;
+
 function LandrixGaebDetectStream(AStream: TStream;
   ADiagnostics: TLandrixGaebDiagnostics; AMaxSize: Int64): TLandrixGaebDetection;
 var
   Start, Remaining: Int64;
   Buffer: AnsiString;
   Count: Integer;
+  IsPrefix: Boolean;
+  Probe: TLandrixGaebDetection;
 begin
   if AMaxSize <= 0 then
     AMaxSize := LandrixGaebDefaultMaxSize;
@@ -1151,11 +1268,32 @@ begin
     Count := Integer(Remaining);
   Buffer := '';
   SetLength(Buffer, Count);
-  if Count > 0 then
-    Count := Integer(AStream.Read(Buffer[1], Count));
-  AStream.Position := Start;
-  Result := LandrixGaebDetectBuffer(Pointer(Buffer), Count, Remaining > Count,
-    ADiagnostics);
+  try
+    Count := ReadUpTo(AStream, Buffer, Count);
+    IsPrefix := Remaining > Count;
+    if IsPrefix and ((LandrixGaebDetectFormat(Pointer(Buffer), Count) = gfXml) or
+      OnlyWhiteSpace(Pointer(Buffer), Count)) then
+    begin
+      { XML whose beginning does not settle the detection (a long comment
+        before the root element, a document rejected in the prefix): the
+        whole input, which is within the size limit
+        DE: XML, dessen Anfang die Erkennung nicht entscheidet (ein langer
+        Kommentar vor dem Wurzelelement, ein im Anfang abgelehntes
+        Dokument): die ganze Eingabe, die innerhalb der Groessengrenze
+        liegt }
+      Probe := LandrixGaebDetectBuffer(Pointer(Buffer), Count, True, nil);
+      if (not Probe.Accepted) and (Remaining <= MaxInt) then
+      begin
+        AStream.Position := Start;
+        SetLength(Buffer, Integer(Remaining));
+        Count := ReadUpTo(AStream, Buffer, Integer(Remaining));
+        IsPrefix := Count < Integer(Remaining);
+      end;
+    end;
+  finally
+    AStream.Position := Start;
+  end;
+  Result := LandrixGaebDetectBuffer(Pointer(Buffer), Count, IsPrefix, ADiagnostics);
 end;
 
 function LandrixGaebDetectFile(const AFileName: string;
