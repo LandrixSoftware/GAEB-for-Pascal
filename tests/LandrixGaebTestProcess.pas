@@ -419,6 +419,16 @@ begin
     Check(TLandrixGaebItem(NodeAt(Award, '02.0020', False)).UP.Equals(DecOf('300')), 'the other prices');
     Check(Award.Contractor.Name1 = 'Bieter', 'contractor of the bid');
 
+    { a Version read as empty is replaced and reported, the DP is not }
+    Award.Free;
+    Award := nil;
+    Request.Document.GAEBInfo.Version := '';
+    Request.Document.GAEBInfo.MarkEmpty('Version');
+    Diags.Clear;
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-WRT-003'), 'replaced empty Version reported:' + RuleIds(Diags));
+    Check(Pos('Version of the model', Diags.ToText) > 0, 'it is the Version: ' + Diags.ToText);
+
     { only X83 and X84 }
     Award.Free;
     Award := nil;

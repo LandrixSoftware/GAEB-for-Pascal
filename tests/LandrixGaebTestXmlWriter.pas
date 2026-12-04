@@ -149,6 +149,24 @@ begin
     G.Free;
     Diags.Free;
   end;
+
+  { elements marked empty (<Version/>, <DP/>) replaced by the target values }
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := TLandrixGaebXmlGAEB.Create;
+  try
+    G.GAEBInfo.MarkEmpty('Version');
+    G.GAEBInfo.MarkEmpty('VersDate');
+    G.GAEBInfo.ProgSystem := 'Test';
+    G.Award.MarkEmpty('DP');
+    G.Award.BoQ.ID := 'B1';
+    S := LandrixGaebXmlWriteUtf8(G, LandrixGaebTarget(gv32, ge2013_10, gp84),
+      Unchecked, Diags);
+    Check(Contains(S, '<Version>3.2</Version>') and Contains(S, '<DP>84</DP>'), 'target values written');
+    CheckEquals(3, Diags.CountOf('GAEB-WRT-003'), 'replaced empty elements reported: ' + Diags.ToText);
+  finally
+    G.Free;
+    Diags.Free;
+  end;
 end;
 
 procedure TestDecimalTooPrecise;

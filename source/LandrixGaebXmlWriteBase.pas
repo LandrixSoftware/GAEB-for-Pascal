@@ -164,12 +164,13 @@ type
     { UTF-8 text content (Base64). DE: UTF-8-Textinhalt (Base64). }
     procedure ContentUtf8(const AValue: TLandrixXmlUtf8);
     { The target value of Version, VersDate or DP; reports a different
-      model value.
+      model value, also one marked empty (AMarkedEmpty).
       DE: Der Zielwert von Version, VersDate oder DP; meldet einen
-      abweichenden Modellwert. }
-    function TargetVersion(const AModel: TLandrixGaebString): TLandrixGaebString;
-    function TargetVersDate(const AModel: TLandrixGaebString): TLandrixGaebString;
-    function TargetDP(const AModel: TLandrixGaebString): TLandrixGaebString;
+      abweichenden Modellwert, auch einen als leer markierten
+      (AMarkedEmpty). }
+    function TargetVersion(const AModel: TLandrixGaebString; AMarkedEmpty: Boolean): TLandrixGaebString;
+    function TargetVersDate(const AModel: TLandrixGaebString; AMarkedEmpty: Boolean): TLandrixGaebString;
+    function TargetDP(const AModel: TLandrixGaebString; AMarkedEmpty: Boolean): TLandrixGaebString;
     { Reports a node of an ordered child list that cannot be written.
       DE: Meldet einen Knoten einer geordneten Kinderliste, der nicht
       geschrieben werden kann. }
@@ -448,24 +449,37 @@ begin
     FWriter.TextUtf8(AValue);
 end;
 
-function TLandrixGaebXmlWriteContext.TargetVersion(const AModel: TLandrixGaebString): TLandrixGaebString;
+{ True if the model value AModel (or an element marked empty) differs from
+  the target value. }
+function Replaced(const AModel, ATarget: TLandrixGaebString; AMarkedEmpty: Boolean): Boolean;
+begin
+  if AModel <> '' then
+    Result := AModel <> ATarget
+  else
+    Result := AMarkedEmpty and (ATarget <> '');
+end;
+
+function TLandrixGaebXmlWriteContext.TargetVersion(const AModel: TLandrixGaebString;
+  AMarkedEmpty: Boolean): TLandrixGaebString;
 begin
   Result := FTargetVersion;
-  if (AModel <> '') and (AModel <> Result) then
+  if Replaced(AModel, Result, AMarkedEmpty) then
     Report('GAEB-WRT-003', gsInformation, 'Version of the model replaced by the target');
 end;
 
-function TLandrixGaebXmlWriteContext.TargetVersDate(const AModel: TLandrixGaebString): TLandrixGaebString;
+function TLandrixGaebXmlWriteContext.TargetVersDate(const AModel: TLandrixGaebString;
+  AMarkedEmpty: Boolean): TLandrixGaebString;
 begin
   Result := FTargetVersDate;
-  if (AModel <> '') and (AModel <> Result) then
+  if Replaced(AModel, Result, AMarkedEmpty) then
     Report('GAEB-WRT-003', gsInformation, 'VersDate of the model replaced by the target');
 end;
 
-function TLandrixGaebXmlWriteContext.TargetDP(const AModel: TLandrixGaebString): TLandrixGaebString;
+function TLandrixGaebXmlWriteContext.TargetDP(const AModel: TLandrixGaebString;
+  AMarkedEmpty: Boolean): TLandrixGaebString;
 begin
   Result := FTargetDP;
-  if (AModel <> '') and (AModel <> Result) then
+  if Replaced(AModel, Result, AMarkedEmpty) then
     Report('GAEB-WRT-003', gsInformation, 'DP of the model replaced by the target');
 end;
 

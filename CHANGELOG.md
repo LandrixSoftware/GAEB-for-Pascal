@@ -53,6 +53,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Reading GAEB DA XML: a CDATA section of white space only between elements lays out the
   file, as in the content model check; it became a text node (GAEB-XML-007), and the
   document could not be saved.
+- Writing GAEB DA XML: `Version`, `VersDate` or `DP` read as an empty element
+  (`<DP/>`) and replaced by the value of the target is reported (GAEB-WRT-003), as a
+  different value is.
 - Writing GAEB DA XML: a decimal is padded to the fraction digits of its element only as
   far as the number keeps 18 digits; a longer number could not be read back.
 - Writing GAEB DA XML in best-effort mode: an element with decimal content and

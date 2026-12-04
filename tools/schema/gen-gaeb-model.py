@@ -1489,9 +1489,11 @@ def is_mixed(info):
 def value_write(m, slot, target, info):
     name = m["schema"]
     if info["schema"] == "tgGAEBInfo" and name in ("Version", "VersDate"):
-        return ["  W.ValueText(ARow + %d, '%s', W.Target%s(%s.%s));" % (slot, name, name, target, m["name"])]
+        return ["  W.ValueText(ARow + %d, '%s', W.Target%s(%s.%s, %s.IsMarkedEmpty('%s')));" % (
+            slot, name, name, target, m["name"], target, name)]
     if name == "DP" and m["type"] == "tgDP":
-        return ["  W.ValueText(ARow + %d, 'DP', W.TargetDP(%s.%s));" % (slot, target, m["name"])]
+        return ["  W.ValueText(ARow + %d, 'DP', W.TargetDP(%s.%s, %s.IsMarkedEmpty('DP')));" % (
+            slot, target, m["name"], target)]
     if m["vtype"] == "TLandrixGaebDecimal":
         return ["  if %s.%s.HasValue then" % (target, m["name"]),
                 "    W.ValueDecimal(ARow + %d, '%s', %s.%s);" % (slot, name, target, m["name"])]

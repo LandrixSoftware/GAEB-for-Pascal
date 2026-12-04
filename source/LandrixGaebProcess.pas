@@ -867,12 +867,13 @@ begin
       fails }
     Result := TLandrixGaebBillOfQuantities.Create(Doc, Det.Target, True);
     try
-      { the replaced DP is the purpose of the copy }
+      { the replaced DP is the purpose of the copy; a replaced Version or
+        VersDate is reported }
       if ADiagnostics <> nil then
         for I := 0 to Own.Count - 1 do
         begin
           D := Own[I];
-          if D.RuleId <> 'GAEB-WRT-003' then
+          if (D.RuleId <> 'GAEB-WRT-003') or (Pos('DP ', D.Message) <> 1) then
             ADiagnostics.AddAt(D.RuleId, D.Severity, D.Path, D.Line, D.Column, D.Offset, D.Message);
         end;
     except

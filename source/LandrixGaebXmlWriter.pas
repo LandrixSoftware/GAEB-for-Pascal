@@ -408,7 +408,7 @@ var
   I: TLandrixGaebListIndex;
 begin
   W.StartElement(AName, False);
-  W.ValueText(ARow + 0, 'DP', W.TargetDP(O.DP));
+  W.ValueText(ARow + 0, 'DP', W.TargetDP(O.DP, O.IsMarkedEmpty('DP')));
   if O.HasAwardInfo and W.Allowed(ARow + 1, 'AwardInfo', False) then
     WriteAwardInfo(W, O.AwardInfo, 'AwardInfo', W.ChildRow(ARow + 1));
   if O.HasIndivAgrInfo and W.Allowed(ARow + 2, 'IndivAgrInfo', False) then
@@ -1391,8 +1391,8 @@ procedure WriteGAEBInfo(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlGAEBIn
   ARow: Integer);
 begin
   W.StartElement(AName, False);
-  W.ValueText(ARow + 0, 'Version', W.TargetVersion(O.Version));
-  W.ValueText(ARow + 1, 'VersDate', W.TargetVersDate(O.VersDate));
+  W.ValueText(ARow + 0, 'Version', W.TargetVersion(O.Version, O.IsMarkedEmpty('Version')));
+  W.ValueText(ARow + 1, 'VersDate', W.TargetVersDate(O.VersDate, O.IsMarkedEmpty('VersDate')));
   if O.Date <> '' then
     W.ValueText(ARow + 2, 'Date', O.Date)
   else if O.IsMarkedEmpty('Date') then
