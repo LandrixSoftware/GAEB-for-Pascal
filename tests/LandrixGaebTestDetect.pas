@@ -117,6 +117,15 @@ begin
   Check(LandrixGaebDetectFormat(Pointer(S), Length(S)) = gfUnknown, 'plain text');
   S := Copy(Record90('00        83', 1), 1, 79) + CRLF;
   Check(LandrixGaebDetectFormat(Pointer(S), Length(S)) = gfUnknown, '79 columns are no GAEB 90 record');
+  S := #0'<'#0'?'#0'x';
+  Check(LandrixGaebDetectFormat(Pointer(S), Length(S)) = gfXml, 'XML in UTF-16 BE without BOM');
+  S := #0'<' + CRLF + Record90('00        83', 1) + CRLF + Record90('01Test', 2) + CRLF;
+  Check(LandrixGaebDetectFormat(Pointer(S), Length(S)) = gfDA90, '00 3C without a name is no UTF-16 XML');
+  { a prefix whose only record is its last line: the line may go on }
+  S := 'Hello' + CRLF + Record90('00        83', 1);
+  Check(LandrixGaebDetectFormat(Pointer(S), Length(S)) = gfDA90, 'the whole input ends with the record');
+  Check(LandrixGaebDetectBuffer(Pointer(S), Length(S), True, nil).Format = gfUnknown,
+    'the last line of a prefix is no record');
 end;
 
 procedure TestXml33;
@@ -720,6 +729,97 @@ begin
     R := LandrixGaebDetectBuffer(Pointer(S), Length(S), False, Diags);
     CheckEquals(1, Diags.CountOf('GAEB-DET-014'), 'charset missing in a whole input');
 
+    { the root ends inside the prefix: what was not seen is missing }
+    Diags.Clear;
+    S := '#begin[GAEB]' + CRLF + '  #begin[PrjInfo]' + CRLF + '  #end[PrjInfo]' + CRLF + '#end[GAEB]' + CRLF +
+      'more';
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), True, Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-DET-014'), 'charset missing after the end of the root: ' + Diags.ToText);
+    CheckEquals(0, Diags.CountOf('GAEB-DET-015'), 'not only "not found at the beginning"');
+    Check(Pos('DP missing', Diags.ToText) > 0, 'DP missing: ' + Diags.ToText);
+
+    { the phase is found before the end of the root, GAEBInfo is not }
+    Diags.Clear;
+    S := '#begin[GAEB]' + CRLF + '  #begin[Vergabe]' + CRLF + '    [DP]83[end]' + CRLF + '  #end[Vergabe]' + CRLF +
+      '#end[GAEB]' + CRLF + 'more';
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), True, Diags);
+    CheckEqualsStr('83', R.SourcePhase, 'phase found');
+    CheckEquals(1, Diags.CountOf('GAEB-DET-014'), 'charset missing behind the phase: ' + Diags.ToText);
+    CheckEquals(0, Diags.CountOf('GAEB-DET-015'), 'not "not found at the beginning" behind the phase');
+
+    { the DP of a second main object does not count }
+    Diags.Clear;
+    S := '#begin[GAEB]' + CRLF + '  #begin[Vergabe]' + CRLF + '  #end[Vergabe]' + CRLF +
+      '  #begin[Vergabe]' + CRLF + '    [DP]83[end]' + CRLF + '  #end[Vergabe]' + CRLF + '#end[GAEB]' + CRLF;
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), False, Diags);
+    CheckEqualsStr('', R.SourcePhase, 'DP of the second main object not taken');
+    Check(Pos('DP missing', Diags.ToText) > 0, 'DP missing in the first main object: ' + Diags.ToText);
+
+    { a Katalog before the Vergabe: the DP of the Vergabe counts }
+    Diags.Clear;
+    S := '#begin[GAEB]' + CRLF + '  #begin[Katalog]' + CRLF + '  #end[Katalog]' + CRLF +
+      '  #begin[Vergabe]' + CRLF + '    [DP]83[end]' + CRLF + '  #end[Vergabe]' + CRLF + '#end[GAEB]' + CRLF;
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), False, Diags);
+    CheckEqualsStr('83', R.SourcePhase, 'DP of the Vergabe behind a Katalog: ' + Diags.ToText);
+    { the DP of another main object does not replace the one of the Vergabe }
+    S := '#begin[GAEB]' + CRLF + '  #begin[Katalog]' + CRLF + '    [DP]99[end]' + CRLF + '  #end[Katalog]' + CRLF +
+      '  #begin[Vergabe]' + CRLF + '    [DP]84[end]' + CRLF + '  #end[Vergabe]' + CRLF + '#end[GAEB]' + CRLF;
+    Diags.Clear;
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), False, Diags);
+    CheckEqualsStr('84', R.SourcePhase, 'DP of the Vergabe wins');
+    CheckEquals(0, Diags.CountOf('GAEB-DET-013'), 'no message of the replaced DP: ' + Diags.ToText);
+
+    { the first GAEBInfo counts }
+    S := '#begin[GAEB]' + CRLF + '  #begin[GAEBInfo]' + CRLF + '    [Version]1.2[end]' + CRLF + '  #end[GAEBInfo]' + CRLF +
+      '  #begin[GAEBInfo]' + CRLF + '    [Zeichensatz]OEM[end]' + CRLF + '  #end[GAEBInfo]' + CRLF +
+      '  #begin[Vergabe]' + CRLF + '    [DP]83[end]' + CRLF + '  #end[Vergabe]' + CRLF + '#end[GAEB]' + CRLF;
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), False, nil);
+    Check(R.SourceCharset = gcsUnknown, 'charset of a second GAEBInfo not taken');
+    { a key of the root named GAEBInfo comes first }
+    S := '#begin[GAEB]' + CRLF + '  [GAEBInfo]x[end]' + CRLF + '  #begin[GAEBInfo]' + CRLF + '    [Zeichensatz]OEM[end]' + CRLF +
+      '  #end[GAEBInfo]' + CRLF + '  #begin[Vergabe]' + CRLF + '    [DP]83[end]' + CRLF + '  #end[Vergabe]' + CRLF + '#end[GAEB]' + CRLF;
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), False, nil);
+    Check(R.SourceCharset = gcsUnknown, 'GAEBInfo object behind a key GAEBInfo not taken');
+    { a prefix that ends inside the Vergabe before its DP: no DP of a Katalog }
+    Diags.Clear;
+    S := '#begin[GAEB]' + CRLF + '  #begin[Katalog]' + CRLF + '    [DP]80[end]' + CRLF + '  #end[Katalog]' + CRLF +
+      '  #begin[Vergabe]' + CRLF + '    [Name]x[end]' + CRLF + 'more';
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), True, Diags);
+    CheckEqualsStr('', R.SourcePhase, 'DP of the Katalog not taken in a begun Vergabe');
+    Check(Pos('DP not found at the beginning', Diags.ToText) > 0, 'DP not found at the beginning: ' + Diags.ToText);
+    { the same, the prefix ending right behind #begin[Vergabe] }
+    S := '#begin[GAEB]' + CRLF + '  #begin[Katalog]' + CRLF + '    [DP]80[end]' + CRLF + '  #end[Katalog]' + CRLF +
+      '  #begin[Vergabe]';
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), True, nil);
+    CheckEqualsStr('', R.SourcePhase, 'DP of the Katalog not taken behind #begin[Vergabe]');
+    { a prefix with a Katalog only: a Vergabe may follow }
+    S := '#begin[GAEB]' + CRLF + '  #begin[Katalog]' + CRLF + '    [DP]80[end]' + CRLF + '  #end[Katalog]' + CRLF + 'more';
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), True, nil);
+    CheckEqualsStr('', R.SourcePhase, 'DP of the Katalog not taken in a prefix');
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), False, nil);
+    CheckEqualsStr('80', R.SourcePhase, 'DP of the Katalog taken in a whole input without Vergabe');
+    { an empty key Vergabe of the root over two lines is no Vergabe }
+    S := '#begin[GAEB]' + CRLF + '  [Vergabe]' + CRLF + '  [end]' + CRLF +
+      '  #begin[Vergabe]' + CRLF + '    [DP]83[end]' + CRLF + '  #end[Vergabe]' + CRLF + '#end[GAEB]' + CRLF;
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), False, nil);
+    CheckEqualsStr('83', R.SourcePhase, 'Vergabe behind an empty key Vergabe');
+    { a key GAEBInfo of the root over several lines with content comes first }
+    S := '#begin[GAEB]' + CRLF + '  [GAEBInfo]' + CRLF + '  x' + CRLF + '  [end]' + CRLF + '  #begin[GAEBInfo]' + CRLF +
+      '    [Zeichensatz]OEM[end]' + CRLF + '  #end[GAEBInfo]' + CRLF + '  #begin[Vergabe]' + CRLF + '    [DP]83[end]' + CRLF +
+      '  #end[Vergabe]' + CRLF + '#end[GAEB]' + CRLF;
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), False, nil);
+    Check(R.SourceCharset = gcsUnknown, 'GAEBInfo object behind a key GAEBInfo over lines not taken');
+
+    { a prefix that ends right behind the end of the root }
+    Diags.Clear;
+    S := '#begin[GAEB]' + CRLF + '  #begin[PrjInfo]' + CRLF + '  #end[PrjInfo]' + CRLF + '#end[GAEB]';
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), True, Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-DET-014'), 'charset missing, root ended at the buffer end: ' + Diags.ToText);
+    Diags.Clear;
+    S := '#begin[GAEB]' + CRLF + '  #begin[PrjInfo]' + CRLF + '  #end[PrjInfo]' + CRLF + '#end[GAE';
+    R := LandrixGaebDetectBuffer(Pointer(S), Length(S), True, Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-DET-015'), 'a cut #end line does not end the root');
+
     { diagnostics may be nil }
     S := DA2000(Info2000('1.2', 'ANSI'), 'Vergabe', '    [DP]83[end]' + CRLF);
     R := LandrixGaebDetectBuffer(Pointer(S), Length(S), False, nil);
@@ -1024,6 +1124,13 @@ begin
     R := Detect(Xml('http://www.gaeb.de/GAEB_DA_XML/DA99X/3.3', '3.3', '2021-05', '83'), Diags);
     Check(not R.Accepted, 'unknown suffix rejected');
     CheckEquals(1, Diags.CountOf('GAEB-DET-005'), 'unknown suffix reported: ' + Diags.ToText);
+    { phase 61 exists from 3.3 on }
+    Diags.Clear;
+    R := Detect(Xml('http://www.gaeb.de/GAEB_DA_XML/DA61/3.2', '3.2', '2013-10', '61'), Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-DET-005'), 'DA61 in 3.2 reported: ' + Diags.ToText);
+    Diags.Clear;
+    R := Detect(Xml('http://www.gaeb.de/GAEB_DA_XML/DA61/3.3', '3.3', '2021-05', '61'), Diags);
+    CheckEquals(0, Diags.CountOf('GAEB-DET-005'), 'DA61 in 3.3 known: ' + Diags.ToText);
     { a comment longer than the prefix before the root element }
     Diags.Clear;
     S := '<?xml version="1.0" encoding="UTF-8"?><!--' + RepeatBytes('x', DetectPrefixSize + 100) + '-->' +
@@ -1054,6 +1161,11 @@ begin
     S := Xml('http://www.gaeb.de/GAEB_DA_XML/DA83/3.3', '</Version><Version>3.2', '2021-05', '83');
     R := Detect(S, Diags);
     CheckEquals(0, Diags.CountOf('GAEB-DET-007'), 'the empty first Version counts: ' + Diags.ToText);
+    { GAEB DA 2000: '[end]' inside a line is text of the value, as for the parser }
+    Diags.Clear;
+    R := Detect(DA2000(Info2000('1.2', 'ANSI'), 'Vergabe', '    [Bez]a [end] b' + CRLF + '    [DP]84[end]' + CRLF +
+      '    [DP]83[end]' + CRLF), Diags);
+    CheckEqualsStr('83', R.SourcePhase, 'the line after the inner [end] belongs to the value');
   finally
     Stream.Free;
     Diags.Free;

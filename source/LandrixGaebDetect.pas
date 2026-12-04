@@ -329,7 +329,9 @@ begin
     Inc(Result, 32);
 end;
 
-function LandrixGaebDetectFormat(Buffer: Pointer; Size: Integer): TLandrixGaebFormat;
+{ LandrixGaebDetectFormat; when AIsPrefix, the last line of a GAEB 90
+  buffer may go on behind it and does not count as a record. }
+function DetectFormatOf(Buffer: Pointer; Size: Integer; AIsPrefix: Boolean): TLandrixGaebFormat;
 const
   BeginTag = '#begin[gaeb]';
 var
@@ -371,6 +373,15 @@ begin
     Result := gfXml;
     Exit;
   end;
+  { UTF-16 big endian without byte order mark: '<' as 00 3C, as the XML
+    reader takes it (little endian starts with '<' and is found above),
+    followed by '?', '!' or the start of a name }
+  if (Size >= 4) and (PAnsiChar(Buffer)[0] = #0) and (PAnsiChar(Buffer)[1] = '<') and
+    (PAnsiChar(Buffer)[2] = #0) and (PAnsiChar(Buffer)[3] in ['?', '!', '_', 'A'..'Z', 'a'..'z']) then
+  begin
+    Result := gfXml;
+    Exit;
+  end;
   { GAEB DA 2000: "#begin[GAEB]" (keywords are case-insensitive) }
   if Stop - P >= Length(BeginTag) then
   begin
@@ -402,6 +413,8 @@ begin
   begin
     if (P = Stop) or (P^ in [#0, #10, #13, #26]) then
     begin
+      if (P = Stop) and AIsPrefix then
+        Break;
       if P > LineStart then
       begin
         Inc(Lines);
@@ -414,6 +427,11 @@ begin
   end;
   if Matches > 0 then
     Result := gfDA90;
+end;
+
+function LandrixGaebDetectFormat(Buffer: Pointer; Size: Integer): TLandrixGaebFormat;
+begin
+  Result := DetectFormatOf(Buffer, Size, False);
 end;
 
 { Splits a 3.2+ namespace '.../DA<suffix>/<version>' into its parts. }
@@ -672,8 +690,12 @@ begin
     { the suffix must name a phase of that version }
     if NsVersionValue in [gv32, gv33, gv34] then
       for Phase := Succ(gpUnknown) to High(TLandrixGaebPhase) do
-        if LandrixGaebTargetNamespace(LandrixGaebTarget(NsVersionValue, geUnknown, Phase)) =
-          R.Namespace then
+        { 3.2 has fewer phases than 3.3 (no 61, 89B, 98, ...) }
+        if ((NsVersionValue <> gv32) or
+          LandrixGaebTargetIsSupported(LandrixGaebTarget(gv32, ge2013_10, Phase), False) or
+          LandrixGaebTargetIsSupported(LandrixGaebTarget(gv32, ge2014_03, Phase), False)) and
+          (LandrixGaebTargetNamespace(LandrixGaebTarget(NsVersionValue, geUnknown, Phase)) =
+          R.Namespace) then
           NsKnown := True;
     if NsKnown then
     begin
@@ -760,18 +782,17 @@ begin
     end;
 end;
 
-{ Index of the first '[end]' (any case) in P[0..Len-1], -1 if none. }
+{ Index of '[end]' (any case) that ends P[0..Len-1] (only trailing white
+  space after it), -1 if none: as the parser, an '[end]' inside the line
+  is text of the value. }
 function FindEndMark(P: PAnsiChar; Len: Integer): Integer;
-var
-  I: Integer;
 begin
-  Result := -1;
-  for I := 0 to Len - 5 do
-    if (P[I] = '[') and SameTextAt(P + I + 1, 4, 'end]') then
-    begin
-      Result := I;
-      Exit;
-    end;
+  while (Len > 0) and (P[Len - 1] in [' ', #9]) do
+    Dec(Len);
+  if (Len >= 5) and (P[Len - 5] = '[') and SameTextAt(P + Len - 4, 4, 'end]') then
+    Result := Len - 5
+  else
+    Result := -1;
 end;
 
 const
@@ -835,14 +856,22 @@ procedure DetectDA2000(Buffer: Pointer; Size: Integer; AIsPrefix: Boolean;
 const
   KindOther = 0;
   KindInfo = 1;
-  KindMain = 2;
+  KindAward = 2;
+  KindMain = 3;
   { nesting depth followed; deeper input ends the scan as incomplete }
   MaxNames = 64;
 var
   P, Stop, LineStart, LineEnd, Q, KeyStart: PAnsiChar;
   Depth, LineNo, Len, Close, Mark, Kind, State: Integer;
-  InValue, InfoClosed, InfoPassed, MainDone, Incomplete: Boolean;
-  VersionSeen, PhaseSeen, CharsetSeen: Boolean;
+  InValue, InfoClosed, AwardSeen, AwardDone, MainDone, Incomplete: Boolean;
+  VersionSeen, PhaseSeen, AwardPhase, CharsetSeen: Boolean;
+  { the DP taken: state, value and place; reported at the end, as the DP
+    of a later Vergabe replaces the one of another main object }
+  PhaseState, PhaseLine, PhaseColumn, PhaseOffset: Integer;
+  PhaseValue: string;
+  { a root key GAEBInfo (1) or Vergabe (2) whose value goes on over lines
+    without content so far }
+  RootKey: Integer;
   Value, Name: string;
   Names: array[1..MaxNames] of string;
   Level: Integer;
@@ -856,6 +885,31 @@ var
     Column := Integer(Q - LineStart) + 1;
     Offset := Integer(Q - PAnsiChar(Buffer));
     AddDiag(ADiagnostics, ARuleId, ASeverity, LineNo, Column, Offset, AMessage);
+  end;
+
+  { True if P[0..N-1] holds more than blanks, tabs and line breaks. }
+  function HasContent(P: PAnsiChar; N: Integer): Boolean;
+  var
+    I: Integer;
+  begin
+    Result := True;
+    for I := 0 to N - 1 do
+      if not (P[I] in [' ', #9, #10, #13]) then
+        Exit;
+    Result := False;
+  end;
+
+  { A root key named GAEBInfo or Vergabe with content takes the place of
+    the object for the reader (it finds the first node of the name). }
+  procedure TakeRootKey(AKey: Integer);
+  begin
+    if AKey = 1 then
+      InfoClosed := True
+    else if AKey = 2 then
+    begin
+      AwardSeen := True;
+      AwardDone := True;
+    end;
   end;
 
   function KeyIs(const S: string): Boolean;
@@ -910,11 +964,19 @@ begin
   Kind := KindOther;
   InValue := False;
   InfoClosed := False;
-  InfoPassed := False;
+  AwardSeen := False;
+  AwardDone := False;
   MainDone := False;
   Incomplete := AIsPrefix;
   VersionSeen := False;
   PhaseSeen := False;
+  AwardPhase := False;
+  PhaseState := 0;
+  PhaseLine := 0;
+  PhaseColumn := 0;
+  PhaseOffset := 0;
+  PhaseValue := '';
+  RootKey := 0;
   CharsetSeen := False;
   while P < Stop do
   begin
@@ -927,16 +989,30 @@ begin
     if (P < Stop) and (P^ = #10) then
       Inc(P);
     Inc(LineNo);
-    { the last line of a prefix may be cut off }
-    if AIsPrefix and (LineEnd = Stop) then
-      Break;
     Q := LineStart;
     while (Q < LineEnd) and (Q^ in [' ', #9]) do
       Inc(Q);
     Len := Integer(LineEnd - Q);
+    { the last line of a prefix may be cut off; a #begin or #end whose name
+      is closed by ']' is complete for the parser }
+    if AIsPrefix and (LineEnd = Stop) and
+      (InValue or not (((Len >= 5) and SameTextAt(Q, 5, '#end[') and (BlockName(5) <> '')) or
+      ((Len >= 7) and SameTextAt(Q, 7, '#begin[') and ValidBeginName))) then
+      Break;
     if InValue then
     begin
-      InValue := FindEndMark(Q, Len) < 0;
+      Mark := FindEndMark(Q, Len);
+      InValue := Mark < 0;
+      if RootKey <> 0 then
+      begin
+        if (Mark < 0) and HasContent(Q, Len) or (Mark > 0) and HasContent(Q, Mark) then
+        begin
+          TakeRootKey(RootKey);
+          RootKey := 0;
+        end;
+        if not InValue then
+          RootKey := 0;
+      end;
       Continue;
     end;
     if (Len = 0) or ((Len >= 2) and (Q[0] = '#') and (Q[1] = '#')) then
@@ -953,18 +1029,20 @@ begin
       end;
       Inc(Depth);
       Names[Depth] := Name;
+      { the first GAEBInfo counts, the first Vergabe before the first other
+        main object, as for the reader }
       if Depth = 2 then
-        if Name = 'gaebinfo' then
+        if (Name = 'gaebinfo') and not InfoClosed then
           Kind := KindInfo
-        else
+        else if (Name = 'vergabe') and not AwardDone then
         begin
-          { GAEBInfo comes first: behind it, it is not searched for }
-          InfoPassed := True;
-          if IsMainObject(Name) then
-            Kind := KindMain
-          else
-            Kind := KindOther;
-        end;
+          Kind := KindAward;
+          AwardSeen := True;
+        end
+        else if (Name <> 'vergabe') and IsMainObject(Name) and not MainDone then
+          Kind := KindMain
+        else
+          Kind := KindOther;
       Continue;
     end;
     if (Len >= 5) and SameTextAt(Q, 5, '#end[') then
@@ -981,16 +1059,22 @@ begin
           if Depth >= 2 then
             if Kind = KindInfo then
               InfoClosed := True
+            else if Kind = KindAward then
+              AwardDone := True
             else if Kind = KindMain then
               MainDone := True;
           Kind := KindOther;
         end;
         Depth := Level - 1;
-        { the end of the root: the parser stops here }
+        { the end of the root: the parser stops here, and what was not
+          seen is missing even in a prefix }
         if Level = 1 then
+        begin
+          Incomplete := False;
           Break;
+        end;
       end;
-      if (InfoClosed or InfoPassed) and (PhaseSeen or MainDone) then
+      if InfoClosed and (AwardPhase or AwardDone) then
         Break;
       Continue;
     end;
@@ -1013,6 +1097,27 @@ begin
     end
     else
       State := HeaderValue(Q + Close + 1, Mark, Value);
+    { a non-empty key of the root named like an object comes first for the
+      reader, as the object would; a value over several lines counts once a
+      line of it has content }
+    if Depth = 1 then
+    begin
+      Level := 0;
+      if KeyIs('gaebinfo') then
+        Level := 1
+      else if KeyIs('vergabe') then
+        Level := 2;
+      if Level <> 0 then
+        if Mark >= 0 then
+        begin
+          if State <> ValueEmpty then
+            TakeRootKey(Level);
+        end
+        else if HasContent(Q + Close + 1, Len - Close - 1) then
+          TakeRootKey(Level)
+        else
+          RootKey := Level;
+    end;
     if Depth <> 2 then
       Continue;
     if (Kind = KindInfo) and (not VersionSeen) and KeyIs('version') then
@@ -1052,21 +1157,18 @@ begin
       else
         Report('GAEB-DET-015', gsWarning, 'Zeichensatz is not known (ANSI, OEM, UNICODE)');
     end
-    else if (Kind = KindMain) and (not PhaseSeen) and KeyIs('dp') then
+    else if (((Kind = KindAward) and not AwardPhase) or ((Kind = KindMain) and not PhaseSeen)) and
+      KeyIs('dp') then
     begin
       PhaseSeen := True;
-      if State = ValueEmpty then
-        Report('GAEB-DET-013', gsWarning, 'DP is empty')
-      else if State = ValueUnusable then
-        Report('GAEB-DET-013', gsWarning, 'DP is not a usable value')
-      else
-      begin
-        R.SourcePhase := Value;
-        if not IsDA2000Phase(Value) then
-          Report('GAEB-DET-013', gsWarning, 'DP is not a GAEB DA 2000 phase');
-      end;
+      AwardPhase := Kind = KindAward;
+      PhaseState := State;
+      PhaseValue := Value;
+      PhaseLine := LineNo;
+      PhaseColumn := Integer(Q - LineStart) + 1;
+      PhaseOffset := Integer(Q - PAnsiChar(Buffer));
     end;
-    if (InfoClosed or InfoPassed) and PhaseSeen then
+    if InfoClosed and AwardPhase then
       Break;
   end;
 
@@ -1084,8 +1186,28 @@ begin
     else
       AddDiag(ADiagnostics, 'GAEB-DET-015', gsWarning, 0, 0, -1,
         'GAEBInfo/Zeichensatz not found at the beginning of the document');
-  if not PhaseSeen then
-    if MainDone or not Incomplete then
+  { a Vergabe without DP (or whose DP lies behind a prefix): the reader
+    takes no DP of another object; neither while a Vergabe may follow
+    behind the prefix }
+  if (AwardSeen or Incomplete) and not AwardPhase then
+    PhaseSeen := False;
+  if PhaseSeen then
+  begin
+    if PhaseState = ValueEmpty then
+      AddDiag(ADiagnostics, 'GAEB-DET-013', gsWarning, PhaseLine, PhaseColumn, PhaseOffset, 'DP is empty')
+    else if PhaseState = ValueUnusable then
+      AddDiag(ADiagnostics, 'GAEB-DET-013', gsWarning, PhaseLine, PhaseColumn, PhaseOffset,
+        'DP is not a usable value')
+    else
+    begin
+      R.SourcePhase := PhaseValue;
+      if not IsDA2000Phase(PhaseValue) then
+        AddDiag(ADiagnostics, 'GAEB-DET-013', gsWarning, PhaseLine, PhaseColumn, PhaseOffset,
+          'DP is not a GAEB DA 2000 phase');
+    end;
+  end
+  else
+    if AwardDone or not Incomplete then
       AddDiag(ADiagnostics, 'GAEB-DET-013', gsWarning, 0, 0, -1, 'DP missing')
     else
       AddDiag(ADiagnostics, 'GAEB-DET-013', gsWarning, 0, 0, -1,
@@ -1177,7 +1299,7 @@ end;
 function LandrixGaebDetectBuffer(Buffer: Pointer; Size: Integer; AIsPrefix: Boolean;
   ADiagnostics: TLandrixGaebDiagnostics): TLandrixGaebDetection;
 begin
-  InitDetection(Result, LandrixGaebDetectFormat(Buffer, Size));
+  InitDetection(Result, DetectFormatOf(Buffer, Size, AIsPrefix));
   { gfUnknown in the else branch: a case naming every value of the
     enumeration would make the else unreachable (FPC 3.3.1 warns) }
   case Result.Format of

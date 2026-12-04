@@ -69,6 +69,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   could be missed or differ from the one the reader found.
 - `FindItem` and `FindCategory` find an OZ whose first part is empty (`.0010`); they built
   the key without the leading separator.
+- Format detection: GAEB DA XML in UTF-16 big endian without byte order mark is
+  recognised; the last, possibly cut line of a prefix no longer decides for GAEB 90.
+- Detection of GAEB DA 2000 ends a value only at an `[end]` at the end of a line, as the
+  parser does; an `[end]` inside a line could end the value early and a later line could
+  set the phase. When the root object ends within the first MiB, a missing `Zeichensatz`
+  is reported as missing (GAEB-DET-014), not as "not found at the beginning". As for the
+  reader, the first `GAEBInfo` counts and the `DP` of the first `Vergabe`; a later
+  `GAEBInfo` or another object before the `Vergabe` could set the character set or phase.
+- Detection of GAEB DA XML: a 3.2 namespace with a phase that 3.2 does not have
+  (`.../DA61/3.2`) is unknown (GAEB-DET-005).
 
 ### Security
 
