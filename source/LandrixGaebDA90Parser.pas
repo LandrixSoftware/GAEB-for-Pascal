@@ -32,20 +32,24 @@
   umlauts is read as ANSI. Columns count characters (code points), so a
   UTF-8 file has 80 characters per record, not 80 bytes.
 
-  File physics (not regulated by GAEB 90), tolerated and reported once per
+  File physics (not regulated by GAEB 90): the line ends LF, CR LF and CR
+  (also mixed) are read without a message; tolerated and reported once per
   kind with a count:
-  - line ends LF, CR LF, CR and CR CR LF; records chained without a line
-    end by NUL NUL in columns 81 and 82; Ctrl-Z at the end; blank lines;
-    a UTF-8 byte order mark;
+  - line ends CR CR LF; records chained without a line end by NUL NUL in
+    columns 81 and 82; Ctrl-Z or NUL padding at the end; blank lines
+    (spaces in the 80 columns of a record); a UTF-8 byte order mark;
   - records shorter than 80 characters are read padded with spaces,
     columns after 80 are ignored;
   - NUL and Ctrl-Z inside a record are read as spaces.
+  The character set chosen from the umlaut bytes is reported as mixed
+  (GAEB-D90-FILE-002) when the smaller count reaches a tenth of the larger.
 
   Diagnostics (rule identifiers):
     GAEB-D90-FILE-001 information  character set and how it was chosen
     GAEB-D90-FILE-002 warning      umlauts of both ANSI and OEM (mixed file)
-    GAEB-D90-FILE-003 information  line ends, chained records, Ctrl-Z at
-                                   the end, blank lines, byte order mark
+    GAEB-D90-FILE-003 information  line ends CR CR LF, chained records,
+                                   Ctrl-Z or NUL padding at the end, blank
+                                   lines, byte order mark
     GAEB-D90-FILE-004 information/warning  records shorter / longer than
                                    80 characters
     GAEB-D90-FILE-005 warning      NUL or Ctrl-Z inside records, bytes that
@@ -532,17 +536,21 @@ var
   Len, I, J, S, E, LineNo, CrRun: Integer;
   Glued, CrCrLf, Blank, Control, Short, Long, Gaps, NoNumber: Integer;
   FirstGlued, FirstControl, FirstShort, FirstLong, FirstGap, FirstNoNumber: Integer;
-  CtrlZEnd: Boolean;
-  Expect, Ordinal: Integer;
+  CtrlZEnd, NulEnd: Boolean;
+  Expect, Ordinal, Wrong99, First99, BlankLong, FirstBlankLong: Integer;
+  K, Cut, FirstEnd, FirstNul, FirstCtrlZ: Integer;
 
   { One record from AStart (ALen characters): NUL and Ctrl-Z become spaces,
     a record of spaces only is a blank line. }
   procedure TakeRecord(AStart, ALen: Integer);
   var
-    K: Integer;
-    AllSpace: Boolean;
+    K, Col81: Integer;
+    AllSpace, Beyond: Boolean;
   begin
+    { blank is what the 80 columns of a record hold }
+    Col81 := FDoc.ColumnUnit(AStart, AStart + ALen, LandrixGaebDA90RecordLength + 1);
     AllSpace := True;
+    Beyond := False;
     for K := AStart to AStart + ALen - 1 do
     begin
       if (T[K] = #0) or (T[K] = #26) then
@@ -553,10 +561,21 @@ var
         T[K] := ' ';
       end;
       if T[K] <> ' ' then
-        AllSpace := False;
+        if K < Col81 then
+          AllSpace := False
+        else
+          Beyond := True;
     end;
     if AllSpace then
-      Inc(Blank)
+    begin
+      Inc(Blank);
+      if Beyond then
+      begin
+        if BlankLong = 0 then
+          FirstBlankLong := LineNo;
+        Inc(BlankLong);
+      end;
+    end
     else
       FDoc.Add(AStart, ALen, LineNo);
   end;
@@ -591,18 +610,47 @@ var
 begin
   T := FDoc.FText;
   Len := Length(T);
-  { Ctrl-Z at the end, possibly followed by line ends and spaces }
+  { the end of the file: Ctrl-Z, possibly followed by line ends, spaces
+    and NUL; NUL padding behind a line end or Ctrl-Z (a NUL right behind
+    the last record may chain it and stays) }
   CtrlZEnd := False;
+  NulEnd := False;
   E := Len;
-  while (E > 0) and ((T[E] = #10) or (T[E] = #13) or (T[E] = ' ') or (T[E] = #26)) do
-  begin
-    if T[E] = #26 then
-    begin
-      CtrlZEnd := True;
-      Len := E - 1;
-    end;
+  while (E > 0) and ((T[E] = #10) or (T[E] = #13) or (T[E] = ' ') or (T[E] = #26) or (T[E] = #0)) do
     Dec(E);
+  FirstEnd := 0;
+  FirstNul := 0;
+  FirstCtrlZ := 0;
+  for K := E + 1 to Len do
+    if ((T[K] = #10) or (T[K] = #13)) and (FirstEnd = 0) then
+      FirstEnd := K
+    else if (T[K] = #26) and (FirstCtrlZ = 0) then
+      FirstCtrlZ := K;
+  { the padding starts at the first NUL behind the first line end or
+    Ctrl-Z; NUL before them belong to the last record }
+  Cut := FirstEnd;
+  if (FirstCtrlZ > 0) and ((Cut = 0) or (FirstCtrlZ < Cut)) then
+    Cut := FirstCtrlZ;
+  if Cut > 0 then
+    for K := Cut + 1 to Len do
+      if (T[K] = #0) and (FirstNul = 0) then
+        FirstNul := K;
+  Cut := 0;
+  if FirstCtrlZ > 0 then
+  begin
+    CtrlZEnd := True;
+    Cut := FirstCtrlZ;
   end;
+  if FirstNul > 0 then
+  begin
+    NulEnd := True;
+    if (Cut = 0) or (FirstNul < Cut) then
+      Cut := FirstNul;
+  end;
+  if Cut > 0 then
+    Len := Cut - 1;
+  BlankLong := 0;
+  FirstBlankLong := 0;
   Glued := 0;
   CrCrLf := 0;
   Blank := 0;
@@ -663,8 +711,13 @@ begin
       ' record(s) chained by NUL NUL instead of a line end');
   if CtrlZEnd then
     Report(RulePhysics, gsInformation, 0, 'Ctrl-Z at the end of the file ignored');
+  if NulEnd then
+    Report(RulePhysics, gsInformation, 0, 'NUL padding at the end of the file ignored');
   if Blank > 0 then
     Report(RulePhysics, gsInformation, 0, IntToStr(Blank) + ' blank line(s) ignored');
+  if BlankLong > 0 then
+    Report(RuleLength, gsWarning, FirstBlankLong, IntToStr(BlankLong) +
+      ' blank line(s) with characters after column 80 ignored');
   if Control > 0 then
     Report(RuleControl, gsWarning, FirstControl, IntToStr(Control) +
       ' NUL or Ctrl-Z character(s) inside records read as spaces');
@@ -677,6 +730,8 @@ begin
   FirstLong := 0;
   FirstGap := 0;
   FirstNoNumber := 0;
+  Wrong99 := 0;
+  First99 := 0;
   Expect := 1;
   for Ordinal := 0 to FDoc.FCount - 1 do
   begin
@@ -697,6 +752,8 @@ begin
       if NoNumber = 0 then
         FirstNoNumber := FDoc.FLine[Ordinal];
       Inc(NoNumber);
+      { the record takes its place in the numbering all the same }
+      Inc(Expect);
     end
     else
     begin
@@ -708,8 +765,11 @@ begin
       end;
       Expect := FDoc.FNumber[Ordinal] + 1;
       if (FDoc.Kind(Ordinal) = '99') and (FDoc.FNumber[Ordinal] <> Ordinal + 1) then
-        Report(RuleNumbers, gsWarning, FDoc.FLine[Ordinal],
-          'the record number of record 99 differs from its position in the file');
+      begin
+        if Wrong99 = 0 then
+          First99 := FDoc.FLine[Ordinal];
+        Inc(Wrong99);
+      end;
     end;
   end;
   if Short > 0 then
@@ -724,6 +784,9 @@ begin
   if Gaps > 0 then
     Report(RuleNumbers, gsWarning, FirstGap, IntToStr(Gaps) +
       ' break(s) in the record numbers (not consecutive from 000001)');
+  if Wrong99 > 0 then
+    Report(RuleNumbers, gsWarning, First99, IntToStr(Wrong99) +
+      ' record(s) 99 whose record number differs from their position in the file');
 end;
 
 function TReader.Run(Buffer: Pointer; Size: Integer; ACharset: TLandrixGaebCharset;
@@ -825,6 +888,8 @@ var
   Count: Integer;
 begin
   Remaining := AStream.Size - AStream.Position;
+  if Remaining < 0 then
+    Remaining := 0;
   if Remaining > MaxInputSize then
     raise ELandrixGaebError.Create('GAEB 90: input of ' + IntToStr(Remaining) +
       ' bytes is too large');

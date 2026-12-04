@@ -61,6 +61,13 @@ begin
   Result := TLandrixGaebChar(ACode);
 end;
 
+function AnsiRep(C: AnsiChar; N: Integer): AnsiString;
+begin
+  Result := '';
+  while Length(Result) < N do
+    Result := Result + C;
+end;
+
 function Parse(const S: AnsiString; Diags: TLandrixGaebDiagnostics): TLandrixGaebDA90Document;
 begin
   Result := LandrixGaebDA90Parse(Pointer(S), Length(S), gcsUnknown, gcpCp850, Diags);
@@ -388,12 +395,58 @@ begin
   finally
     Diags.Free;
   end;
+  { NUL padding at the end behind a line end or Ctrl-Z: information only }
+  Diags := TLandrixGaebDiagnostics.Create;
+  try
+    D := Parse(Rec('00', '', 1) + CRLF + Rec('99', '', 2) + CRLF + #26#0#0#0, Diags);
+    try
+      CheckEquals(2, D.Count, 'records before the padding');
+      CheckEquals(0, CountRule(Diags, 'GAEB-D90-FILE-005', gsWarning), 'no NUL inside records: ' + Diags.ToText);
+      Check(Pos('Ctrl-Z at the end', Diags.ToText) > 0, 'Ctrl-Z reported');
+    finally
+      D.Free;
+    end;
+    Diags.Clear;
+    D := Parse(Rec('00', '', 1) + CRLF + Rec('99', '', 2) + CRLF + AnsiRep(#0, 100), Diags);
+    try
+      CheckEquals(2, D.Count, 'records before the NUL padding');
+      CheckEquals(0, CountRule(Diags, 'GAEB-D90-FILE-005', gsWarning), 'NUL padding is no control');
+      Check(Pos('NUL padding at the end', Diags.ToText) > 0, 'NUL padding reported: ' + Diags.ToText);
+    finally
+      D.Free;
+    end;
+    { NUL NUL ends the record, CR CR LF the line; the NUL behind it pad }
+    Diags.Clear;
+    D := Parse(Rec('00', '', 1) + CRLF + Rec('99', '', 2) + #0#0#13#13#10#0#0, Diags);
+    try
+      CheckEquals(2, D.Count, 'records before the padding behind CR CR LF');
+      CheckEquals(0, CountRule(Diags, 'GAEB-D90-FILE-005', gsWarning), 'padding is no control: ' + Diags.ToText);
+      Check(Pos('NUL padding at the end', Diags.ToText) > 0, 'padding behind CR CR LF reported');
+      Check(Pos('1 record(s) chained by NUL NUL', Diags.ToText) > 0, 'chain reported: ' + Diags.ToText);
+      Check(Pos('1 line end(s) CR CR LF', Diags.ToText) > 0, 'CR CR LF reported: ' + Diags.ToText);
+    finally
+      D.Free;
+    end;
+    { a line of 80 spaces and a character in column 81 is blank }
+    Diags.Clear;
+    D := Parse(Rec('00', '', 1) + CRLF + AnsiRep(' ', 80) + 'X' + CRLF + Rec('99', '', 2) + CRLF, Diags);
+    try
+      CheckEquals(2, D.Count, 'the blank line is no record');
+      CheckEquals(0, CountRule(Diags, 'GAEB-BR-D90-002', gsWarning), 'numbers fine: ' + Diags.ToText);
+      Check(Pos('1 blank line(s) with characters after column 80', Diags.ToText) > 0, 'reported');
+    finally
+      D.Free;
+    end;
+  finally
+    Diags.Free;
+  end;
 end;
 
 procedure TestNumbers;
 var
   D: TLandrixGaebDA90Document;
   Diags: TLandrixGaebDiagnostics;
+  I, Hits: Integer;
 begin
   Diags := TLandrixGaebDiagnostics.Create;
   try
@@ -413,6 +466,39 @@ begin
     D := Parse(Rec('00', '', 1) + CRLF + Rec('99', '', 2) + CRLF + Rec('T0', '', 3) + CRLF, Diags);
     try
       CheckEquals(0, CountRule(Diags, 'GAEB-BR-D90-002', gsWarning), 'consecutive');
+    finally
+      D.Free;
+    end;
+  finally
+    Diags.Free;
+  end;
+  { a record without a number takes its place: the next one is no break }
+  Diags := TLandrixGaebDiagnostics.Create;
+  try
+    D := Parse(Rec('00', '', 1) + CRLF + '26kurz' + CRLF + Rec('99', '', 3) + CRLF, Diags);
+    try
+      CheckEquals(1, CountRule(Diags, 'GAEB-BR-D90-002', gsWarning), 'only the missing number: ' + Diags.ToText);
+    finally
+      D.Free;
+    end;
+  finally
+    Diags.Free;
+  end;
+  { three records 99 at wrong positions: one message with the count }
+  Diags := TLandrixGaebDiagnostics.Create;
+  try
+    D := Parse(Rec('00', '', 1) + CRLF + Rec('99', '', 1) + CRLF + Rec('00', '', 1) + CRLF +
+      Rec('99', '', 1) + CRLF + Rec('00', '', 1) + CRLF + Rec('99', '', 1) + CRLF, Diags);
+    try
+      Hits := 0;
+      for I := 0 to Integer(Diags.Count) - 1 do
+        if Pos('record(s) 99 whose', Diags[I].Message) > 0 then
+        begin
+          Inc(Hits);
+          Check(Pos('3 record(s)', Diags[I].Message) = 1, 'count of three: ' + Diags[I].Message);
+          CheckEquals(2, Diags[I].Line, 'first wrong 99');
+        end;
+      CheckEquals(1, Hits, 'one message for three: ' + Diags.ToText);
     finally
       D.Free;
     end;

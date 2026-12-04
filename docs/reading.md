@@ -192,8 +192,8 @@ and is rejected. Join the parts only where you know how they were cut.
 | Rule | Severity | What happens |
 |---|---|---|
 | `GAEB-D90-FILE-001` | information | character set and how it was chosen |
-| `GAEB-D90-FILE-002` | warning | umlauts of both ANSI and OEM in one file |
-| `GAEB-D90-FILE-003` | information | line ends LF, CR LF, CR and CR CR LF, records chained by `NUL NUL`, Ctrl-Z at the end, blank lines, byte order mark |
+| `GAEB-D90-FILE-002` | warning | umlauts of both ANSI and OEM in one file (the character set chosen from the bytes, the smaller count at least a tenth of the larger) |
+| `GAEB-D90-FILE-003` | information | line ends CR CR LF (LF, CR LF and CR without a message), records chained by `NUL NUL`, Ctrl-Z or `NUL` padding at the end, blank lines, byte order mark |
 | `GAEB-D90-FILE-004` | information / warning | records shorter (padded with spaces) or longer (cut) than 80 columns |
 | `GAEB-D90-FILE-005` | warning | `NUL` or Ctrl-Z inside records (read as spaces), bytes that are no valid UTF-8 |
 | `GAEB-BR-D90-002` | warning | record numbers missing or not consecutive |

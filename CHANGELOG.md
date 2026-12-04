@@ -31,6 +31,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Name2` counted UTF-16 units, which shifted the levels or cut a character in half; a
   code field holding such a character is reported (GAEB-D90-MAP-004) instead of being
   read as a space. `Name2` stays within 40 characters.
+- GAEB 90 record reader: `NUL` padding behind the last line end or Ctrl-Z is padding
+  (information), not `NUL` inside records (warning); a line blank in its 80 columns is a
+  blank line even with characters after column 80; a record without a record number
+  takes its place, so the next number is no break; records 99 at a wrong position are
+  one message with a count; a record type of control characters before the record 00
+  is not put into the message.
 - GAEB DA 2000: a date or time that does not exist (31.02.2026, 25:99) is left out and
   reported (GAEB-BR-D2000-009) instead of being taken into the model.
 - GAEB DA 2000: an ordinal number (of an item or a category) longer than the breakdown

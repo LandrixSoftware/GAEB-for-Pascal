@@ -510,6 +510,18 @@ begin
   Result := Copy(S, 1, B);
 end;
 
+{ True if the record type AKind is two letters or digits. }
+function PrintableKind(const AKind: string): Boolean;
+var
+  I: Integer;
+begin
+  Result := Length(AKind) = 2;
+  for I := 1 to Length(AKind) do
+    if not (((Ord(AKind[I]) >= Ord('0')) and (Ord(AKind[I]) <= Ord('9'))) or
+      ((Ord(AKind[I]) >= Ord('A')) and (Ord(AKind[I]) <= Ord('Z')))) then
+      Result := False;
+end;
+
 { Index in S behind ACount columns from index AFrom (at most Length(S)
   + 1); a column is a code point, a surrogate pair is one column, as in
   the record reader. }
@@ -3727,7 +3739,11 @@ begin
     for I := 0 to Header - 1 do
       if not FUsed[I] then
       begin
-        FOrphans.Add(FDoc.Kind(I) + ' before 00');
+        { the record type only when it is letters or digits }
+        if PrintableKind(FDoc.Kind(I)) then
+          FOrphans.Add(FDoc.Kind(I) + ' before 00')
+        else
+          FOrphans.Add('record of another type before 00');
         FUsed[I] := True;
       end;
     ResolveRefs;
@@ -3929,6 +3945,8 @@ var
   Count: Integer;
 begin
   Remaining := AStream.Size - AStream.Position;
+  if Remaining < 0 then
+    Remaining := 0;
   CheckSize(Remaining, AMaxSize);
   Count := Integer(Remaining);
   Buffer := '';

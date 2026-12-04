@@ -39,6 +39,8 @@ uses
   LandrixGaebXmlCheck,
   LandrixGaebBoQ,
   LandrixGaebProcess,
+  LandrixGaebCharsets,
+  LandrixGaebDA90Parser,
   LandrixGaebDA90Reader,
   LandrixGaebTestXmlCompare,
   LandrixGaebTestFramework;
@@ -795,8 +797,100 @@ begin
   end;
 end;
 
+type
+  { A stream of 100 bytes whose position lies far behind its end. }
+  TFarStream = class(TStream)
+  private
+    FPos: Int64;
+  public
+    constructor Create(APos: Int64);
+    function Read(var Buffer; Count: Longint): Longint; override;
+    function Write(const Buffer; Count: Longint): Longint; override;
+    function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
+  end;
+
+constructor TFarStream.Create(APos: Int64);
+begin
+  inherited Create;
+  FPos := APos;
+end;
+
+function TFarStream.Read(var Buffer; Count: Longint): Longint;
+begin
+  { nothing to read or write }
+  if (Count < 0) or (@Buffer = nil) then
+    Result := -1
+  else
+    Result := 0;
+end;
+
+function TFarStream.Write(const Buffer; Count: Longint): Longint;
+begin
+  { nothing to read or write }
+  if (Count < 0) or (@Buffer = nil) then
+    Result := -1
+  else
+    Result := 0;
+end;
+
+function TFarStream.Seek(const Offset: Int64; Origin: TSeekOrigin): Int64;
+begin
+  if Origin = soBeginning then
+    FPos := Offset
+  else if Origin = soCurrent then
+    FPos := FPos + Offset
+  else
+    FPos := 100 + Offset;
+  Result := FPos;
+end;
+
+{ Records of another type before 00 and a stream positioned behind its
+  end. }
+procedure TestEdges;
+var
+  S: AnsiString;
+  Diags: TLandrixGaebDiagnostics;
+  Det: TLandrixGaebDetection;
+  T: TLandrixGaebTarget;
+  Far: TFarStream;
+  Raised: Boolean;
+begin
+  S := #9'x' + CRLF + Priced('83', True);
+  Diags := TLandrixGaebDiagnostics.Create;
+  try
+    LandrixGaebDA90ReadBuffer(Pointer(S), Length(S), LandrixGaebDA90DefaultReadOptions, Diags, Det, T).Free;
+    Check(Pos('record of another type before 00', Diags.ToText) > 0, 'fixed text: ' + Diags.ToText);
+    CheckEquals(0, Pos(#9, Diags.ToText), 'no control character in the message');
+  finally
+    Diags.Free;
+  end;
+  { the remaining size is negative: nothing is read, the input is empty }
+  Far := TFarStream.Create(Int64(100) + Int64($40000000) * 3);
+  try
+    Raised := False;
+    try
+      LandrixGaebDA90ParseStream(Far, LandrixGaebTypes.gcsUnknown, gcpCp850, nil).Free;
+    except
+      on ELandrixGaebError do
+        Raised := True;
+    end;
+    Check(Raised, 'parser: position behind the end');
+    Raised := False;
+    try
+      LandrixGaebDA90ReadStream(Far, LandrixGaebDA90DefaultReadOptions, nil, Det, T).Free;
+    except
+      on ELandrixGaebError do
+        Raised := True;
+    end;
+    Check(Raised, 'reader: position behind the end');
+  finally
+    Far.Free;
+  end;
+end;
+
 procedure Register;
 begin
+  RegisterTest('DA90Reader.Edges', TestEdges);
   RegisterTest('DA90Reader.Detect', TestDetect);
   RegisterTest('DA90Reader.ReadBuffer', TestReadBuffer);
   RegisterTest('DA90Reader.Options', TestOptions);

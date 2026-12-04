@@ -200,8 +200,8 @@ geschnitten wurden.
 | Regel | Schwere | Was geschieht |
 |---|---|---|
 | `GAEB-D90-FILE-001` | Hinweis | Zeichensatz und wie er gewählt wurde |
-| `GAEB-D90-FILE-002` | Warnung | Umlaute von ANSI und OEM in einer Datei |
-| `GAEB-D90-FILE-003` | Hinweis | Zeilenenden LF, CR LF, CR und CR CR LF, mit `NUL NUL` verkettete Sätze, Ctrl-Z am Ende, Leerzeilen, Bytereihenfolgemarke |
+| `GAEB-D90-FILE-002` | Warnung | Umlaute von ANSI und OEM in einer Datei (Zeichensatz aus den Bytes gewählt, die kleinere Anzahl mindestens ein Zehntel der größeren) |
+| `GAEB-D90-FILE-003` | Hinweis | Zeilenenden CR CR LF (LF, CR LF und CR ohne Meldung), mit `NUL NUL` verkettete Sätze, Ctrl-Z oder `NUL`-Auffüllung am Ende, Leerzeilen, Bytereihenfolgemarke |
 | `GAEB-D90-FILE-004` | Hinweis / Warnung | Sätze kürzer (mit Leerzeichen aufgefüllt) oder länger (gekürzt) als 80 Spalten |
 | `GAEB-D90-FILE-005` | Warnung | `NUL` oder Ctrl-Z in Sätzen (als Leerzeichen gelesen), Bytes, die kein gültiges UTF-8 sind |
 | `GAEB-BR-D90-002` | Warnung | Satznummern fehlen oder sind nicht lückenlos |
