@@ -640,7 +640,8 @@ begin
         if (not AIsPrefix) or not RootSeen then
         begin
           AddDiag(ADiagnostics, 'GAEB-DET-008', gsFatal, E.Line, E.Column,
-            E.Offset, 'not well-formed XML: ' + E.Message);
+            E.Offset, 'not well-formed XML: ' +
+            LandrixXmlEscapeForMessage(LandrixXmlStringToUtf8(E.Message), 200));
           R.Accepted := False;
           Exit;
         end;

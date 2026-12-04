@@ -455,7 +455,7 @@ begin
     begin
       Ns := FReader.AttributeNamespaceUriUtf8(I);
       if (Ns <> NamespaceXmlns) and (Ns <> NamespaceXml) and (Ns <> NamespaceXsi) then
-        Report('GAEB-CHK-003', 'attribute ' + LandrixXmlUtf8ToString(FReader.AttributeLocalNameUtf8(I)) +
+        Report('GAEB-CHK-003', 'attribute ' + LandrixXmlEscapeForMessage(FReader.AttributeLocalNameUtf8(I), 40) +
           ' of namespace ' + LandrixXmlEscapeForMessage(Ns, 80) + ' not allowed');
       Continue;
     end;
@@ -465,7 +465,7 @@ begin
       Inc(J);
     Name := FReader.AttributeLocalNameUtf8(I);
     if J >= T.Count then
-      Report('GAEB-CHK-004', 'unknown attribute ' + LandrixXmlUtf8ToString(Name))
+      Report('GAEB-CHK-004', 'unknown attribute ' + LandrixXmlEscapeForMessage(Name, 40))
     else
     begin
       Seen[J] := True;
@@ -650,8 +650,8 @@ begin
   T := LandrixGaebXmlGrammarTypes[FFrames[Parent].TypeRow];
   if T.Start < 0 then
   begin
-    ReportChild(Name, Index, 'GAEB-CHK-001', 'element ' + LandrixXmlUtf8ToString(Name) +
-      ' not allowed; ' + LandrixXmlUtf8ToString(FFrames[Parent].Name) + ' has no child elements');
+    ReportChild(Name, Index, 'GAEB-CHK-001', 'element ' + LandrixXmlEscapeForMessage(Name, 40) +
+      ' not allowed; ' + LandrixXmlEscapeForMessage(FFrames[Parent].Name, 40) + ' has no child elements');
     FReader.Skip;
     Exit;
   end;
@@ -666,7 +666,7 @@ begin
   FFrames[Parent].Fallback := -1;
   if I < 0 then
   begin
-    ReportChild(Name, Index, 'GAEB-CHK-001', 'element ' + LandrixXmlUtf8ToString(Name) +
+    ReportChild(Name, Index, 'GAEB-CHK-001', 'element ' + LandrixXmlEscapeForMessage(Name, 40) +
       ' not allowed here; expected ' + Expected(FFrames[Parent].State));
     if N >= 0 then
       I := Resync(FFrames[Parent].State, N);

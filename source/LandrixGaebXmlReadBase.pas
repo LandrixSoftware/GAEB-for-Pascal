@@ -434,7 +434,7 @@ begin
       'counterpart in later versions; not read')
   else
     Report('GAEB-XML-001', gsError, 'unknown element ' +
-      LandrixXmlUtf8ToString(FReader.LocalNameUtf8) + ' skipped');
+      LandrixXmlEscapeForMessage(FReader.LocalNameUtf8, 40) + ' skipped');
   FReader.Skip;
 end;
 
@@ -541,7 +541,7 @@ begin
       xttStartElement:
         begin
           Report('GAEB-XML-008', gsError, 'element ' +
-            LandrixXmlUtf8ToString(FReader.LocalNameUtf8) + ' inside a simple element skipped');
+            LandrixXmlEscapeForMessage(FReader.LocalNameUtf8, 40) + ' inside a simple element skipped');
           FReader.Skip;
         end;
     else
@@ -683,7 +683,7 @@ end;
 procedure TLandrixGaebXmlReadContext.UnknownAttribute(AIndex: Integer);
 begin
   Report('GAEB-XML-006', gsError, 'unknown attribute ' +
-    LandrixXmlUtf8ToString(FReader.AttributeLocalNameUtf8(AIndex)) + ' ignored');
+    LandrixXmlEscapeForMessage(FReader.AttributeLocalNameUtf8(AIndex), 40) + ' ignored');
 end;
 
 function TLandrixGaebXmlReadContext.MixedText(out AText: TLandrixGaebString): Boolean;

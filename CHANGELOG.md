@@ -96,7 +96,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   with messages before.
 - The namespace of a file is cut to 80 characters and escaped in the messages
   GAEB-DET-005, GAEB-XML-002 and GAEB-CHK-003; it could carry line breaks and any length. Namespaces
-  that differ only in case are different namespaces now.
+  that differ only in case are different namespaces now. Names of elements and attributes
+  from the file are cut to 40 characters and escaped in GAEB-XML-001, -006, -008,
+  GAEB-CHK-001, GAEB-CHK-003 and GAEB-CHK-004; GAEB-DET-008 passes on the message of
+  the XML parser cut to 200 characters and escaped.
 - Time that grew with the square of the input, now linear or n log n: long text
   content in many pieces (reader and check), many different child names of one element
   and many IDs in the check, many other namespaces, many labels in the pair rules, the

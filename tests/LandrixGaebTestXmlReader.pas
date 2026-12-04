@@ -142,7 +142,7 @@ procedure TestDiagnostics;
 var
   Diags: TLandrixGaebDiagnostics;
   G: TLandrixGaebXmlGAEB;
-  S: AnsiString;
+  S, N: AnsiString;
 begin
   Diags := TLandrixGaebDiagnostics.Create;
   G := nil;
@@ -164,6 +164,26 @@ begin
     Check(G.Award.AwardInfo.EvalEnd = '2026-01-01', 'first of a repetition kept');
     Check(not G.Award.AwardInfo.PerformPcnt.HasValue, 'invalid decimal dropped');
     Check(Diags[0].Line > 0, 'diagnostics have a position');
+    G.Free;
+    G := nil;
+
+    { the name of an unknown element: at most 40 characters, as ASCII }
+    Diags.Clear;
+    N := #$C3#$A4;
+    while Length(N) < 62 do
+      N := N + 'x';
+    S := '<AwardInfo><Cur>EUR</Cur><' + N + '>u</' + N + '></AwardInfo>';
+    G := ReadDoc(Doc(S), Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-XML-001'), 'unknown element: ' + Diags.ToText);
+    Check(Pos('unknown element U+00E4' + StringOfChar('x', 39) + '... skipped', Diags.ToText) > 0,
+      'name cut and escaped: ' + Diags.ToText);
+    G.Free;
+    G := nil;
+    Diags.Clear;
+    S := '<AwardInfo ' + N + '="1"><Cur>EUR</Cur></AwardInfo>';
+    G := ReadDoc(Doc(S), Diags);
+    Check(Pos('unknown attribute U+00E4' + StringOfChar('x', 39) + '... ignored', Diags.ToText) > 0,
+      'attribute name cut and escaped: ' + Diags.ToText);
   finally
     G.Free;
     Diags.Free;

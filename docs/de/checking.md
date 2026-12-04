@@ -125,9 +125,11 @@ end;
 
 Jeder Befund hat eine stabile Regelkennung (`RuleId`), eine Schwere (`gsInformation`, `gsWarning`,
 `gsError`, `gsFatal`), den Pfad des Elements, Zeile und Spalte, soweit bekannt, und einen
-englischen Text. Die Texte enthalten keine Werte des LV (Texte, Mengen, Preise); einige nennen,
-was die Eingabe angibt, etwa einen fremden Namensraum (seine ersten 80 Zeichen, als ASCII
-maskiert), daher Protokolle wie die Eingabe behandeln. Lesen und Inhaltsmodellprüfung führen je
+englischen Text. Die Texte enthalten keine Werte des LV (Texte, Mengen, Preise); einige nennen
+die Struktur, die die Eingabe angibt: einen fremden Namensraum (seine ersten 80 Zeichen, als
+ASCII maskiert) und Namen von Elementen und Attributen (ihre ersten 40 Zeichen, als ASCII
+maskiert; der Pfad enthält die Elementnamen; GAEB-DET-008 gibt die Meldung des XML-Parsers
+weiter, höchstens 200 Zeichen, als ASCII maskiert), daher Protokolle wie die Eingabe behandeln. Lesen und Inhaltsmodellprüfung führen je
 Regel höchstens 1000 Meldungen auf; eine weitere Meldung der Regel nennt die Anzahl der nicht
 aufgeführten.
 
