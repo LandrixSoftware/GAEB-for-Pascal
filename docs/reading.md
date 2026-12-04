@@ -204,6 +204,7 @@ and is rejected. Join the parts only where you know how they were cut.
 | `GAEB-D90-MAP-009` | warning | records without the record they belong to are left out |
 | `GAEB-D90-MAP-014` | information | required parts GAEB 90 has no source for are filled (`BoQInfo/Name`, `PrjInfo/NamePrj`, an empty `LblTx`, `GAEBInfo/Date` from `LVDATUM`); without a usable `LVDATUM`, `GAEBInfo/Date` stays missing; the address of owner (`03`) and bidder (`04`) has only the name, `Street`, `PCode` and `City` stay missing |
 | `GAEB-D90-MAP-016` | warning | references (`28`, `35`, `45`) to a number not in the file are left out |
+| `GAEB-D90-MAP-018` | warning | the bill ends without its closing record `99`; records of the bill after the first `99` are left out and counted under `GAEB-D90-MAP-009` |
 
 The header of the unit `LandrixGaebDA90Mapping` lists all rules with their severity. The model
 read from the `.D83` of a bill equals the model read from its `.X83` written by the GAEB

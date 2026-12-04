@@ -212,6 +212,7 @@ geschnitten wurden.
 | `GAEB-D90-MAP-009` | Warnung | Sätze ohne den Satz, zu dem sie gehören, werden ausgelassen |
 | `GAEB-D90-MAP-014` | Hinweis | Pflichtteile, für die GAEB 90 keine Quelle hat, werden gefüllt (`BoQInfo/Name`, `PrjInfo/NamePrj`, ein leeres `LblTx`, `GAEBInfo/Date` aus `LVDATUM`); ohne brauchbares `LVDATUM` bleibt `GAEBInfo/Date` fehlend; die Adresse von Auftraggeber (`03`) und Bieter (`04`) hat nur den Namen, `Street`, `PCode` und `City` bleiben fehlend |
 | `GAEB-D90-MAP-016` | Warnung | Bezüge (`28`, `35`, `45`) auf eine Nummer, die nicht in der Datei steht, werden ausgelassen |
+| `GAEB-D90-MAP-018` | Warnung | das LV endet ohne seinen Schlusssatz `99`; LV-Sätze nach dem ersten `99` werden ausgelassen und unter `GAEB-D90-MAP-009` gezählt |
 
 Der Kopf der Unit `LandrixGaebDA90Mapping` nennt alle Regeln mit ihrer Schwere. Das aus der
 `.D83` eines LV gelesene Modell gleicht dem aus seiner von der GAEB-Toolbox geschriebenen `.X83`,

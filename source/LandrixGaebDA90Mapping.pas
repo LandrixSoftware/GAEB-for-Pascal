@@ -171,6 +171,8 @@
                                  them), wage change texts over 120
                                  characters (cut), cash discounts without
                                  days
+    GAEB-D90-MAP-018 warning     the bill ends without its closing record
+                                 99 (end of file or a further 00)
   Messages name record types and fields, never values.
 
   DE: Abbildung der Saetze einer GAEB-90-Datei in das Syntaxmodell von
@@ -287,6 +289,7 @@ const
   RuleContractInside = 'GAEB-BR-D90-013';
   RuleLots = 'GAEB-BR-D90-017';
   RuleDiscount = 'GAEB-D90-MAP-017';
+  RuleNoClosing = 'GAEB-D90-MAP-018';
 
   { the 16 combinations of POSART1, POSART2 and POSTYP }
   PositionKinds = '|NNN|NNL|NEN|NEL|NMN|NML|ANN|ANL|GNN|GNL|AEN|AEL|GMN|GML|SNN|SNL|';
@@ -3574,7 +3577,7 @@ begin
         FHasLots := True;
         Break;
       end
-      else if FDoc.Kind(I) = '00' then
+      else if (FDoc.Kind(I) = '00') or (FDoc.Kind(I) = '99') then
         Break;
     MapHeader00(Header);
     if (FDoc.Field(Header, 74, 74) = 'X') <> FHasLots then
@@ -3607,7 +3610,15 @@ begin
         end;
         Break;
       end;
-      if K = '01' then
+      { records of the bill after its closing record 99 (a second 99
+        too): left out and counted; contract terms are still read }
+      if not FInBill and (K <> 'T0') and (K <> 'T1') and (K <> 'T9') then
+      begin
+        FOrphans.Add('bill record after the closing record 99');
+        FUsed[I] := True;
+        Inc(I);
+      end
+      else if K = '01' then
       begin
         FUsed[I] := True;
         MapHeader01(I);
@@ -3746,6 +3757,9 @@ begin
           FOrphans.Add('record of another type before 00');
         FUsed[I] := True;
       end;
+    { GAEB 90 closes every bill with a record 99 }
+    if FInBill then
+      Report(Header, RuleNoClosing, gsWarning, 'the bill ends without its closing record 99');
     ResolveRefs;
     if FG.Award.WgChange.Present then
       FinishWage;

@@ -629,6 +629,7 @@ var
 begin
   NextNo := 0;
   S := R(F(F(F(B('00'), 11, '83L'), 63, '11PPPP000'), 74, 'X')) +
+    R(F(F(B('21'), 3, '010030'), 12, 'NNN')) +
     R(F(F(B('10'), 3, '01'), 5, 'Rohbau')) +
     R(F(F(B('11'), 3, '01'), 12, 'N')) +
     R(F(F(F(F(B('21'), 3, '010010'), 12, 'NNN'), 24, '00000001000'), 35, 'm3')) +
@@ -647,8 +648,7 @@ begin
     R(F(B('46'), 3, 'Ecklohn Facharbeiter')) +
     R(F(F(B('45'), 12, '01'), 19, '0005')) +
     R(F(B('47'), 6, '0005')) +
-    R(F(F(F(F(B('99'), 3, '000000150000'), 15, '0980000'), 64, '0300'), 68, '14')) +
-    R(F(F(B('21'), 3, '010030'), 12, 'NNN'));
+    R(F(F(F(F(B('99'), 3, '000000150000'), 15, '0980000'), 64, '0300'), 68, '14'));
   Diags := TLandrixGaebDiagnostics.Create;
   G := MapText(S, Diags, T);
   try
@@ -1262,8 +1262,79 @@ begin
   end;
 end;
 
+{ A bill without its closing record 99, and records of the bill after
+  it: the closed bill keeps its items, the records after it are counted,
+  a lot after 99 does not make the file one with lots. }
+procedure TestClosing;
+var
+  Diags: TLandrixGaebDiagnostics;
+  G: TLandrixGaebXmlGAEB;
+  T: TLandrixGaebTarget;
+  S: AnsiString;
+  I: Integer;
+begin
+  NextNo := 0;
+  S := R(F(F(B('00'), 11, '84'), 63, 'PPPP00000')) +
+    R(F(F(B('21'), 3, '0010'), 12, 'NNN')) +
+    R(F(F(B('23'), 3, '0010'), 13, '0000001000'));
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(S, Diags, T);
+  try
+    CheckEquals(1, Diags.CountOf('GAEB-D90-MAP-018'), 'no 99: ' + Diags.ToText);
+    CheckEquals(1, Integer(G.Award.BoQ.BoQBody.Itemlist.Children.Count), 'the item is kept');
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+  NextNo := 0;
+  S := R(F(F(B('00'), 11, '84'), 63, 'PPPP00000')) +
+    R(F(F(B('21'), 3, '0010'), 12, 'NNN')) +
+    R(F(F(B('23'), 3, '0010'), 13, '0000001000')) +
+    R(F(B('99'), 70, '00001')) +
+    R(F(B('10'), 3, '1')) +
+    R(F(F(B('21'), 3, '0020'), 12, 'NNN')) +
+    R(F(F(B('23'), 3, '0020'), 13, '0000002000')) +
+    R(F(B('99'), 70, '00001')) +
+    R(F(B('T0'), 3, ' ')) + R(F(B('T1'), 3, 'Vertragsbedingungen')) + R(B('T9'));
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(S, Diags, T);
+  try
+    CheckEquals(0, Diags.CountOf('GAEB-D90-MAP-018'), 'closed: ' + Diags.ToText);
+    CheckEquals(0, Diags.CountOf('GAEB-BR-D90-017'), 'a lot after 99 is no lot of the bill');
+    CheckEquals(1, Integer(G.Award.BoQ.BoQBody.Itemlist.Children.Count), 'only the item before 99');
+    Check(Pos('4', DiagnosticText(Diags, 'GAEB-D90-MAP-009')) > 0, 'four records counted: ' + Diags.ToText);
+    Check(Pos('bill record after the closing record 99', DiagnosticText(Diags, 'GAEB-D90-MAP-009')) > 0,
+      'records after 99 reported');
+    CheckEquals(1, Integer(G.Award.AddText.Count), 'contract terms after 99 are read');
+    CheckEquals(0, Diags.CountOf('GAEB-BR-D90-013'), 'they are not inside the bill');
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+  { a further bill before the first 99: the first bill has no 99 }
+  NextNo := 0;
+  S := R(F(F(B('00'), 11, '84'), 63, 'PPPP00000')) +
+    R(F(F(B('21'), 3, '0010'), 12, 'NNN')) +
+    R(F(F(B('23'), 3, '0010'), 13, '0000001000')) +
+    R(F(F(B('00'), 11, '84'), 63, 'PPPP00000')) +
+    R(F(B('99'), 70, '00001'));
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(S, Diags, T);
+  try
+    CheckEquals(1, Diags.CountOf('GAEB-D90-MAP-018'), 'no 99 before the further 00: ' + Diags.ToText);
+    CheckEquals(1, Diags.CountOf('GAEB-D90-MAP-012'), 'the further bill');
+    for I := 0 to Integer(Diags.Count) - 1 do
+      if Diags[I].RuleId = 'GAEB-D90-MAP-018' then
+        CheckEquals(1, Diags[I].Line, 'at the first 00');
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+end;
+
 procedure Register;
 begin
+  RegisterTest('DA90Mapping.Closing', TestClosing);
   RegisterTest('DA90Mapping.Sample', TestMapSample);
   RegisterTest('DA90Mapping.Tender', TestMap84);
   RegisterTest('DA90Mapping.MasksAndRules', TestMasksAndRules);

@@ -37,6 +37,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   takes its place, so the next number is no break; records 99 at a wrong position are
   one message with a count; a record type of control characters before the record 00
   is not put into the message.
+- GAEB 90 mapping: a bill without its closing record 99 is reported (GAEB-D90-MAP-018);
+  records of the bill after the first 99 (a second 99 too) are left out and counted
+  (GAEB-D90-MAP-009) instead of being added to the closed bill, and a lot after 99 no
+  longer makes the file one with lots.
 - GAEB DA 2000: a date or time that does not exist (31.02.2026, 25:99) is left out and
   reported (GAEB-BR-D2000-009) instead of being taken into the model.
 - GAEB DA 2000: an ordinal number (of an item or a category) longer than the breakdown
