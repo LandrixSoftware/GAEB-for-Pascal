@@ -720,7 +720,7 @@ end;
   Dokumentreihenfolge. }
 procedure TRuleRun.CheckOZ;
 var
-  I, Len, P: Integer;
+  I, Len: Integer;
   R, Last: TRuleNode;
   Keys, Ctgys: TKeyIndex;
 begin
@@ -733,17 +733,15 @@ begin
       R := TRuleNode(FNodes[I]);
       if R.Kind = nkCtgy then
       begin
-        CheckPart(R, Integer(Length(R.Parts)) - 1, R.Parts[High(R.Parts)]);
+        CheckPart(R, R.Depth - 1, R.Part);
         Ctgys.Add(R.Key, R);
       end
       else if (R.Kind = nkItem) or (R.Kind = nkMarkup) then
       begin
-        CheckPart(R, -1, R.Parts[High(R.Parts)]);
+        CheckPart(R, -1, R.Part);
         if FHasBkdn and (R.Index <> '') and not FHasIndex then
           Report('GAEB-BR-OZ-003', R.Path, 'index although the breakdown has none');
-        Len := Length(R.Index);
-        for P := 0 to Integer(High(R.Parts)) do
-          Inc(Len, Length(R.Parts[P]));
+        Len := Length(R.Index) + R.OZLength;
         if Len > 14 then
           Report('GAEB-BR-OZ-002', R.Path, 'OZ longer than 14 characters');
         if (Last <> nil) and (LandrixGaebCompareOZ(R, Last) < 0) then

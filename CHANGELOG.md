@@ -67,6 +67,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Detection of GAEB DA 2000 follows the objects as the parser does: a `#begin` without
   a valid name is ignored, a `#end` also closes objects left open inside it. The phase
   could be missed or differ from the one the reader found.
+- `FindItem` and `FindCategory` find an OZ whose first part is empty (`.0010`); they built
+  the key without the leading separator.
 
 ### Security
 
@@ -85,6 +87,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and no more levels are derived from the ordinal numbers.
 - Detection of GAEB DA XML reads only the first of repeated `Version`, `VersDate` and
   `DP` in `GAEBInfo`; each could add a message.
+- The bill of quantities no longer copies the OZ parts of every enclosing category into
+  each item: one very long `RNoPart` of a category with many items below filled the memory.
+  OZ parts longer than 64 characters and keys longer than 256 characters
+  enter `OZKey` as `~` and a SHA-256 value; equal OZs still match, `OZ` and the rules see
+  the parts unchanged.
 
 
 ## Releases

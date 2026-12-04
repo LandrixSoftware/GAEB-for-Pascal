@@ -44,6 +44,7 @@ uses
   Contnrs,
   LandrixXmlBase,
   LandrixXmlDecimal,
+  LandrixXmlSha256,
   LandrixGaebTypes,
   LandrixGaebXmlBase,
   LandrixGaebXmlModel;
@@ -59,13 +60,13 @@ const
 
 type
   { A category, item, markup item or execution description in document
-    order, with the parts of its OZ (RNoPart of every enclosing category
-    and its own), the index and the key built from them. Sum and SumKnown
+    order, with its own part of the OZ, its level, the index and the key
+    built from them. Sum and SumKnown
     are working fields of total computations.
     DE: Ein Bereich, eine Position, Zuschlagsposition oder
-    Ausfuehrungsbeschreibung in Dokumentreihenfolge mit den Teilen der OZ
-    (RNoPart aller umgebenden Bereiche und der eigene), dem Index und dem
-    daraus gebildeten Schluessel. Sum und SumKnown sind Arbeitsfelder von
+    Ausfuehrungsbeschreibung in Dokumentreihenfolge mit dem eigenen Teil
+    der OZ, seiner Stufe, dem Index und dem daraus gebildeten
+    Schluessel. Sum und SumKnown sind Arbeitsfelder von
     Summenberechnungen. }
   TLandrixGaebTreeNode = class(TObject)
   public
@@ -80,16 +81,28 @@ type
       DE: Umgebender Bereich, auf oberster Ebene die Wurzel, nil fuer die
       Wurzel. }
     Parent: TLandrixGaebTreeNode;
-    { RNoPart of every enclosing category and the own one (none for
-      execution descriptions and remarks). DE: RNoPart aller umgebenden
-      Bereiche und der eigene (keine bei Ausfuehrungsbeschreibungen und
+    { Own RNoPart ('' for execution descriptions and remarks).
+      DE: Eigener RNoPart ('' bei Ausfuehrungsbeschreibungen und
       Bemerkungen). }
-    Parts: array of TLandrixGaebString;
+    Part: TLandrixGaebString;
+    { Number of parts of the OZ: 1 at top level, one more per enclosing
+      category; 0 for the root, execution descriptions and remarks. The
+      parts of the enclosing categories are the Part of the Parent chain;
+      they are not copied, so a long part costs its length once.
+      DE: Anzahl der Teile der OZ: 1 auf oberster Ebene, eins mehr je
+      umgebendem Bereich; 0 fuer die Wurzel, Ausfuehrungsbeschreibungen und
+      Bemerkungen. Die Teile der umgebenden Bereiche sind Part der
+      Parent-Kette; sie werden nicht kopiert, ein langer Teil kostet seine
+      Laenge also nur einmal. }
+    Depth: Integer;
+    { Sum of the lengths of all parts of the OZ (without the index).
+      DE: Summe der Laengen aller Teile der OZ (ohne den Index). }
+    OZLength: Integer;
     { RNoIndex of an item. DE: RNoIndex einer Position. }
     Index: TLandrixGaebString;
-    { Parts by LandrixGaebKeyPart joined with '.', '#' and the index.
-      DE: Teile nach LandrixGaebKeyPart mit '.' verbunden, '#' und der
-      Index. }
+    { Key of OZ and index by LandrixGaebJoinKey and LandrixGaebIndexKey.
+      DE: Schluessel aus OZ und Index nach LandrixGaebJoinKey und
+      LandrixGaebIndexKey. }
     Key: TLandrixGaebString;
     { Path of the element for diagnostics. DE: Pfad des Elements fuer
       Meldungen. }
@@ -203,6 +216,30 @@ function LandrixGaebCompareOZ(A, B: TLandrixGaebTreeNode): Integer;
   Paarzuordnung uebereinstimmen. }
 function LandrixGaebKeyPart(const APart: TLandrixGaebString): TLandrixGaebString;
 
+{ Key of an OZ level: the key of the level above (ignored when AFirst),
+  '.' and the part by LandrixGaebKeyPart. A part longer than 64 characters
+  and a key longer than 256 characters become '~' and a SHA-256 of their
+  UTF-16 code units (one for parts, one for keys), so that a key has a
+  bounded length however long the parts are; equal parts still give equal
+  keys. A part of 65 characters is shortened itself, so no part equals a
+  shortened one.
+  DE: Schluessel einer OZ-Stufe: der Schluessel der Stufe darueber (bei
+  AFirst ignoriert), '.' und der Teil nach LandrixGaebKeyPart. Ein Teil
+  ueber 64 Zeichen und ein Schluessel ueber 256 Zeichen werden zu '~' und
+  einem SHA-256 ihrer UTF-16-Einheiten (einer fuer Teile, einer fuer
+  Schluessel), damit ein Schluessel begrenzt lang ist, wie lang die Teile
+  auch sind; gleiche Teile ergeben weiter gleiche Schluessel. Ein Teil mit
+  65 Zeichen wird selbst gekuerzt, daher gleicht kein Teil einem
+  gekuerzten. }
+function LandrixGaebJoinKey(const AKey, APart: TLandrixGaebString; AFirst: Boolean): TLandrixGaebString;
+
+{ Key with the index of an item: unchanged for no index, else the key, '#'
+  and the index, bounded as in LandrixGaebJoinKey.
+  DE: Schluessel mit dem Index einer Position: unveraendert ohne Index,
+  sonst der Schluessel, '#' und der Index, begrenzt wie in
+  LandrixGaebJoinKey. }
+function LandrixGaebIndexKey(const AKey, AIndex: TLandrixGaebString): TLandrixGaebString;
+
 { Key of a category or item for matching two documents: categories and
   items with the same OZ do not match each other.
   DE: Schluessel eines Bereichs oder einer Position fuer die Zuordnung
@@ -260,6 +297,38 @@ end;
 function XDec(const A: TLandrixGaebDecimal): TLandrixXmlDecimal;
 begin
   Result := A.AsXmlDecimal;
+end;
+
+const
+  { Longest part and key kept as they are. }
+  KeyPartMax = 64;
+  KeyMax = 256;
+
+{ '~' and the SHA-256 of ATag and the UTF-16 code units (low byte first);
+  the tag keeps shortened parts and shortened keys apart. }
+function HashKey(ATag: AnsiChar; const S: TLandrixGaebString): TLandrixGaebString;
+var
+  B: TLandrixXmlUtf8;
+  I, U: Integer;
+begin
+  B := '';
+  SetLength(B, 2 * Length(S) + 1);
+  B[1] := ATag;
+  for I := 1 to Length(S) do
+  begin
+    U := Ord(S[I]);
+    B[2 * I] := AnsiChar(U and $FF);
+    B[2 * I + 1] := AnsiChar(U shr 8);
+  end;
+  Result := '~' + LandrixXmlUtf8ToWide(LandrixXmlStringToUtf8(LandrixXmlSha256Hex(B[1], Length(B))));
+end;
+
+function BoundKey(const S: TLandrixGaebString): TLandrixGaebString;
+begin
+  if Length(S) > KeyMax then
+    Result := HashKey('K', S)
+  else
+    Result := S;
 end;
 
 function LandrixGaebIsDigits(const S: TLandrixGaebString): Boolean;
@@ -329,17 +398,73 @@ end;
 
 function LandrixGaebCompareOZ(A, B: TLandrixGaebTreeNode): Integer;
 var
-  I: Integer;
+  CA, CB: array of TLandrixGaebTreeNode;
+  X, Y: TLandrixGaebTreeNode;
+  I, NA, NB: Integer;
 begin
-  I := 0;
-  while (I < Length(A.Parts)) and (I < Length(B.Parts)) do
+  { the levels below the deepest common category, bottom up; the levels
+    above it are the same nodes and compare equal without a look at their
+    parts }
+  NA := 0;
+  NB := 0;
+  X := A;
+  Y := B;
+  while X.Depth > Y.Depth do
   begin
-    Result := LandrixGaebComparePart(A.Parts[I], B.Parts[I]);
+    Inc(NA);
+    X := X.Parent;
+  end;
+  while Y.Depth > X.Depth do
+  begin
+    Inc(NB);
+    Y := Y.Parent;
+  end;
+  while (X <> Y) and (X.Depth > 0) do
+  begin
+    Inc(NA);
+    X := X.Parent;
+    Inc(NB);
+    Y := Y.Parent;
+  end;
+  { only as many levels as differ: siblings need one each }
+  CA := nil;
+  CB := nil;
+  SetLength(CA, NA);
+  SetLength(CB, NB);
+  NA := 0;
+  NB := 0;
+  X := A;
+  Y := B;
+  while X.Depth > Y.Depth do
+  begin
+    CA[NA] := X;
+    Inc(NA);
+    X := X.Parent;
+  end;
+  while Y.Depth > X.Depth do
+  begin
+    CB[NB] := Y;
+    Inc(NB);
+    Y := Y.Parent;
+  end;
+  while (X <> Y) and (X.Depth > 0) do
+  begin
+    CA[NA] := X;
+    Inc(NA);
+    X := X.Parent;
+    CB[NB] := Y;
+    Inc(NB);
+    Y := Y.Parent;
+  end;
+  I := 1;
+  while (I <= NA) and (I <= NB) do
+  begin
+    Result := LandrixGaebComparePart(CA[NA - I].Part, CB[NB - I].Part);
     if Result <> 0 then
       Exit;
     Inc(I);
   end;
-  Result := Integer(Length(A.Parts)) - Integer(Length(B.Parts));
+  Result := A.Depth - B.Depth;
   if Result = 0 then
     Result := LandrixGaebComparePart(A.Index, B.Index);
 end;
@@ -353,6 +478,24 @@ begin
     if Result = '' then
       Result := '0';
   end;
+  if Length(Result) > KeyPartMax then
+    Result := HashKey('P', Result);
+end;
+
+function LandrixGaebJoinKey(const AKey, APart: TLandrixGaebString; AFirst: Boolean): TLandrixGaebString;
+begin
+  if AFirst then
+    Result := BoundKey(LandrixGaebKeyPart(APart))
+  else
+    Result := BoundKey(AKey + '.' + LandrixGaebKeyPart(APart));
+end;
+
+function LandrixGaebIndexKey(const AKey, AIndex: TLandrixGaebString): TLandrixGaebString;
+begin
+  if AIndex = '' then
+    Result := AKey
+  else
+    Result := BoundKey(AKey + '#' + AIndex);
 end;
 
 function LandrixGaebMatchKey(ANode: TLandrixGaebTreeNode): TLandrixGaebString;
@@ -581,8 +724,6 @@ end;
 
 function TLandrixGaebTree.AddNode(ANode: TLandrixGaebXmlNode; AKind: Integer; AParent: TLandrixGaebTreeNode;
   const APath: TLandrixXmlUtf8; const APart, AIndex: TLandrixGaebString): TLandrixGaebTreeNode;
-var
-  I: Integer;
 begin
   Result := TLandrixGaebTreeNode.Create;
   try
@@ -600,20 +741,12 @@ begin
   Result.Sum := LandrixXmlDecimalZero;
   if (AKind = LandrixGaebTreePerf) or (AKind = LandrixGaebTreeRemark) then
     Exit;
-  SetLength(Result.Parts, Length(AParent.Parts) + 1);
-  for I := 0 to Integer(High(AParent.Parts)) do
-    Result.Parts[I] := AParent.Parts[I];
-  Result.Parts[High(Result.Parts)] := APart;
+  Result.Part := APart;
+  Result.Depth := AParent.Depth + 1;
+  Result.OZLength := AParent.OZLength + Length(APart);
   Result.Index := AIndex;
-  Result.Key := '';
-  for I := 0 to Integer(High(Result.Parts)) do
-  begin
-    if I > 0 then
-      Result.Key := Result.Key + '.';
-    Result.Key := Result.Key + LandrixGaebKeyPart(Result.Parts[I]);
-  end;
-  if Result.Index <> '' then
-    Result.Key := Result.Key + '#' + Result.Index;
+  { the key of the category above, not the parts again: bounded per node }
+  Result.Key := LandrixGaebIndexKey(LandrixGaebJoinKey(AParent.Key, APart, AParent.Depth = 0), AIndex);
 end;
 
 procedure TLandrixGaebTree.WalkBody(ABody: TLandrixGaebXmlBoQBody; AParent: TLandrixGaebTreeNode;

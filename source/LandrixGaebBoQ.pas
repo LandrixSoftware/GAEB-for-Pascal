@@ -1663,15 +1663,28 @@ end;
 function TLandrixGaebNode.GetOZ: TLandrixGaebString;
 var
   T: TLandrixGaebTreeNode;
-  I: Integer;
+  I, P: Integer;
 begin
   T := TreeNodeOf(FTreeNode);
   Result := '';
-  for I := 0 to Integer(High(T.Parts)) do
+  if T.Depth = 0 then
+    Exit;
+  { filled from the end, the parts of the Parent chain: no repeated copy }
+  SetLength(Result, T.OZLength + T.Depth - 1);
+  P := Length(Result);
+  while T.Depth > 0 do
   begin
-    if I > 0 then
-      Result := Result + '.';
-    Result := Result + T.Parts[I];
+    for I := Length(T.Part) downto 1 do
+    begin
+      Result[P] := T.Part[I];
+      Dec(P);
+    end;
+    if T.Depth > 1 then
+    begin
+      Result[P] := '.';
+      Dec(P);
+    end;
+    T := T.Parent;
   end;
 end;
 
@@ -3321,32 +3334,20 @@ end;
 function FindNode(ABill: TLandrixGaebBillOfQuantities; const AOZ, AIndex: TLandrixGaebString;
   ACategory: Boolean; out ANode: TLandrixGaebNode): TLandrixGaebFindResult;
 var
-  Key, Part: TLandrixGaebString;
-  I, P: Integer;
+  Key: TLandrixGaebString;
+  I, Start: Integer;
   V: TLandrixGaebNode;
-  Rest: TLandrixGaebString;
 begin
-  { the key as the tree builds it: parts by LandrixGaebKeyPart }
+  { the key as the tree builds it }
   Key := '';
-  Rest := AOZ;
-  repeat
-    P := Pos('.', Rest);
-    if P > 0 then
+  Start := 1;
+  for I := 1 to Length(AOZ) + 1 do
+    if (I > Length(AOZ)) or (AOZ[I] = '.') then
     begin
-      Part := Copy(Rest, 1, P - 1);
-      Rest := Copy(Rest, P + 1, MaxInt);
-    end
-    else
-    begin
-      Part := Rest;
-      Rest := '';
+      Key := LandrixGaebJoinKey(Key, Copy(AOZ, Start, I - Start), Start = 1);
+      Start := I + 1;
     end;
-    if Key <> '' then
-      Key := Key + '.';
-    Key := Key + LandrixGaebKeyPart(Part);
-  until P = 0;
-  if AIndex <> '' then
-    Key := Key + '#' + AIndex;
+  Key := LandrixGaebIndexKey(Key, AIndex);
   ANode := nil;
   Result := gfrNotFound;
   for I := 0 to ABill.NodeCount - 1 do

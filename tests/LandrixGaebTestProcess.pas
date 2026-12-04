@@ -548,6 +548,84 @@ begin
   end;
 end;
 
+function GaebToStr(const S: TLandrixGaebString): string;
+begin
+  Result := LandrixXmlUtf8ToString(LandrixXmlWideToUtf8(S));
+end;
+
+function ItemXml(const APart, AIndex: string): string;
+begin
+  Result := '<Item ID="I' + IntToStr(Length(APart)) + '_' + IntToStr(Length(AIndex)) + Copy(AIndex, Length(AIndex), 1) + '" RNoPart="' + APart + '"';
+  if AIndex <> '' then
+    Result := Result + ' RNoIndex="' + AIndex + '"';
+  Result := Result + '><Qty>1</Qty><QU>St</QU></Item>';
+end;
+
+{ Parts and indexes far longer than the schema allows: the keys stay
+  short, equal parts still match (numeric ones by value), a part that looks
+  like a shortened key does not, and the rules see the parts unchanged. }
+procedure TestLongParts;
+var
+  Request, Bid, Other: TLandrixGaebBillOfQuantities;
+  N, M: TLandrixGaebNode;
+  Doc: TLandrixGaebXmlGAEB;
+  Det: TLandrixGaebDetection;
+  Diags: TLandrixGaebDiagnostics;
+  Source: TLandrixXmlUtf8;
+  Long, Hashed, IndexX, IndexY: TLandrixGaebString;
+  I: Integer;
+begin
+  Long := LandrixXmlUtf8ToWide(RepeatUtf8('A', 100));
+  IndexX := LandrixXmlUtf8ToWide(RepeatUtf8('x', 300));
+  IndexY := LandrixXmlUtf8ToWide(RepeatUtf8('x', 299) + 'y');
+  Request := nil;
+  Bid := nil;
+  Other := nil;
+  Doc := nil;
+  Diags := TLandrixGaebDiagnostics.Create;
+  try
+    Request := BillOf(Envelope('83', ItemXml(StringOfChar('0', 70) + '10', '') + ItemXml(GaebToStr(Long), '') +
+      ItemXml('0020', GaebToStr(IndexX)) + ItemXml('0020', GaebToStr(IndexY))));
+    Bid := BillOf(Envelope('84', ItemXml('0010', '') + ItemXml(GaebToStr(Long), '')));
+    for I := 0 to Request.NodeCount - 1 do
+      Check(Length(Request.Nodes(I).OZKey) <= 258, 'bounded key ' + IntToStr(I));
+    Check(Request.FindItem('01.0010', '', N) = gfrFound, 'leading zeros by value');
+    Check(Bid.FindItem('01.0010', '', M) = gfrFound, 'the item of the bid');
+    CheckEqualsGaebStr(N.OZKey, M.OZKey, 'numeric parts match by value');
+    Check(Request.FindItem('01.' + Long, '', N) = gfrFound, 'the long part is found as it is');
+    Check(Bid.FindItem('01.' + Long, '', M) = gfrFound, 'the long part of the bid');
+    CheckEqualsGaebStr(N.OZKey, M.OZKey, 'equal long parts match');
+    CheckEqualsGaebStr(Long, Copy(N.OZ, 4, MaxInt), 'the OZ keeps the part');
+    Check(Request.FindItem('01.0020', IndexX, N) = gfrFound, 'long index found');
+    Check(Request.FindItem('01.0020', IndexY, M) = gfrFound, 'other long index found');
+    Check(N <> M, 'two items');
+    Check(N.OZKey <> M.OZKey, 'different long indexes give different keys');
+    { the shortened form of the long part, written as a part }
+    Check(Request.FindItem('01.' + Long, '', N) = gfrFound, 'long part');
+    Hashed := Copy(N.OZKey, 5, MaxInt);
+    CheckEquals(65, Length(Hashed), 'shortened part');
+    Other := BillOf(Envelope('84', ItemXml(GaebToStr(Hashed), '')));
+    Check(Other.FindItem('01.' + Hashed, '', M) = gfrFound, 'the literal part is found');
+    Check(N.OZKey <> M.OZKey, 'a literal part is no shortened part');
+    Other.Free;
+    Other := nil;
+    { a short part with '.' and '~' is found by its OZ as before }
+    Other := BillOf(Envelope('84', ItemXml('A.~', '')));
+    Check(Other.FindItem(Other.AllItems[0].OZ, '', M) = gfrFound, 'a short part with a tilde');
+    { GAEB-BR-OZ-006 on the part as it is }
+    Source := Envelope('83', ItemXml(StringOfChar('0', 65), ''));
+    Doc := LandrixGaebXmlReadBuffer(Pointer(Source), Integer(Length(Source)), nil, Det);
+    LandrixGaebCheckRules(Doc, Det.Target, Diags);
+    Check(Diags.CountOf('GAEB-BR-OZ-006') > 0, 'a long part of zeros only:' + RuleIds(Diags));
+  finally
+    Doc.Free;
+    Other.Free;
+    Bid.Free;
+    Request.Free;
+    Diags.Free;
+  end;
+end;
+
 procedure Register;
 begin
   RegisterTest('Process.Chain', TestChain);
@@ -556,6 +634,7 @@ begin
   RegisterTest('Process.BuildAward', TestBuildAward);
   RegisterTest('Process.BuildAwardDetails', TestBuildAwardDetails);
   RegisterTest('Process.FillWithoutBill', TestFillWithoutBill);
+  RegisterTest('Process.LongParts', TestLongParts);
 end;
 
 end.
