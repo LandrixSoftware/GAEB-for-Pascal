@@ -960,6 +960,106 @@ begin
   end;
 end;
 
+{ S (records built with '~' as a placeholder column) in UTF-8 with BOM, each
+  '~' one character outside the BMP (U+1F600, four bytes). }
+function U(const S: AnsiString): AnsiString;
+var
+  I: Integer;
+begin
+  Result := #$EF#$BB#$BF;
+  for I := 1 to Length(S) do
+    if S[I] = '~' then
+      Result := Result + #$F0#$9F#$98#$80
+    else
+      Result := Result + S[I];
+end;
+
+{ N times U+1F600 as UTF-16. }
+function Emoji(N: Integer): TLandrixGaebString;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 1 to N do
+    Result := Result + WideChar($D83D) + WideChar($DE00);
+end;
+
+function Times(C: AnsiChar; N: Integer): AnsiString;
+begin
+  Result := '';
+  while Length(Result) < N do
+    Result := Result + C;
+end;
+
+function TimesW(C: WideChar; N: Integer): TLandrixGaebString;
+begin
+  Result := '';
+  while Length(Result) < N do
+    Result := Result + C;
+end;
+
+{ A character outside the BMP is one column, as in the record reader. }
+procedure TestColumns;
+var
+  S: AnsiString;
+  T: TLandrixGaebTarget;
+  G: TLandrixGaebXmlGAEB;
+  Diags: TLandrixGaebDiagnostics;
+  It: TLandrixGaebXmlItem;
+  Expected: TLandrixGaebString;
+begin
+  NextNo := 0;
+  S := U(R(F(F(B('00'), 11, '83'), 63, 'PPPP00000')) +
+    R(F(B('01'), 3, Times('x', 19) + '~~')) +
+    R(F(B('03'), 3, '~~~~~ ' + Times('A', 34) + ' Rest')) +
+    R(F(B('04'), 3, '0123456789 ' + Times('B', 49))) +
+    R(F(F(B('21'), 3, '1~23'), 12, 'NNN')) +
+    R(F(F(B('21'), 3, '0020'), 12, '~NN')) +
+    R(F(B('99'), 70, '00002')));
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(S, Diags, T);
+  try
+    It := TLandrixGaebXmlItem(G.Award.BoQ.BoQBody.Itemlist.Children[0]);
+    Expected := '1' + Emoji(1) + '23';
+    CheckEqualsGaebStr(Expected, It.RNoPart, 'item number over four columns');
+    CheckEquals(0, Diags.CountOf('GAEB-D90-MAP-013'), 'no fill column used: ' + Diags.ToText);
+    Check(Pos('21/POSART1', DiagnosticText(Diags, 'GAEB-D90-MAP-004')) > 0, 'POSART1 outside the BMP counted');
+    Expected := TimesW('x', 19) + Emoji(1);
+    CheckEqualsGaebStr(Expected, G.Award.BoQ.BoQInfo.Name, 'BoQInfo/Name cut to 20 columns');
+    Expected := Emoji(5) + ' ' + TimesW('A', 34);
+    CheckEqualsGaebStr(Expected, G.Award.OWN.Address.Name1, 'Name1 of 40 columns');
+    CheckEqualsGaebStr('Rest', G.Award.OWN.Address.Name2, 'Name2');
+    CheckEqualsGaebStr('0123456789 ' + TimesW('B', 29), G.Award.CTR.Address.Name1,
+      'Name1 cut after column 40');
+    CheckEqualsGaebStr(TimesW('B', 20), G.Award.CTR.Address.Name2, 'Name2 within 40');
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+
+  { the text of a wage change counts columns; a later short name clears Name2 }
+  NextNo := 0;
+  S := U(R(F(F(B('00'), 11, '83L'), 63, '11PPPP000')) +
+    R(F(B('03'), 3, '0123456789 ' + Times('B', 49))) +
+    R(F(B('03'), 3, 'Kurz')) +
+    R(F(F(F(B('21'), 3, '010010'), 12, 'NNN'), 21, ' ')) +
+    R(F(B('46'), 3, Times('~', 30))) +
+    R(F(B('46'), 3, Times('~', 30))) +
+    R(F(B('47'), 6, '0005')) + R(B('99')));
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(S, Diags, T);
+  try
+    Expected := Emoji(30) + ' ' + Emoji(30);
+    CheckEqualsGaebStr(Expected, G.Award.WgChange.LblRefWage, 'wage change text of 61 columns');
+    CheckEquals(0, Diags.CountOf('GAEB-D90-MAP-017'), 'nothing lost: ' + Diags.ToText);
+    CheckEqualsGaebStr('Kurz', G.Award.OWN.Address.Name1, 'later name');
+    CheckEqualsGaebStr('', G.Award.OWN.Address.Name2, 'Name2 of the earlier name cleared');
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+end;
+
 procedure TestRejected;
 var
   S: AnsiString;
@@ -1174,6 +1274,7 @@ begin
   RegisterTest('DA90Mapping.LotsReview', TestLotsReview);
   RegisterTest('DA90Mapping.ManyRemarks', TestManyRemarks);
   RegisterTest('DA90Mapping.ReviewCases3', TestReviewCases3);
+  RegisterTest('DA90Mapping.Columns', TestColumns);
   RegisterTest('DA90Mapping.Rejected', TestRejected);
   RegisterTest('Local.DA90Map', TestLocalMap);
 end;

@@ -25,6 +25,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   discount (`GB` times the factor), as `IT` requires; it was the amount before.
 - GAEB 90: characters other than 0 in the fill columns of the OZ mask are reported
   (GAEB-D90-MAP-013); two numbers that differ only there became one item silently.
+- GAEB 90: a character outside the BMP (an emoji in a UTF-8 file) is one column in the
+  mapping as in the record reader: the levels of the ordinal number, its fill columns,
+  the cuts to 20, 60 and 120 characters and the split of a party name into `Name1` and
+  `Name2` counted UTF-16 units, which shifted the levels or cut a character in half; a
+  code field holding such a character is reported (GAEB-D90-MAP-004) instead of being
+  read as a space. `Name2` stays within 40 characters.
 - GAEB DA 2000: a date or time that does not exist (31.02.2026, 25:99) is left out and
   reported (GAEB-BR-D2000-009) instead of being taken into the model.
 - GAEB DA 2000: an ordinal number (of an item or a category) longer than the breakdown

@@ -510,6 +510,53 @@ begin
   Result := Copy(S, 1, B);
 end;
 
+{ Index in S behind ACount columns from index AFrom (at most Length(S)
+  + 1); a column is a code point, a surrogate pair is one column, as in
+  the record reader. }
+function ColSkip(const S: TLandrixGaebString; AFrom, ACount: Integer): Integer;
+begin
+  Result := AFrom;
+  while (ACount > 0) and (Result <= Length(S)) do
+  begin
+    if (Ord(S[Result]) >= $D800) and (Ord(S[Result]) <= $DBFF) and (Result < Length(S)) and
+      (Ord(S[Result + 1]) >= $DC00) and (Ord(S[Result + 1]) <= $DFFF) then
+      Inc(Result, 2)
+    else
+      Inc(Result);
+    Dec(ACount);
+  end;
+end;
+
+{ Index in S of the first unit of column ACol (1-based); Length(S) + 1
+  behind the last column. }
+function ColIndex(const S: TLandrixGaebString; ACol: Integer): Integer;
+begin
+  Result := ColSkip(S, 1, ACol - 1);
+end;
+
+{ ACount columns of S from column AStart, as Copy over code points. }
+function ColCopy(const S: TLandrixGaebString; AStart, ACount: Integer): TLandrixGaebString;
+var
+  A: Integer;
+begin
+  A := ColIndex(S, AStart);
+  Result := Copy(S, A, ColSkip(S, A, ACount) - A);
+end;
+
+{ Number of columns (code points) of S. }
+function ColCount(const S: TLandrixGaebString): Integer;
+var
+  I: Integer;
+begin
+  Result := 0;
+  I := 1;
+  while I <= Length(S) do
+  begin
+    I := ColSkip(S, I, 1);
+    Inc(Result);
+  end;
+end;
+
 { An ASCII value as string; characters outside ASCII as '?'. }
 function AsciiOf(const S: TLandrixGaebString): string;
 var
@@ -737,9 +784,10 @@ var
 begin
   Result := ' ';
   F := FDoc.Field(AIndex, ACol, ACol);
-  if (Length(F) <> 1) or (F[1] = ' ') then
+  { a character outside the BMP is one column of two units: not allowed }
+  if (F = '') or (F = ' ') then
     Exit;
-  if (Ord(F[1]) < 128) and (Pos(Char(Ord(F[1])), AAllowed) > 0) then
+  if (Length(F) = 1) and (Ord(F[1]) < 128) and (Pos(Char(Ord(F[1])), AAllowed) > 0) then
     Result := Char(Ord(F[1]))
   else
     FValues.Add(FDoc.Kind(AIndex) + '/' + AName);
@@ -1076,7 +1124,7 @@ begin
     if FLevels[I].Kind = 'Lot' then
       Raw := FCurLot
     else
-      Raw := Copy(AOZ, FLevels[I].Start, FLevels[I].Length);
+      Raw := ColCopy(AOZ, FLevels[I].Start, FLevels[I].Length);
     Note(I, Raw);
     if (FLevels[I].Kind = 'BoQLevel') or (FLevels[I].Kind = 'Lot') then
     begin
@@ -1108,7 +1156,7 @@ begin
     if (FLevels[I].Kind <> 'Lot') and (FLevels[I].Start + FLevels[I].Length - 1 > Last) then
       Last := FLevels[I].Start + FLevels[I].Length - 1;
   if Last > 0 then
-    for I := Last + 1 to Length(AOZ) do
+    for I := ColIndex(AOZ, Last + 1) to Length(AOZ) do
       if (AOZ[I] <> ' ') and (AOZ[I] <> '0') then
       begin
         Result := True;
@@ -2068,7 +2116,7 @@ end;
 procedure TMapper.MapParty(AIndex: Integer; AAddress: TLandrixGaebXmlAddress; const AWhat: string);
 var
   S: TLandrixGaebString;
-  Cut: Integer;
+  Cut, N: Integer;
 begin
   S := Str(AIndex, 3, 62);
   Unmapped(AIndex, 63, 74, 'FILLER');
@@ -2078,18 +2126,22 @@ begin
     Report(AIndex, RuleFilled, gsInformation, AWhat + '/Address: Street, PCode and City (required) ' +
       'stay missing, GAEB 90 has only the name; the caller completes them');
   AAddress.Present := True;
-  if Length(S) <= 40 then
+  { Name1 and Name2 hold 40 characters each: split at the last space
+    that leaves both within 40, else after column 40 }
+  N := ColCount(S);
+  if N <= 40 then
   begin
     AAddress.Name1 := S;
+    AAddress.Name2 := '';
     Exit;
   end;
   Cut := 41;
-  while (Cut > 1) and (S[Cut] <> ' ') do
+  while (Cut > 1) and (S[ColIndex(S, Cut)] <> ' ') do
     Dec(Cut);
-  if Cut <= 1 then
+  if (Cut <= 1) or (N - Cut > 40) then
     Cut := 41;
-  AAddress.Name1 := TrimW(Copy(S, 1, Cut - 1));
-  AAddress.Name2 := TrimW(Copy(S, Cut, MaxInt));
+  AAddress.Name1 := TrimW(ColCopy(S, 1, Cut - 1));
+  AAddress.Name2 := TrimW(ColCopy(S, Cut, MaxInt));
 end;
 
 procedure TMapper.MapComponents(AIndex: Integer);
@@ -3261,7 +3313,7 @@ begin
   begin
     S := Str(AIndex, 3, 57);
     { bounded: beyond 120 characters the text is cut anyway }
-    if (S <> '') and (Length(FWgLines) < 200) then
+    if (S <> '') and (ColCount(FWgLines) < 200) then
     begin
       if FWgLines <> '' then
         FWgLines := FWgLines + ' ';
@@ -3313,10 +3365,10 @@ begin
     FOrphans.Add('wage change without LblRefWage (46) or a reference');
     Exit;
   end;
-  if Length(FWgLines) > 120 then
+  if ColCount(FWgLines) > 120 then
   begin
     Inc(FDiscountLost);
-    FWgLines := TrimW(Copy(FWgLines, 1, 120));
+    FWgLines := TrimW(ColCopy(FWgLines, 1, 120));
   end;
   W90.LblRefWage := FWgLines;
 end;
@@ -3376,12 +3428,12 @@ begin
   begin
     if FVergag <> '' then
     begin
-      Info.Name := TrimW(Copy(FVergag, 1, 20));
+      Info.Name := TrimW(ColCopy(FVergag, 1, 20));
       From := 'VERGAG';
     end
     else if Info.LblBoQ <> '' then
     begin
-      Info.Name := TrimW(Copy(Info.LblBoQ, 1, 20));
+      Info.Name := TrimW(ColCopy(Info.LblBoQ, 1, 20));
       From := 'LVBEZ';
     end;
   end;
@@ -3394,7 +3446,7 @@ begin
   begin
     if FG.PrjInfo.LblPrj <> '' then
     begin
-      FG.PrjInfo.NamePrj := TrimW(Copy(FG.PrjInfo.LblPrj, 1, 60));
+      FG.PrjInfo.NamePrj := TrimW(ColCopy(FG.PrjInfo.LblPrj, 1, 60));
       From := 'PROBEZ';
     end
     else if FVergag <> '' then
@@ -3404,7 +3456,7 @@ begin
     end
     else if Info.LblBoQ <> '' then
     begin
-      FG.PrjInfo.NamePrj := TrimW(Copy(Info.LblBoQ, 1, 60));
+      FG.PrjInfo.NamePrj := TrimW(ColCopy(Info.LblBoQ, 1, 60));
       From := 'LVBEZ';
     end;
   end;
