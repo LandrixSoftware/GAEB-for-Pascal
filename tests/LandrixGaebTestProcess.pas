@@ -374,6 +374,8 @@ var
   Request, Bid, Expected, Award: TLandrixGaebBillOfQuantities;
   Diags: TLandrixGaebDiagnostics;
   Diffs: TStringList;
+  I: Integer;
+  Raised: Boolean;
 begin
   Request := nil;
   Bid := nil;
@@ -428,6 +430,81 @@ begin
     Award := LandrixGaebBuildAward(Request, Bid, Diags);
     CheckEquals(1, Diags.CountOf('GAEB-WRT-003'), 'replaced empty Version reported:' + RuleIds(Diags));
     Check(Pos('Version of the model', Diags.ToText) > 0, 'it is the Version: ' + Diags.ToText);
+    for I := 0 to Integer(Diags.Count) - 1 do
+      Check((Diags[I].Line = 0) and (Diags[I].Column = 0) and (Diags[I].Offset = -1),
+        'no position of the internal buffer');
+
+    { not offered, cash discount: reported, the caller decides }
+    Award.Free;
+    Award := nil;
+    TLandrixGaebItem(NodeAt(Bid, '02.0020', False)).SetNotOffered(True);
+    Bid.Document.Award.AwardInfo.CashDiscount.Add.DiscountPcnt := DecOf('2');
+    Diags.Clear;
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-PRC-008'), 'not offered:' + RuleIds(Diags));
+    CheckEquals(1, Diags.CountOf('GAEB-PRC-007'), 'cash discount:' + RuleIds(Diags));
+    Check(TLandrixGaebItem(NodeAt(Award, '02.0020', False)).UP.HasValue, 'its price is still taken');
+    for I := 0 to Integer(Diags.Count) - 1 do
+      if Diags[I].RuleId = 'GAEB-PRC-008' then
+      begin
+        Check(Diags[I].Severity = gsWarning, 'not offered is a warning');
+        CheckEqualsGaebStr(NodeAt(Award, '02.0020', False).Path, Diags[I].Path, 'at the award item');
+      end
+      else if Diags[I].RuleId = 'GAEB-PRC-007' then
+        Check(Diags[I].Severity = gsInformation, 'cash discount is information');
+    Check(not Award.Document.Award.HasAwardInfo or not Award.Document.Award.AwardInfo.HasCashDiscount,
+      'the cash discount is not taken over');
+
+    { currency and BoQID: compared as values, a difference raises }
+    Award.Free;
+    Award := nil;
+    Request.Document.Award.AwardInfo.Cur := 'EUR';
+    Bid.Document.Award.AwardInfo.Cur := 'eur'#13#10;
+    Request.Document.Award.AwardInfo.BoQID := '{0A1B2C3D-4E5F-6A7B-8C9D-0E1F2A3B4C5D}';
+    Bid.Document.Award.AwardInfo.BoQID := '0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d';
+    Award := LandrixGaebBuildAward(Request, Bid, nil);
+    Award.Free;
+    Award := nil;
+    { a Cur of spaces in AwardInfo counts as absent: PrjInfo/Cur decides }
+    Bid.Document.Award.AwardInfo.Cur := '  ';
+    Bid.Document.PrjInfo.Cur := 'CHF';
+    Raised := False;
+    try
+      Award := LandrixGaebBuildAward(Request, Bid, nil);
+    except
+      on E: ELandrixGaebError do
+        Raised := Pos('currency', E.Message) > 0;
+    end;
+    Check(Raised, 'PrjInfo/Cur behind a blank AwardInfo/Cur');
+    { hyphens are part of a currency code }
+    Bid.Document.Award.AwardInfo.Cur := 'EU-R';
+    Raised := False;
+    try
+      Award := LandrixGaebBuildAward(Request, Bid, nil);
+    except
+      on E: ELandrixGaebError do
+        Raised := Pos('currency', E.Message) > 0;
+    end;
+    Check(Raised, 'EU-R is no EUR');
+    Bid.Document.Award.AwardInfo.Cur := 'CHF';
+    Raised := False;
+    try
+      Award := LandrixGaebBuildAward(Request, Bid, nil);
+    except
+      on E: ELandrixGaebError do
+        Raised := Pos('currency', E.Message) > 0;
+    end;
+    Check(Raised, 'another currency raises');
+    Bid.Document.Award.AwardInfo.Cur := 'EUR';
+    Bid.Document.Award.AwardInfo.BoQID := '0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5e';
+    Raised := False;
+    try
+      Award := LandrixGaebBuildAward(Request, Bid, nil);
+    except
+      on E: ELandrixGaebError do
+        Raised := Pos('BoQID', E.Message) > 0;
+    end;
+    Check(Raised, 'another BoQID raises');
 
     { only X83 and X84 }
     Award.Free;

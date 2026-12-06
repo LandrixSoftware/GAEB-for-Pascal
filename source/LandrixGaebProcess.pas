@@ -203,8 +203,13 @@ function LandrixGaebFillMissingTotals(ABill: TLandrixGaebBillOfQuantities; AKind
   (element of the bid not in the request), GAEB-PRC-002 (OZ ambiguous),
   GAEB-PRC-003 (item and markup item with the same OZ), such elements
   take nothing over, and GAEB-PRC-004 (markup item of the award without
-  Markup or ITMarkup, which an X86 requires). ELandrixGaebError if the
-  request is no X83 or the bid no X84. The result owns its document.
+  Markup or ITMarkup, which an X86 requires), the information
+  GAEB-PRC-007 (the bid has a cash discount, not taken over) and the
+  warning GAEB-PRC-008 (item marked as not offered). Findings of the
+  internal copy carry no line or column. ELandrixGaebError if the
+  request is no X83 or the bid no X84, if both name a currency and they
+  differ, or if both carry an AwardInfo/BoQID and they differ. The result
+  owns its document.
   DE: Setzt den Auftrag (X86, Version und Ausgabe der Anfrage; bei einer
   Anfrage, deren Version nicht geschrieben werden kann, etwa GAEB DA
   XML 3.0/3.1, die ihres OutputTarget) aus einer
@@ -226,9 +231,14 @@ function LandrixGaebFillMissingTotals(ABill: TLandrixGaebBillOfQuantities; AKind
   Angebots nicht in der Anfrage), GAEB-PRC-002 (OZ mehrdeutig),
   GAEB-PRC-003 (Position und Zuschlagsposition mit gleicher OZ), solche
   Elemente uebernehmen nichts, und GAEB-PRC-004 (Zuschlagsposition des
-  Auftrags ohne Markup oder ITMarkup, die eine X86 verlangt).
+  Auftrags ohne Markup oder ITMarkup, die eine X86 verlangt), den Hinweis
+  GAEB-PRC-007 (das Angebot hat ein Skonto, nicht uebernommen) und die
+  Warnung GAEB-PRC-008 (Position als nicht angeboten gekennzeichnet).
+  Meldungen der internen Kopie tragen keine Zeile und Spalte.
   ELandrixGaebError, wenn die Anfrage keine X83 oder das Angebot keine X84
-  ist. Das Ergebnis besitzt sein Dokument. }
+  ist, wenn beide eine Waehrung nennen und diese abweichen oder wenn beide
+  eine AwardInfo/BoQID tragen und diese abweichen. Das Ergebnis besitzt
+  sein Dokument. }
 function LandrixGaebBuildAward(ARequest, ABid: TLandrixGaebBillOfQuantities;
   ADiagnostics: TLandrixGaebDiagnostics): TLandrixGaebBillOfQuantities;
 
@@ -873,8 +883,10 @@ begin
         for I := 0 to Own.Count - 1 do
         begin
           D := Own[I];
+          { the positions of the internal buffer mean nothing to the
+            caller: the path is kept, the position is unknown }
           if (D.RuleId <> 'GAEB-WRT-003') or (Pos('DP ', D.Message) <> 1) then
-            ADiagnostics.AddAt(D.RuleId, D.Severity, D.Path, D.Line, D.Column, D.Offset, D.Message);
+            ADiagnostics.AddAt(D.RuleId, D.Severity, D.Path, 0, 0, -1, D.Message);
         end;
     except
       Result.Free;
@@ -883,6 +895,49 @@ begin
   finally
     Own.Free;
   end;
+end;
+
+{ S in upper case without white space, for a GUID (AGuid) also without
+  braces and hyphens: currency codes and GUIDs compared as values. }
+function KeyOf(const S: TLandrixGaebString; AGuid: Boolean): TLandrixGaebString;
+var
+  I, N: Integer;
+  C: WideChar;
+begin
+  Result := '';
+  SetLength(Result, Length(S));
+  N := 0;
+  for I := 1 to Length(S) do
+  begin
+    C := S[I];
+    if (C = ' ') or (C = #9) or (C = #10) or (C = #13) or
+      (AGuid and ((C = '{') or (C = '}') or (C = '-'))) then
+      Continue;
+    if (Ord(C) >= Ord('a')) and (Ord(C) <= Ord('z')) then
+      C := WideChar(Ord(C) - 32);
+    Inc(N);
+    Result[N] := C;
+  end;
+  SetLength(Result, N);
+end;
+
+{ The currency of a bill as a value: AwardInfo/Cur, else PrjInfo/Cur; a
+  Cur of spaces only counts as absent. }
+function CurrencyOf(ABill: TLandrixGaebBillOfQuantities): TLandrixGaebString;
+begin
+  Result := '';
+  if ABill.Document.HasAward and ABill.Document.Award.HasAwardInfo then
+    Result := KeyOf(ABill.Document.Award.AwardInfo.Cur, False);
+  if (Result = '') and ABill.Document.HasPrjInfo then
+    Result := KeyOf(ABill.Document.PrjInfo.Cur, False);
+end;
+
+{ AwardInfo/BoQID of a bill as a value, '' if absent. }
+function BoQIDOf(ABill: TLandrixGaebBillOfQuantities): TLandrixGaebString;
+begin
+  Result := '';
+  if ABill.Document.HasAward and ABill.Document.Award.HasAwardInfo then
+    Result := KeyOf(ABill.Document.Award.AwardInfo.BoQID, True);
 end;
 
 function LandrixGaebBuildAward(ARequest, ABid: TLandrixGaebBillOfQuantities;
@@ -896,6 +951,14 @@ begin
     raise ELandrixGaebError.Create('the request of an award must be an X83');
   if ABid.Target.Phase <> gp84 then
     raise ELandrixGaebError.Create('the bid of an award must be an X84');
+  { amounts of another currency cannot be taken over }
+  if (CurrencyOf(ARequest) <> '') and (CurrencyOf(ABid) <> '') and
+    (CurrencyOf(ARequest) <> CurrencyOf(ABid)) then
+    raise ELandrixGaebError.Create('the bid is in another currency than the request');
+  { the bid of another bill: BoQID names the bill; without it the OZ
+    decide }
+  if (BoQIDOf(ARequest) <> '') and (BoQIDOf(ABid) <> '') and (BoQIDOf(ARequest) <> BoQIDOf(ABid)) then
+    raise ELandrixGaebError.Create('the bid belongs to another bill (BoQID differs)');
   Result := CopyAsAward(ARequest, ADiagnostics);
   try
     Matching := TLandrixGaebMatching.Create(Result, ABid);
@@ -909,7 +972,12 @@ begin
               Warn(ADiagnostics, 'GAEB-PRC-003', M.Right,
                 'item and markup item with the same OZ in request and bid; nothing taken over')
             else if M.Left is TLandrixGaebItem then
-              CopyItem(TLandrixGaebItem(M.Right), TLandrixGaebItem(M.Left))
+            begin
+              CopyItem(TLandrixGaebItem(M.Right), TLandrixGaebItem(M.Left));
+              { the caller decides whether an item not offered is awarded }
+              if TLandrixGaebItem(M.Right).NotOffered then
+                Warn(ADiagnostics, 'GAEB-PRC-008', M.Left, 'item marked as not offered in the bid');
+            end
             else if M.Left is TLandrixGaebMarkupItem then
               CopyMarkup(TLandrixGaebMarkupItem(M.Right), TLandrixGaebMarkupItem(M.Left))
             else
@@ -928,6 +996,12 @@ begin
     end;
     CopyTotals(ABid.Totals, Result.Totals);
     CopyParty(ABid.Contractor, Result.Contractor);
+    { cash discount terms of the bidder are no part of the award by
+      themselves }
+    if (ADiagnostics <> nil) and ABid.Document.HasAward and ABid.Document.Award.HasAwardInfo and
+      ABid.Document.Award.AwardInfo.HasCashDiscount then
+      ADiagnostics.AddAt('GAEB-PRC-007', gsInformation, 'Award/AwardInfo/CashDiscount', 0, 0, -1,
+        'cash discount of the bid not taken over; agree its terms in the award');
     for I := 0 to Result.NodeCount - 1 do
       if (Result.Nodes(I) is TLandrixGaebMarkupItem) and
         (not TLandrixGaebMarkupItem(Result.Nodes(I)).MarkupPcnt.HasValue or

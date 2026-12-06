@@ -105,5 +105,8 @@ The award is the request written as X86, with the prices, quantities of items wi
 to be determined, sub descriptions, text complements of the bidder, markup items, totals and
 the contractor of the bid. Elements of the bid that are not in the request
 (`GAEB-PRC-001`), ambiguous OZ (`GAEB-PRC-002`), item and markup item with the same OZ
-(`GAEB-PRC-003`) and markup items without markup (`GAEB-PRC-004`) are reported. The example
+(`GAEB-PRC-003`) and markup items without markup (`GAEB-PRC-004`) are reported, as are a cash
+discount of the bid, which is not taken over (`GAEB-PRC-007`), and items the bid marks as not
+offered (`GAEB-PRC-008`; their prices are taken, the caller decides). A bid in another currency
+than the request, or with another `AwardInfo/BoQID`, raises `ELandrixGaebError`. The example
 [BidToAward](../examples/BidToAward/BidToAward.dpr) shows the whole process.

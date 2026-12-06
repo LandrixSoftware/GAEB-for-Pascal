@@ -47,6 +47,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   lines, `NUL` in a record and Ctrl-Z behind the last record no longer make a file the
   reader takes unrecognised; whether the file is UTF-8 is decided once for the buffer, so
   `SourcePhase` and `SourceVersion` of a one-byte file are read from the right columns.
+- `LandrixGaebBuildAward`: a bid in another currency than the request, or with another
+  `AwardInfo/BoQID`, raises `ELandrixGaebError` instead of being taken over; a cash discount of
+  the bid is reported (GAEB-PRC-007, information) and items marked as not offered are reported
+  (GAEB-PRC-008, warning); findings of the internal copy no longer carry line and column of
+  that buffer.
 - GAEB DA 2000: a date or time that does not exist (31.02.2026, 25:99) is left out and
   reported (GAEB-BR-D2000-009) instead of being taken into the model.
 - GAEB DA 2000: an ordinal number (of an item or a category) longer than the breakdown

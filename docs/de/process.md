@@ -107,5 +107,9 @@ Der Auftrag ist die Anfrage als X86, mit den Preisen, den Mengen der Positionen 
 einzutragender Menge, Unterbeschreibungen, Textergänzungen des Bieters, Zuschlagspositionen, Summen
 und dem Auftragnehmer aus dem Angebot. Gemeldet werden Elemente des Angebots, die nicht in der
 Anfrage stehen (`GAEB-PRC-001`), mehrdeutige OZ (`GAEB-PRC-002`), Position und Zuschlagsposition
-mit derselben OZ (`GAEB-PRC-003`) und Zuschlagspositionen ohne Zuschlag (`GAEB-PRC-004`). Das
+mit derselben OZ (`GAEB-PRC-003`) und Zuschlagspositionen ohne Zuschlag (`GAEB-PRC-004`), außerdem
+ein Skonto des Angebots, das nicht übernommen wird (`GAEB-PRC-007`), und Positionen, die das
+Angebot als nicht angeboten kennzeichnet (`GAEB-PRC-008`; ihre Preise werden übernommen, der
+Aufrufer entscheidet). Ein Angebot in einer anderen Währung als die Anfrage oder mit einer
+anderen `AwardInfo/BoQID` löst `ELandrixGaebError` aus. Das
 Beispiel [BidToAward](../../examples/BidToAward/BidToAward.dpr) zeigt den ganzen Ablauf.
