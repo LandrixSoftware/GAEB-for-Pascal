@@ -148,19 +148,28 @@ function LandrixGaebComputeSum(ABill: TLandrixGaebBillOfQuantities; ACategory: T
 
 { Writes the computed sum (LandrixGaebComputeSum) as Total of every
   category and of the bill where it is known; other values of the totals
-  blocks stay. Returns the number of totals left unwritten because the
-  sum is unknown.
+  blocks stay: a TotAfterDisc present is not recomputed, and the sum of
+  a parent takes it as given. Returns the number of totals left unwritten
+  because the sum is unknown or does not fit Total (at most 13 digits,
+  at most two of them fraction digits). A bill whose OutputTarget is an X83 (no totals
+  in that phase) and a document without a bill are left unchanged; the
+  result is then 0.
   DE: Schreibt die berechnete Summe (LandrixGaebComputeSum) als Total
   jedes Bereichs und des LV, wo sie bekannt ist; andere Werte der
-  Summenbloecke bleiben. Liefert die Anzahl der nicht geschriebenen
-  Summen, weil die Summe unbekannt ist. }
+  Summenbloecke bleiben: ein vorhandenes TotAfterDisc wird nicht neu
+  berechnet, und die Summe eines Elternteils nimmt es als gegeben.
+  Liefert die Anzahl der nicht geschriebenen Summen, weil die Summe
+  unbekannt ist oder nicht in Total passt (hoechstens 13 Stellen, davon
+  hoechstens zwei Nachkommastellen). Ein LV, dessen OutputTarget ein X83 ist (diese Phase
+  hat keine Summen), und ein Dokument ohne LV bleiben unveraendert; das
+  Ergebnis ist dann 0. }
 function LandrixGaebApplyTotals(ABill: TLandrixGaebBillOfQuantities; AKinds: TLandrixGaebMatching): Integer;
 
 { Writes the computed sum (LandrixGaebComputeSum with AKinds) as Total of
   every category and of the bill that has no Total; a Total present
   stays, also where it differs from the sum. A missing Total whose sum is
   unknown (e.g. an item without IT, or a bid X84 without AKinds, whose
-  count status is unknown) stays missing. Returns the number of totals
+  count status is unknown) or too large for Total stays missing. Returns the number of totals
   written and reports it as information GAEB-PRC-005; the totals left
   missing are reported as information GAEB-PRC-006. A bill whose
   OutputTarget is an X83 is left unchanged: that phase has no totals; so
@@ -172,7 +181,8 @@ function LandrixGaebApplyTotals(ABill: TLandrixGaebBillOfQuantities; AKinds: TLa
   Total jedes Bereichs und des LV, das kein Total hat; ein vorhandenes
   Total bleibt, auch wo es von der Summe abweicht. Ein fehlendes Total mit
   unbekannter Summe (etwa eine Position ohne IT oder ein Angebot X84 ohne
-  AKinds, dessen Zaehlstatus unbestimmt ist) bleibt fehlend. Liefert die
+  AKinds, dessen Zaehlstatus unbestimmt ist) oder einer fuer Total zu
+  grossen Summe bleibt fehlend. Liefert die
   Anzahl der geschriebenen Summen und meldet sie als Hinweis
   GAEB-PRC-005; die fehlend gebliebenen meldet der Hinweis GAEB-PRC-006.
   Ein LV, dessen OutputTarget ein X83 ist, bleibt unveraendert: diese
@@ -569,43 +579,93 @@ begin
     Result.Value.Clear;
 end;
 
+{ True if AValue fits Total of the schema (tgDecimal_13_2): at most two
+  fraction digits and 13 digits in all; leading zeros and trailing zeros
+  of the fraction do not count. }
+function FitsTotal(const AValue: TLandrixGaebDecimal): Boolean;
+var
+  T: TLandrixXmlUtf8;
+  I, Last, Digits: Integer;
+  Started: Boolean;
+begin
+  Result := AValue.TryTextWithScale(2, T);
+  if not Result then
+    Exit;
+  { TryTextWithScale(2) always writes '.' and two fraction digits }
+  Last := Length(T);
+  while (Last > 0) and (T[Last] = '0') do
+    Dec(Last);
+  Digits := 0;
+  Started := False;
+  for I := 1 to Last do
+    if (T[I] >= '0') and (T[I] <= '9') then
+    begin
+      if T[I] <> '0' then
+        Started := True;
+      if Started then
+        Inc(Digits);
+    end;
+  Result := Digits <= 13;
+end;
+
+{ The sum of ACategory (nil: of the bill) when it is known and fits
+  Total; False otherwise. }
+function TotalOf(ABill: TLandrixGaebBillOfQuantities; ACategory: TLandrixGaebCategory;
+  AKinds: TLandrixGaebMatching; out AValue: TLandrixGaebDecimal; out ATooLarge: Boolean): Boolean;
+var
+  S: TLandrixGaebSum;
+begin
+  S := LandrixGaebComputeSum(ABill, ACategory, AKinds);
+  { unknown without a blocker: the exact sum overflows the decimal }
+  ATooLarge := (S.Known and not FitsTotal(S.Value)) or (not S.Known and (S.Blocker = nil));
+  Result := S.Known and not ATooLarge;
+  AValue := S.Value;
+end;
+
 function LandrixGaebApplyTotals(ABill: TLandrixGaebBillOfQuantities; AKinds: TLandrixGaebMatching): Integer;
 var
   I: Integer;
-  S: TLandrixGaebSum;
+  V: TLandrixGaebDecimal;
+  TooLarge: Boolean;
 begin
   Result := 0;
+  { as LandrixGaebFillMissingTotals: an X83 has no totals, a document
+    without a bill no sum }
+  if ABill.OutputTarget.Phase = gp83 then
+    Exit;
+  if not (ABill.Document.HasAward and ABill.Document.Award.HasBoQ) then
+    Exit;
   for I := 0 to ABill.NodeCount - 1 do
     if ABill.Nodes(I) is TLandrixGaebCategory then
     begin
-      S := LandrixGaebComputeSum(ABill, TLandrixGaebCategory(ABill.Nodes(I)), AKinds);
-      if S.Known then
-        TLandrixGaebCategory(ABill.Nodes(I)).Totals.SetValue(gtfTotal, S.Value)
+      if TotalOf(ABill, TLandrixGaebCategory(ABill.Nodes(I)), AKinds, V, TooLarge) then
+        TLandrixGaebCategory(ABill.Nodes(I)).Totals.SetValue(gtfTotal, V)
       else
         Inc(Result);
     end;
-  S := LandrixGaebComputeSum(ABill, nil, AKinds);
-  if S.Known then
-    ABill.Totals.SetValue(gtfTotal, S.Value)
+  if TotalOf(ABill, nil, AKinds, V, TooLarge) then
+    ABill.Totals.SetValue(gtfTotal, V)
   else
     Inc(Result);
 end;
 
 { Fills ATotals when its Total is missing; counts what was written and
-  what stayed missing. }
+  what stayed missing (also a sum too large for Total). }
 procedure FillTotal(ABill: TLandrixGaebBillOfQuantities; ACategory: TLandrixGaebCategory;
-  AKinds: TLandrixGaebMatching; ATotals: TLandrixGaebTotals; var AWritten, AMissing: Integer);
+  AKinds: TLandrixGaebMatching; ATotals: TLandrixGaebTotals; var AWritten, AMissing, ATooLarge: Integer);
 var
-  S: TLandrixGaebSum;
+  V: TLandrixGaebDecimal;
+  TooLarge: Boolean;
 begin
   if ATotals.Value(gtfTotal).HasValue then
     Exit;
-  S := LandrixGaebComputeSum(ABill, ACategory, AKinds);
-  if S.Known then
+  if TotalOf(ABill, ACategory, AKinds, V, TooLarge) then
   begin
-    ATotals.SetValue(gtfTotal, S.Value);
+    ATotals.SetValue(gtfTotal, V);
     Inc(AWritten);
   end
+  else if TooLarge then
+    Inc(ATooLarge)
   else
     Inc(AMissing);
 end;
@@ -613,11 +673,12 @@ end;
 function LandrixGaebFillMissingTotals(ABill: TLandrixGaebBillOfQuantities; AKinds: TLandrixGaebMatching;
   ADiagnostics: TLandrixGaebDiagnostics): Integer;
 var
-  I, Missing: Integer;
+  I, Missing, TooLarge: Integer;
   Ctgy: TLandrixGaebCategory;
 begin
   Result := 0;
   Missing := 0;
+  TooLarge := 0;
   if ABill.OutputTarget.Phase = gp83 then
     Exit;
   { without a bill there is nothing to sum: an empty root would give a
@@ -628,9 +689,9 @@ begin
     if ABill.Nodes(I) is TLandrixGaebCategory then
     begin
       Ctgy := TLandrixGaebCategory(ABill.Nodes(I));
-      FillTotal(ABill, Ctgy, AKinds, Ctgy.Totals, Result, Missing);
+      FillTotal(ABill, Ctgy, AKinds, Ctgy.Totals, Result, Missing, TooLarge);
     end;
-  FillTotal(ABill, nil, AKinds, ABill.Totals, Result, Missing);
+  FillTotal(ABill, nil, AKinds, ABill.Totals, Result, Missing, TooLarge);
   if ADiagnostics <> nil then
   begin
     if Result > 0 then
@@ -639,6 +700,9 @@ begin
     if Missing > 0 then
       ADiagnostics.AddDiagnostic('GAEB-PRC-006', gsInformation, IntToStr(Missing) +
         ' total(s) left missing: the sum is unknown');
+    if TooLarge > 0 then
+      ADiagnostics.AddDiagnostic('GAEB-PRC-006', gsInformation, IntToStr(TooLarge) +
+        ' total(s) left missing: the sum does not fit Total (at most 13 digits, at most two fraction digits)');
   end;
 end;
 
@@ -664,6 +728,9 @@ var
 begin
   T := Trim(S);
   Sign := '';
+  Result := '';
+  if T = '' then
+    Exit;
   if (T <> '') and ((T[1] = '+') or (T[1] = '-')) then
   begin
     if T[1] = '-' then
@@ -674,8 +741,11 @@ begin
     Result := S
   else
   begin
+    { zero (also -0 and 00) is '0', never the key of a missing number }
     Result := LandrixGaebStripZeros(T);
-    if Result <> '' then
+    if Result = '' then
+      Result := '0'
+    else
       Result := Sign + Result;
   end;
 end;
@@ -696,6 +766,7 @@ begin
     Src := nil;
     for K := 0 to Integer(AFrom.Count) - 1 do
       if (TLandrixGaebTextComplement(AFrom[K]).Kind = gckBidder) and
+        (NumberKey(Dst.MarkLbl) <> '') and
         (NumberKey(TLandrixGaebTextComplement(AFrom[K]).MarkLbl) = NumberKey(Dst.MarkLbl)) then
       begin
         Src := TLandrixGaebTextComplement(AFrom[K]);
@@ -792,7 +863,8 @@ begin
     for K := 0 to AFrom.SubDescriptionCount - 1 do
     begin
       Src := AFrom.SubDescriptions(K);
-      if NumberKey(Src.Number) <> NumberKey(Dst.Number) then
+      { a sub description without number pairs with none }
+      if (NumberKey(Dst.Number) = '') or (NumberKey(Src.Number) <> NumberKey(Dst.Number)) then
         Continue;
       if Src.UP.HasValue then
         Dst.SetUP(Src.UP);

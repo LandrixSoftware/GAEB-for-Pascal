@@ -626,10 +626,130 @@ begin
     '<PrjInfo><NamePrj>P</NamePrj></PrjInfo><Award><DP>86</DP></Award></GAEB>'));
   try
     CheckEquals(0, LandrixGaebFillMissingTotals(B, nil, Diags), 'nothing written');
+    CheckEquals(0, LandrixGaebApplyTotals(B, nil), 'ApplyTotals: nothing to sum');
     Check(not B.Document.Award.HasBoQ, 'no BoQ created');
     Check(not B.Totals.Exists, 'no totals of the bill');
     CheckEquals(0, Integer(Diags.Count), 'no message');
   finally
+    B.Free;
+    Diags.Free;
+  end;
+end;
+
+{ ApplyTotals leaves an X83 alone; a sum too large for Total is not
+  written; zero and a missing number of complements are different keys. }
+{ Twenty amounts that each fit a decimal of GAEB; their sum does not. }
+function OverflowItems: string;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 1 to 20 do
+    Result := Result + '<Item ID="I' + IntToStr(I) + '" RNoPart="' + IntToStr(1000 + I) +
+      '"><Qty>1</Qty><QU>St</QU><IT>900000000000000000</IT></Item>';
+end;
+
+procedure TestTotalsAndNumbers;
+var
+  Request, Bid, Award, B: TLandrixGaebBillOfQuantities;
+  Diags: TLandrixGaebDiagnostics;
+  Item: TLandrixGaebItem;
+begin
+  Request := nil;
+  Bid := nil;
+  Award := nil;
+  B := nil;
+  Diags := TLandrixGaebDiagnostics.Create;
+  try
+    B := BillOf(Envelope('83', '<Item ID="I1" RNoPart="0010"><Qty>1</Qty><QU>St</QU></Item>'));
+    CheckEquals(0, LandrixGaebApplyTotals(B, nil), 'X83: nothing');
+    Check(not B.Totals.Exists, 'no totals in an X83');
+    B.Free;
+    B := nil;
+    { 2 x 60000000000.01 = 120000000000.02: 14 digits, too many for Total;
+      2 x 50000000000.00 = 100000000000: 12 digits, fits }
+    B := BillOf(Envelope('86', '<Item ID="I1" RNoPart="0010"><Qty>1</Qty><QU>St</QU><IT>60000000000.01</IT>' +
+      '</Item><Item ID="I2" RNoPart="0020"><Qty>1</Qty><QU>St</QU><IT>60000000000.01</IT></Item>'));
+    CheckEquals(0, LandrixGaebFillMissingTotals(B, nil, Diags), 'too large: nothing written');
+    CheckEquals(1, Diags.CountOf('GAEB-PRC-006'), 'reported as missing');
+    if Diags.Count = 1 then
+      Check(Pos('does not fit', Diags[0].Message) > 0, 'too large, not unknown: ' + Diags[0].Message);
+    Check(not B.Totals.Value(gtfTotal).HasValue, 'no Total of the bill');
+    CheckEquals(2, LandrixGaebApplyTotals(B, nil), 'ApplyTotals: category and bill unwritten');
+    B.Free;
+    B := nil;
+    { category 01 too large, category 02 and the bill unknown: two messages }
+    Diags.Clear;
+    B := BillOf(Envelope('86', '<Item ID="I1" RNoPart="0010"><Qty>1</Qty><QU>St</QU><IT>60000000000.01</IT>' +
+      '</Item><Item ID="I2" RNoPart="0020"><Qty>1</Qty><QU>St</QU><IT>60000000000.01</IT></Item>' +
+      '</Itemlist></BoQBody></BoQCtgy><BoQCtgy ID="C2" RNoPart="02"><BoQBody><Itemlist>' +
+      '<Item ID="I3" RNoPart="0010"><Qty>1</Qty><QU>St</QU></Item>'));
+    CheckEquals(0, LandrixGaebFillMissingTotals(B, nil, Diags), 'nothing written');
+    CheckEquals(2, Diags.CountOf('GAEB-PRC-006'), 'unknown and too large apart');
+    CheckEquals(2, Integer(Diags.Count), 'no other message');
+    if Diags.Count = 2 then
+    begin
+      Check(Pos('1 total(s) left missing: the sum does not fit', Diags[0].Message + Diags[1].Message) > 0,
+        'one too large');
+      Check(Pos('2 total(s) left missing: the sum is unknown', Diags[0].Message + Diags[1].Message) > 0,
+        'two unknown');
+    end;
+    B.Free;
+    B := nil;
+    { the exact sum overflows the decimal: too large, not unknown }
+    Diags.Clear;
+    B := BillOf(Envelope('86', OverflowItems));
+    CheckEquals(0, LandrixGaebFillMissingTotals(B, nil, Diags), 'overflow: nothing written');
+    CheckEquals(1, Diags.CountOf('GAEB-PRC-006'), 'overflow reported once');
+    CheckEquals(1, Integer(Diags.Count), 'only the overflow');
+    if Diags.Count = 1 then
+      Check(Pos('does not fit', Diags[0].Message) > 0, 'overflow is too large: ' + Diags[0].Message);
+    B.Free;
+    B := nil;
+    B := BillOf(Envelope('86', '<Item ID="I1" RNoPart="0010"><Qty>1</Qty><QU>St</QU><IT>50000000000.00</IT>' +
+      '</Item><Item ID="I2" RNoPart="0020"><Qty>1</Qty><QU>St</QU><IT>50000000000.00</IT></Item>'));
+    CheckEquals(2, LandrixGaebFillMissingTotals(B, nil, nil), 'trailing zeros do not count');
+    Check(B.Totals.Value(gtfTotal).Equals(DecOf('100000000000')), 'Total of the bill');
+    B.Free;
+    B := nil;
+    { 13 digits with one fraction digit fit; a third fraction digit does not }
+    B := BillOf(Envelope('86', '<Item ID="I1" RNoPart="0010"><Qty>1</Qty><QU>St</QU><IT>-123456789012.3</IT></Item>'));
+    CheckEquals(0, LandrixGaebApplyTotals(B, nil), '13 digits written');
+    Check(B.Totals.Value(gtfTotal).Equals(DecOf('-123456789012.3')), 'negative Total with 13 digits');
+    B.Free;
+    B := nil;
+    B := BillOf(Envelope('86', '<Item ID="I1" RNoPart="0010"><Qty>1</Qty><QU>St</QU><IT>1.001</IT>' +
+      '</Item><Item ID="I2" RNoPart="0020"><Qty>1</Qty><QU>St</QU><IT>0.009</IT></Item>'));
+    CheckEquals(0, LandrixGaebApplyTotals(B, nil), '1.010 has two fraction digits');
+    Check(B.Totals.Value(gtfTotal).Equals(DecOf('1.01')), 'Total 1.01');
+    B.Free;
+    B := nil;
+    B := BillOf(Envelope('86', '<Item ID="I1" RNoPart="0010"><Qty>1</Qty><QU>St</QU><IT>1.001</IT></Item>'));
+    CheckEquals(2, LandrixGaebApplyTotals(B, nil), 'three fraction digits not written');
+    Check(not B.Totals.Value(gtfTotal).HasValue, 'no Total 1.001');
+    { complements: an empty MarkLbl takes nothing, 00 takes -0 }
+    Request := BillOf(Envelope('83',
+      '<Item ID="I1" RNoPart="0010"><Qty>1</Qty><QU>St</QU>' + DetailHead +
+      '<TextComplement Kind="Bidder" MarkLbl=""><ComplBody><p><span>A</span></p></ComplBody></TextComplement>' +
+      '<TextComplement Kind="Bidder" MarkLbl="00"><ComplBody><p><span>B</span></p></ComplBody></TextComplement>' +
+      DetailTail + '<SumDescr>Yes</SumDescr><SubDescr><SubDNo> </SubDNo>' + DetailHead + DetailTail +
+      '<Qty>2</Qty><QU>St</QU></SubDescr></Item>'));
+    Bid := BillOf(Envelope('84',
+      '<Item ID="I1" RNoPart="0010"><UP>1.00</UP><IT>1.00</IT>' + DetailHead +
+      '<TextComplement Kind="Bidder" MarkLbl=""><ComplBody><p><span>Leer</span></p></ComplBody></TextComplement>' +
+      '<TextComplement Kind="Bidder" MarkLbl="-0"><ComplBody><p><span>Null</span></p></ComplBody></TextComplement>' +
+      DetailTail + '<SubDescr><SubDNo> </SubDNo>' + DetailHead + DetailTail + '<UP>4.00</UP></SubDescr></Item>'));
+    Award := LandrixGaebBuildAward(Request, Bid, nil);
+    Item := TLandrixGaebItem(NodeAt(Award, '01.0010', False));
+    CheckEqualsGaebStr('A', Item.Complements(0).BodyText, 'no number takes nothing');
+    CheckEqualsGaebStr('Null', Item.Complements(1).BodyText, '00 takes -0');
+    CheckEquals(1, Item.SubDescriptionCount, 'one sub description');
+    if Item.SubDescriptionCount = 1 then
+      Check(not Item.SubDescriptions(0).UP.HasValue, 'a blank SubDNo takes no unit price');
+  finally
+    Award.Free;
+    Bid.Free;
+    Request.Free;
     B.Free;
     Diags.Free;
   end;
@@ -720,6 +840,7 @@ begin
   RegisterTest('Process.Totals', TestTotals);
   RegisterTest('Process.BuildAward', TestBuildAward);
   RegisterTest('Process.BuildAwardDetails', TestBuildAwardDetails);
+  RegisterTest('Process.TotalsAndNumbers', TestTotalsAndNumbers);
   RegisterTest('Process.FillWithoutBill', TestFillWithoutBill);
   RegisterTest('Process.LongParts', TestLongParts);
 end;

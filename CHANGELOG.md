@@ -52,6 +52,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the bid is reported (GAEB-PRC-007, information) and items marked as not offered are reported
   (GAEB-PRC-008, warning); findings of the internal copy no longer carry line and column of
   that buffer.
+- `LandrixGaebApplyTotals` leaves a bill whose output target is an X83 and a document without
+  a bill unchanged (result 0), as `LandrixGaebFillMissingTotals` does; both no longer write a
+  sum that does not fit `Total` (at most 13 digits, at most two of them fraction digits):
+  `LandrixGaebApplyTotals` counts it in its result, `LandrixGaebFillMissingTotals` reports it
+  apart from the unknown sums (GAEB-PRC-006). A `TotAfterDisc` present is documented to stay and count as given.
+- Award: a text complement or sub description without number no longer takes the values of
+  number 0 of the bid; `0`, `00` and `-0` still match each other.
 - GAEB DA 2000: a date or time that does not exist (31.02.2026, 25:99) is left out and
   reported (GAEB-BR-D2000-009) instead of being taken into the model.
 - GAEB DA 2000: an ordinal number (of an item or a category) longer than the breakdown
