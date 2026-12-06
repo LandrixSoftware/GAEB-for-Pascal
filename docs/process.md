@@ -108,6 +108,12 @@ the contractor of the bid. Elements of the bid that are not in the request
 (`GAEB-PRC-001`), ambiguous OZ (`GAEB-PRC-002`), item and markup item with the same OZ
 (`GAEB-PRC-003`) and markup items without markup (`GAEB-PRC-004`) are reported, as are a cash
 discount of the bid, which is not taken over (`GAEB-PRC-007`), and items the bid marks as not
-offered (`GAEB-PRC-008`; their prices are taken, the caller decides). A bid in another currency
+offered (`GAEB-PRC-008`; their prices are taken, the caller decides). Where an element of the
+bid is left out, the totals of the categories above it and of the bill are not taken, nor the
+markup amounts (`ITMarkup`, `IT`) of markup items, whose base may hold it, nor the totals of the
+categories above those markup items: like a
+category only in the request or with an ambiguous OZ, they get the `Total` computed from the award where it is known
+and fits, otherwise none (`GAEB-PRC-009`). Prices and totals the request brings along (an imported bill keeps what its phase does not
+allow) are removed: they come from the bid only. A bid in another currency
 than the request, or with another `AwardInfo/BoQID`, raises `ELandrixGaebError`. The example
 [BidToAward](../examples/BidToAward/BidToAward.dpr) shows the whole process.

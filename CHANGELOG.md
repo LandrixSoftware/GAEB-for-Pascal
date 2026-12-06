@@ -51,7 +51,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `AwardInfo/BoQID`, raises `ELandrixGaebError` instead of being taken over; a cash discount of
   the bid is reported (GAEB-PRC-007, information) and items marked as not offered are reported
   (GAEB-PRC-008, warning); findings of the internal copy no longer carry line and column of
-  that buffer.
+  that buffer. Where an element of the bid is left out (GAEB-PRC-001 to 003), the totals of
+  the categories above it and of the bill and the amounts of markup items (`ITMarkup`, `IT`)
+  and the totals of the categories above them are no longer taken from the bid; those totals and a
+  category only in the request or with an ambiguous OZ get the `Total` computed from the award
+  where it is known and fits (GAEB-PRC-009, warning). Prices and totals the request brings
+  along (an imported bill keeps what its phase does not allow) are removed.
 - `LandrixGaebApplyTotals` leaves a bill whose output target is an X83 and a document without
   a bill unchanged (result 0), as `LandrixGaebFillMissingTotals` does; both no longer write a
   sum that does not fit `Total` (at most 13 digits, at most two of them fraction digits):

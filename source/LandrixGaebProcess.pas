@@ -206,7 +206,15 @@ function LandrixGaebFillMissingTotals(ABill: TLandrixGaebBillOfQuantities; AKind
   sub descriptions (by number; a text body becomes one paragraph), markup,
   ITMarkup, discount and total of markup items, the values of the totals
   blocks of categories and of the bill (TLandrixGaebTotalField) and the
-  address of the contractor (CTR). Not taken: bidder comments, VAT parts,
+  address of the contractor (CTR). Prices and totals blocks the request
+  brings along (an imported bill keeps what its phase does not allow)
+  are removed. Where an element of the bid is left out (GAEB-PRC-001 to
+  003), the totals of the categories above it and of the bill are not
+  taken, nor ITMarkup and IT of the markup items (their base may hold
+  the element; GAEB-PRC-004 reports them), nor the totals of the
+  categories above them; like a category only in the
+  request or with an ambiguous OZ they get the Total computed from the
+  award where it is known and fits, and the warning GAEB-PRC-009. Not taken: bidder comments, VAT parts,
   totals of unit price components and other parts of the bid.
   ADiagnostics (may be nil) gets the findings of writing and reading back
   with their severity (but the replaced DP) and the warnings GAEB-PRC-001
@@ -215,7 +223,8 @@ function LandrixGaebFillMissingTotals(ABill: TLandrixGaebBillOfQuantities; AKind
   take nothing over, and GAEB-PRC-004 (markup item of the award without
   Markup or ITMarkup, which an X86 requires), the information
   GAEB-PRC-007 (the bid has a cash discount, not taken over) and the
-  warning GAEB-PRC-008 (item marked as not offered). Findings of the
+  warnings GAEB-PRC-008 (item marked as not offered) and GAEB-PRC-009
+  (Total computed from the award or missing). Findings of the
   internal copy carry no line or column. ELandrixGaebError if the
   request is no X83 or the bid no X84, if both name a currency and they
   differ, or if both carry an AwardInfo/BoQID and they differ. The result
@@ -234,7 +243,16 @@ function LandrixGaebFillMissingTotals(ABill: TLandrixGaebBillOfQuantities; AKind
   Zuschlag, ITMarkup, Nachlass und Gesamtbetrag der Zuschlagspositionen,
   die Werte der Summenbloecke von Bereichen und LV
   (TLandrixGaebTotalField) und die Anschrift des Auftragnehmers (CTR).
-  Nicht uebernommen: Bieterkommentare, Mehrwertsteueranteile, Summen der
+  Preise und Summenbloecke, die die Anfrage mitbringt (ein importiertes
+  LV behaelt, was seine Phase nicht erlaubt), werden entfernt. Wo ein
+  Element des Angebots ausgelassen wird (GAEB-PRC-001 bis 003), werden
+  die Summen der Bereiche darueber und des LV nicht uebernommen, auch
+  nicht ITMarkup und IT der Zuschlagspositionen (ihre Basis kann das
+  Element enthalten; GAEB-PRC-004 meldet sie), und nicht die Summen der
+  Bereiche darueber; wie ein
+  Bereich nur in der Anfrage oder mit mehrdeutiger OZ erhalten sie die
+  aus dem Auftrag berechnete Summe als Total, wo sie bekannt ist und
+  passt, und die Warnung GAEB-PRC-009. Nicht uebernommen: Bieterkommentare, Mehrwertsteueranteile, Summen der
   EP-Anteile und andere Teile des Angebots. ADiagnostics (darf nil sein)
   erhaelt die Meldungen von Schreiben und Zurueckliesen mit ihrer Schwere
   (ausser dem ersetzten DP) und die Warnungen GAEB-PRC-001 (Element des
@@ -243,7 +261,8 @@ function LandrixGaebFillMissingTotals(ABill: TLandrixGaebBillOfQuantities; AKind
   Elemente uebernehmen nichts, und GAEB-PRC-004 (Zuschlagsposition des
   Auftrags ohne Markup oder ITMarkup, die eine X86 verlangt), den Hinweis
   GAEB-PRC-007 (das Angebot hat ein Skonto, nicht uebernommen) und die
-  Warnung GAEB-PRC-008 (Position als nicht angeboten gekennzeichnet).
+  Warnungen GAEB-PRC-008 (Position als nicht angeboten gekennzeichnet)
+  und GAEB-PRC-009 (Total aus dem Auftrag berechnet oder fehlend).
   Meldungen der internen Kopie tragen keine Zeile und Spalte.
   ELandrixGaebError, wenn die Anfrage keine X83 oder das Angebot keine X84
   ist, wenn beide eine Waehrung nennen und diese abweichen oder wenn beide
@@ -880,15 +899,20 @@ begin
   CopyNodeComplements(AFrom, ATo);
 end;
 
-procedure CopyMarkup(AFrom, ATo: TLandrixGaebMarkupItem);
+{ AAmounts False: the amounts of the bid (ITMarkup, IT) may include an
+  element the award leaves out; only the rates are taken.
+  DE: AAmounts False: die Betraege des Angebots (ITMarkup, IT) koennen
+  ein im Auftrag ausgelassenes Element enthalten; nur die Saetze werden
+  uebernommen. }
+procedure CopyMarkup(AFrom, ATo: TLandrixGaebMarkupItem; AAmounts: Boolean);
 begin
   if AFrom.MarkupPcnt.HasValue then
     ATo.SetMarkupPcnt(AFrom.MarkupPcnt);
-  if AFrom.ITMarkup.HasValue then
+  if AAmounts and AFrom.ITMarkup.HasValue then
     ATo.SetITMarkup(AFrom.ITMarkup);
   if AFrom.DiscountPcnt.HasValue then
     ATo.SetDiscountPcnt(AFrom.DiscountPcnt);
-  if AFrom.IT.HasValue then
+  if AAmounts and AFrom.IT.HasValue then
     ATo.SetIT(AFrom.IT);
   CopyNodeComplements(AFrom, ATo);
 end;
@@ -1012,12 +1036,199 @@ begin
     Result := KeyOf(ABill.Document.Award.AwardInfo.BoQID, True);
 end;
 
+type
+  TLandrixGaebKeyArray = array of TLandrixGaebString;
+
+{ Marks the categories of the bid that hold an element left out of the
+  award (the categories enclosing ANode): their totals include an amount
+  the award does not have.
+  DE: Markiert die Bereiche des Angebots, die ein im Auftrag
+  ausgelassenes Element enthalten (die Bereiche um ANode): ihre Summen
+  enthalten einen Betrag, den der Auftrag nicht hat. }
+procedure MarkLeftOut(var AKeys: TLandrixGaebKeyArray; var ACount: Integer; ANode: TLandrixGaebNode);
+var
+  C: TLandrixGaebCategory;
+begin
+  C := ANode.Parent;
+  while C <> nil do
+  begin
+    if ACount >= Length(AKeys) then
+      SetLength(AKeys, ACount * 2 + 16);
+    AKeys[ACount] := C.OZKey;
+    Inc(ACount);
+    C := C.Parent;
+  end;
+end;
+
+{ Heap sort of the keys: O(n log n) for every order. }
+procedure SortKeys(var AKeys: TLandrixGaebKeyArray; ACount: Integer);
+
+  procedure SiftDown(ARoot, AEnd: Integer);
+  var
+    Child: Integer;
+    K: TLandrixGaebString;
+  begin
+    while 2 * ARoot + 1 < AEnd do
+    begin
+      Child := 2 * ARoot + 1;
+      if (Child + 1 < AEnd) and (AKeys[Child] < AKeys[Child + 1]) then
+        Inc(Child);
+      if not (AKeys[ARoot] < AKeys[Child]) then
+        Exit;
+      K := AKeys[ARoot];
+      AKeys[ARoot] := AKeys[Child];
+      AKeys[Child] := K;
+      ARoot := Child;
+    end;
+  end;
+
+var
+  I: Integer;
+  K: TLandrixGaebString;
+begin
+  for I := ACount div 2 - 1 downto 0 do
+    SiftDown(I, ACount);
+  for I := ACount - 1 downto 1 do
+  begin
+    K := AKeys[0];
+    AKeys[0] := AKeys[I];
+    AKeys[I] := K;
+    SiftDown(0, I);
+  end;
+end;
+
+{ True if the sorted keys hold AKey. }
+function HasKey(const AKeys: TLandrixGaebKeyArray; ACount: Integer; const AKey: TLandrixGaebString): Boolean;
+var
+  Lo, Hi, Mid: Integer;
+begin
+  Lo := 0;
+  Hi := ACount - 1;
+  while Lo < Hi do
+  begin
+    Mid := (Lo + Hi) div 2;
+    if AKeys[Mid] < AKey then
+      Lo := Mid + 1
+    else
+      Hi := Mid;
+  end;
+  Result := (Lo < ACount) and (AKeys[Lo] = AKey);
+end;
+
+{ Writes the Total computed from the award where the totals of the bid do
+  not fit it (GAEB-PRC-009).
+  DE: Schreibt die aus dem Auftrag berechnete Summe, wo die Summen des
+  Angebots nicht passen (GAEB-PRC-009). }
+procedure RecomputeTotal(AAward: TLandrixGaebBillOfQuantities; ACategory: TLandrixGaebCategory;
+  ADiagnostics: TLandrixGaebDiagnostics; const AWhy: string);
+var
+  V: TLandrixGaebDecimal;
+  TooLarge: Boolean;
+  Path: TLandrixGaebString;
+  Msg: string;
+  T: TLandrixGaebTotals;
+begin
+  if ACategory = nil then
+    T := AAward.Totals
+  else
+    T := ACategory.Totals;
+  if TotalOf(AAward, ACategory, nil, V, TooLarge) then
+  begin
+    T.SetValue(gtfTotal, V);
+    Msg := AWhy + '; Total computed from the award';
+  end
+  else if TooLarge then
+    Msg := AWhy + '; the sum does not fit Total, Total missing'
+  else
+    Msg := AWhy + '; the sum is unknown, Total missing';
+  if ADiagnostics = nil then
+    Exit;
+  if ACategory = nil then
+    Path := 'Award/BoQ/BoQInfo/Totals'
+  else
+    Path := ACategory.Path;
+  ADiagnostics.AddAt('GAEB-PRC-009', gsWarning, Path, 0, 0, -1, Msg);
+end;
+
+{ Removes every totals block of the bill, its categories and lot groups
+  (all values, VAT parts and totals of unit price components).
+  DE: Entfernt jeden Summenblock des LV, seiner Bereiche und Losgruppen
+  (alle Werte, Mehrwertsteueranteile und Summen der EP-Anteile). }
+procedure ClearAllTotals(ABill: TLandrixGaebBillOfQuantities);
+var
+  I: Integer;
+begin
+  for I := 0 to ABill.NodeCount - 1 do
+    if (ABill.Nodes(I) is TLandrixGaebCategory) and
+      (TLandrixGaebCategory(ABill.Nodes(I)).Totals.SyntaxNode <> nil) then
+      TLandrixGaebCategory(ABill.Nodes(I)).Totals.SyntaxNode.Clear;
+  if ABill.Totals.SyntaxNode <> nil then
+    ABill.Totals.SyntaxNode.Clear;
+  for I := 0 to ABill.LotGroupCount - 1 do
+    if ABill.LotGroups(I).SyntaxNode.HasTotals then
+      ABill.LotGroups(I).SyntaxNode.Totals.Clear;
+end;
+
+{ Removes the prices of every item, sub description and markup item (unit
+  prices and their components, UP110, price comparison values, discount,
+  markup, totals); the VAT rate of the request stays.
+  DE: Entfernt die Preise jeder Position, Unterbeschreibung und
+  Zuschlagsposition (Einheitspreise und ihre Anteile, UP110,
+  Preisspiegelwerte, Nachlass, Zuschlag, Gesamtbetraege); der
+  Steuersatz der Anfrage bleibt. }
+procedure ClearAllPrices(ABill: TLandrixGaebBillOfQuantities);
+var
+  I, K, N: Integer;
+  Item: TLandrixGaebItem;
+  Sub: TLandrixGaebSubDescription;
+  Markup: TLandrixGaebXmlMarkupItem;
+  Xml: TLandrixGaebXmlItem;
+begin
+  for I := 0 to ABill.NodeCount - 1 do
+    if ABill.Nodes(I) is TLandrixGaebItem then
+    begin
+      Item := TLandrixGaebItem(ABill.Nodes(I));
+      Item.ClearUP;
+      for N := 1 to 6 do
+        Item.ClearUPComp(N);
+      Item.ClearDiscountPcnt;
+      Item.ClearIT;
+      Xml := TLandrixGaebXmlItem(Item.SyntaxNode);
+      Xml.UP110.Clear;
+      Xml.UPFrom.Clear;
+      Xml.UPAvg.Clear;
+      Xml.UPTo.Clear;
+      Xml.UPWgFrom.Clear;
+      Xml.UPWgAvg.Clear;
+      Xml.UPWgTo.Clear;
+      for K := 0 to Item.SubDescriptionCount - 1 do
+      begin
+        Sub := Item.SubDescriptions(K);
+        Sub.ClearUP;
+        for N := 1 to 6 do
+          Sub.ClearUPComp(N);
+      end;
+    end
+    else if ABill.Nodes(I) is TLandrixGaebMarkupItem then
+    begin
+      TLandrixGaebMarkupItem(ABill.Nodes(I)).ClearDiscountPcnt;
+      Markup := TLandrixGaebXmlMarkupItem(ABill.Nodes(I).SyntaxNode);
+      Markup.Markup.Clear;
+      Markup.ITMarkup.Clear;
+      Markup.IT.Clear;
+    end;
+end;
+
 function LandrixGaebBuildAward(ARequest, ABid: TLandrixGaebBillOfQuantities;
   ADiagnostics: TLandrixGaebDiagnostics): TLandrixGaebBillOfQuantities;
 var
   Matching: TLandrixGaebMatching;
   I: Integer;
   M: TLandrixGaebMatch;
+  Dirty: TLandrixGaebKeyArray;
+  DirtyCount: Integer;
+  Recompute, OnlyRequest, Ambiguous: TObjectList;
+  LeftOut: Boolean;
 begin
   if ARequest.Target.Phase <> gp83 then
     raise ELandrixGaebError.Create('the request of an award must be an X83');
@@ -1032,41 +1243,97 @@ begin
   if (BoQIDOf(ARequest) <> '') and (BoQIDOf(ABid) <> '') and (BoQIDOf(ARequest) <> BoQIDOf(ABid)) then
     raise ELandrixGaebError.Create('the bid belongs to another bill (BoQID differs)');
   Result := CopyAsAward(ARequest, ADiagnostics);
+  Matching := nil;
+  Dirty := nil;
+  DirtyCount := 0;
+  Recompute := nil;
+  OnlyRequest := nil;
+  Ambiguous := nil;
   try
+    { prices and totals the request brought along (an imported bill
+      keeps what its phase does not allow) are none of the award: they
+      come from the bid only }
+    ClearAllPrices(Result);
+    ClearAllTotals(Result);
     Matching := TLandrixGaebMatching.Create(Result, ABid);
-    try
+    Recompute := TObjectList.Create(False);
+    OnlyRequest := TObjectList.Create(False);
+    Ambiguous := TObjectList.Create(False);
+    { elements of the bid that are left out: the totals above them are
+      not the totals of the award }
+    LeftOut := False;
+    for I := 0 to Matching.Count - 1 do
+    begin
+      M := Matching.Entries(I);
+      if (M.Right <> nil) and ((M.Kind in [gmkOnlyRight, gmkAmbiguous]) or
+        ((M.Kind = gmkPair) and (M.Left.Kind <> M.Right.Kind))) then
+      begin
+        LeftOut := True;
+        MarkLeftOut(Dirty, DirtyCount, M.Right);
+      end;
+    end;
+    { a markup item keeps only its rate then (see CopyMarkup): the totals
+      above it hold an amount the award does not have }
+    if LeftOut then
       for I := 0 to Matching.Count - 1 do
       begin
         M := Matching.Entries(I);
-        case M.Kind of
-          gmkPair:
-            if M.Left.Kind <> M.Right.Kind then
-              Warn(ADiagnostics, 'GAEB-PRC-003', M.Right,
-                'item and markup item with the same OZ in request and bid; nothing taken over')
-            else if M.Left is TLandrixGaebItem then
-            begin
-              CopyItem(TLandrixGaebItem(M.Right), TLandrixGaebItem(M.Left));
-              { the caller decides whether an item not offered is awarded }
-              if TLandrixGaebItem(M.Right).NotOffered then
-                Warn(ADiagnostics, 'GAEB-PRC-008', M.Left, 'item marked as not offered in the bid');
-            end
-            else if M.Left is TLandrixGaebMarkupItem then
-              CopyMarkup(TLandrixGaebMarkupItem(M.Right), TLandrixGaebMarkupItem(M.Left))
-            else
-              CopyTotals(TLandrixGaebCategory(M.Right).Totals, TLandrixGaebCategory(M.Left).Totals);
-          gmkOnlyRight:
-            Warn(ADiagnostics, 'GAEB-PRC-001', M.Right, 'element of the bid not in the request; nothing taken over');
-          gmkAmbiguous:
-            if M.Right <> nil then
-              Warn(ADiagnostics, 'GAEB-PRC-002', M.Right, 'OZ ambiguous in request or bid; nothing taken over');
-        else
-          { only in the request: stays without prices }
-        end;
+        if (M.Kind = gmkPair) and (M.Right is TLandrixGaebMarkupItem) then
+          MarkLeftOut(Dirty, DirtyCount, M.Right);
       end;
-    finally
-      Matching.Free;
+    SortKeys(Dirty, DirtyCount);
+    for I := 0 to Matching.Count - 1 do
+    begin
+      M := Matching.Entries(I);
+      case M.Kind of
+        gmkPair:
+          if M.Left.Kind <> M.Right.Kind then
+            Warn(ADiagnostics, 'GAEB-PRC-003', M.Right,
+              'item and markup item with the same OZ in request and bid; nothing taken over')
+          else if M.Left is TLandrixGaebItem then
+          begin
+            CopyItem(TLandrixGaebItem(M.Right), TLandrixGaebItem(M.Left));
+            { the caller decides whether an item not offered is awarded }
+            if TLandrixGaebItem(M.Right).NotOffered then
+              Warn(ADiagnostics, 'GAEB-PRC-008', M.Left, 'item marked as not offered in the bid');
+          end
+          else if M.Left is TLandrixGaebMarkupItem then
+            CopyMarkup(TLandrixGaebMarkupItem(M.Right), TLandrixGaebMarkupItem(M.Left), not LeftOut)
+          else if HasKey(Dirty, DirtyCount, M.Right.OZKey) then
+            Recompute.Add(M.Left)
+          else
+            CopyTotals(TLandrixGaebCategory(M.Right).Totals, TLandrixGaebCategory(M.Left).Totals);
+        gmkOnlyRight:
+          Warn(ADiagnostics, 'GAEB-PRC-001', M.Right, 'element of the bid not in the request; nothing taken over');
+        gmkAmbiguous:
+          if M.Right <> nil then
+            Warn(ADiagnostics, 'GAEB-PRC-002', M.Right, 'OZ ambiguous in request or bid; nothing taken over')
+          else if M.Left is TLandrixGaebCategory then
+            Ambiguous.Add(M.Left);
+        gmkOnlyLeft:
+          { only in the request: stays without prices; a category needs
+            its Total in an X86 }
+          if M.Left is TLandrixGaebCategory then
+            OnlyRequest.Add(M.Left);
+      else
+      end;
     end;
-    CopyTotals(ABid.Totals, Result.Totals);
+    for I := 0 to Integer(Recompute.Count) - 1 do
+      RecomputeTotal(Result, TLandrixGaebCategory(Recompute[I]), ADiagnostics,
+        'totals of the bid not taken over: elements of the bid left out');
+    for I := 0 to Integer(OnlyRequest.Count) - 1 do
+      RecomputeTotal(Result, TLandrixGaebCategory(OnlyRequest[I]), ADiagnostics, 'category not in the bid');
+    for I := 0 to Integer(Ambiguous.Count) - 1 do
+      RecomputeTotal(Result, TLandrixGaebCategory(Ambiguous[I]), ADiagnostics,
+        'OZ of the category ambiguous; totals of the bid not taken over');
+    { an award without a bill has no sum (the empty root is no known 0) }
+    if Result.Document.HasAward and Result.Document.Award.HasBoQ then
+    begin
+      if LeftOut then
+        RecomputeTotal(Result, nil, ADiagnostics, 'totals of the bid not taken over: elements of the bid left out')
+      else
+        CopyTotals(ABid.Totals, Result.Totals);
+    end;
     CopyParty(ABid.Contractor, Result.Contractor);
     { cash discount terms of the bidder are no part of the award by
       themselves }
@@ -1080,9 +1347,17 @@ begin
         not TLandrixGaebMarkupItem(Result.Nodes(I)).ITMarkup.HasValue) then
         Warn(ADiagnostics, 'GAEB-PRC-004', Result.Nodes(I), 'markup item without Markup or ITMarkup');
   except
+    Ambiguous.Free;
+    OnlyRequest.Free;
+    Recompute.Free;
+    Matching.Free;
     Result.Free;
     raise;
   end;
+  Ambiguous.Free;
+  OnlyRequest.Free;
+  Recompute.Free;
+  Matching.Free;
 end;
 
 end.

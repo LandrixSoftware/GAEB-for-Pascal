@@ -415,7 +415,14 @@ begin
     TLandrixGaebItem(Bid.AddItem(TLandrixGaebCategory(NodeAt(Bid, '02', True)), '0030')).SetUP(DecOf('1.00'));
     Diags.Clear;
     Award := LandrixGaebBuildAward(Request, Bid, Diags);
-    CheckEqualsStr(' GAEB-PRC-002 GAEB-PRC-002 GAEB-PRC-001', RuleIds(Diags), 'ambiguous twice, one new');
+    { category 02 and the bill lose the totals of the bid: 02 is computed
+      from the award (02.0010 is provisional without total), the bill is
+      unknown (01.0010 has no price) }
+    CheckEqualsStr(' GAEB-PRC-002 GAEB-PRC-002 GAEB-PRC-001 GAEB-PRC-009 GAEB-PRC-009', RuleIds(Diags),
+      'ambiguous twice, one new, totals not taken');
+    Check(TLandrixGaebCategory(NodeAt(Award, '02', True)).Totals.Value(gtfTotal).Equals(DecOf('300')),
+      'Total of 02 from the award');
+    Check(not Award.Totals.Value(gtfTotal).HasValue, 'no Total of the bill');
     Check(not TLandrixGaebItem(NodeAt(Award, '01.0010', False)).UP.HasValue, 'no price without bid item');
     Check(not TLandrixGaebItem(NodeAt(Award, '02.0010', False)).UP.HasValue, 'no price for an ambiguous OZ');
     Check(TLandrixGaebItem(NodeAt(Award, '02.0020', False)).UP.Equals(DecOf('300')), 'the other prices');
@@ -755,6 +762,274 @@ begin
   end;
 end;
 
+function PricedItem(const APart, AIT: string): string;
+begin
+  Result := '<Item ID="P' + APart + '" RNoPart="' + APart + '"><UP>' + AIT + '</UP><IT>' + AIT + '</IT></Item>';
+end;
+
+function CountedItem(const APart: string): string;
+begin
+  Result := '<Item ID="Q' + APart + '" RNoPart="' + APart + '"><Qty>1</Qty><QU>St</QU></Item>';
+end;
+
+{ As Envelope, with two category levels: ABody is the item list of
+  category 01.01. }
+function Envelope2(const ADP, ABody: string): TLandrixXmlUtf8;
+begin
+  Result := LandrixXmlStringToUtf8('<?xml version="1.0" encoding="UTF-8"?>' +
+    '<GAEB xmlns="http://www.gaeb.de/GAEB_DA_XML/DA' + ADP + '/3.3"><GAEBInfo><Version>3.3</Version>' +
+    '<VersDate>2021-05</VersDate><Date>2026-11-12</Date><ProgSystem>Test</ProgSystem></GAEBInfo>' +
+    '<PrjInfo><NamePrj>P</NamePrj></PrjInfo><Award><DP>' + ADP + '</DP><BoQ ID="B1"><BoQInfo><Name>LV</Name>' +
+    '<BoQBkdn><Type>BoQLevel</Type><Length>2</Length><Num>Yes</Num></BoQBkdn>' +
+    '<BoQBkdn><Type>BoQLevel</Type><Length>2</Length><Num>Yes</Num></BoQBkdn>' +
+    '<BoQBkdn><Type>Item</Type><Length>4</Length><Num>Yes</Num></BoQBkdn></BoQInfo>' +
+    '<BoQBody><BoQCtgy ID="C1" RNoPart="01"><BoQBody><BoQCtgy ID="C11" RNoPart="01"><BoQBody><Itemlist>' + ABody +
+    '</Itemlist></BoQBody></BoQCtgy></BoQBody></BoQCtgy></BoQBody></BoQ></Award></GAEB>');
+end;
+
+function CtgyAt(ABill: TLandrixGaebBillOfQuantities; const AOZ: TLandrixGaebString): TLandrixGaebCategory;
+begin
+  Result := TLandrixGaebCategory(NodeAt(ABill, AOZ, True));
+end;
+
+{ Totals of the award where the bid has elements the award leaves out,
+  and a category only in the request. }
+procedure TestAwardTotals;
+var
+  Request, Bid, Award: TLandrixGaebBillOfQuantities;
+  Diags: TLandrixGaebDiagnostics;
+  Ctgy: TLandrixGaebCategory;
+  LotGrp: TLandrixGaebXmlLotGrp;
+  I, N: Integer;
+
+  procedure Reset;
+  begin
+    Award.Free;
+    Award := nil;
+    Bid.Free;
+    Bid := nil;
+    Request.Free;
+    Request := nil;
+    Diags.Clear;
+  end;
+
+begin
+  Request := nil;
+  Bid := nil;
+  Award := nil;
+  Diags := TLandrixGaebDiagnostics.Create;
+  try
+    { 0030 and category 03 only in the bid: the bid says 170.00 and
+      175.00, the award holds 120.00 }
+    Request := BillOf(Envelope('83', CountedItem('0010') + CountedItem('0020')));
+    Bid := BillOf(Envelope('84', PricedItem('0010', '100.00') + PricedItem('0020', '20.00') +
+      PricedItem('0030', '50.00') + '</Itemlist></BoQBody><Totals><Total>170.00</Total></Totals></BoQCtgy>' +
+      '<BoQCtgy ID="C3" RNoPart="03"><BoQBody><Itemlist>' + PricedItem('0010', '5.00')));
+    Bid.Totals.SetValue(gtfTotal, DecOf('175.00'));
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    CheckEquals(3, Diags.CountOf('GAEB-PRC-001'), 'left out:' + RuleIds(Diags));
+    CheckEquals(2, Diags.CountOf('GAEB-PRC-009'), 'category and bill recomputed:' + RuleIds(Diags));
+    Ctgy := TLandrixGaebCategory(NodeAt(Award, '01', True));
+    Check(Ctgy.Totals.Value(gtfTotal).Equals(DecOf('120')), 'Total of 01 from the award');
+    Check(Award.Totals.Value(gtfTotal).Equals(DecOf('120')), 'Total of the bill from the award');
+    Reset;
+    { category 02 only in the request: no price, no Total (also not the
+      one the request brought), reported; 01 and the bill keep the totals
+      of the bid }
+    Request := BillOf(Envelope('83', CountedItem('0010') + '</Itemlist></BoQBody></BoQCtgy>' +
+      '<BoQCtgy ID="C2" RNoPart="02"><BoQBody><Itemlist>' + CountedItem('0010')));
+    CtgyAt(Request, '02').Totals.SetValue(gtfTotal, DecOf('77.00'));
+    { prices the request brings along (an imported P83 keeps them) }
+    TLandrixGaebItem(NodeAt(Request, '02.0010', False)).SetUP(DecOf('77.00'));
+    TLandrixGaebItem(NodeAt(Request, '02.0010', False)).SetIT(DecOf('77.00'));
+    TLandrixGaebXmlItem(NodeAt(Request, '02.0010', False).SyntaxNode).UP110 := DecOf('77.00');
+    TLandrixGaebXmlItem(NodeAt(Request, '02.0010', False).SyntaxNode).VAT := DecOf('7.00');
+    Bid := BillOf(Envelope('84', PricedItem('0010', '100.00')));
+    Ctgy := TLandrixGaebCategory(NodeAt(Bid, '01', True));
+    Ctgy.Totals.SetValue(gtfTotal, DecOf('100.00'));
+    Ctgy.Totals.SetValue(gtfTotAfterDisc, DecOf('90.00'));
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-PRC-009'), 'category only in the request:' + RuleIds(Diags));
+    Ctgy := TLandrixGaebCategory(NodeAt(Award, '01', True));
+    Check(Ctgy.Totals.Value(gtfTotAfterDisc).Equals(DecOf('90')), 'totals of 01 from the bid');
+    Ctgy := TLandrixGaebCategory(NodeAt(Award, '02', True));
+    Check(not Ctgy.Totals.Value(gtfTotal).HasValue, 'no Total of 02');
+    Check(not TLandrixGaebItem(NodeAt(Award, '02.0010', False)).IT.HasValue, 'no IT of the request');
+    Check(not TLandrixGaebItem(NodeAt(Award, '02.0010', False)).UP.HasValue, 'no UP of the request');
+    Check(not TLandrixGaebXmlItem(NodeAt(Award, '02.0010', False).SyntaxNode).UP110.HasValue,
+      'no UP110 of the request');
+    Check(TLandrixGaebXmlItem(NodeAt(Award, '02.0010', False).SyntaxNode).VAT.Equals(DecOf('7')),
+      'the VAT rate of the request stays');
+    Reset;
+
+    { a category only in the request whose sum is known: 0 }
+    Request := BillOf(Envelope('83', CountedItem('0010') + '</Itemlist></BoQBody></BoQCtgy>' +
+      '<BoQCtgy ID="C2" RNoPart="02"><BoQBody><Itemlist>' +
+      '<Item ID="Q2" RNoPart="0010"><Provis>WithoutTotal</Provis><Qty>1</Qty><QU>St</QU></Item>'));
+    Bid := BillOf(Envelope('84', PricedItem('0010', '100.00')));
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-PRC-009'), 'known sum reported:' + RuleIds(Diags));
+    Check(CtgyAt(Award, '02').Totals.Value(gtfTotal).Equals(DecOf('0')), 'Total 0 of 02');
+    Reset;
+
+    { only an ambiguous OZ in the bid: 01 recomputed (unknown) }
+    Request := BillOf(Envelope('83', CountedItem('0010') + CountedItem('0020')));
+    Bid := BillOf(Envelope('84', PricedItem('0010', '1.00') + '<Item ID="X" RNoPart="0010"><IT>2.00</IT></Item>' +
+      PricedItem('0020', '3.00')));
+    CtgyAt(Bid, '01').Totals.SetValue(gtfTotal, DecOf('6.00'));
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    CheckEquals(0, Diags.CountOf('GAEB-PRC-001'), 'nothing only in the bid:' + RuleIds(Diags));
+    Check(Diags.CountOf('GAEB-PRC-002') > 0, 'ambiguous:' + RuleIds(Diags));
+    CheckEquals(2, Diags.CountOf('GAEB-PRC-009'), 'ambiguous: 01 and the bill:' + RuleIds(Diags));
+    Check(not CtgyAt(Award, '01').Totals.Value(gtfTotal).HasValue, 'not the 6.00 of the bid');
+    Reset;
+
+    { only an item against a markup item: 01 recomputed (unknown) }
+    Request := BillOf(Envelope('83', CountedItem('0010') + CountedItem('0020')));
+    Bid := BillOf(Envelope('84', '<MarkupItem ID="M" RNoPart="0010"><IT>2.00</IT></MarkupItem>' +
+      PricedItem('0020', '3.00')));
+    CtgyAt(Bid, '01').Totals.SetValue(gtfTotal, DecOf('5.00'));
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    CheckEquals(0, Diags.CountOf('GAEB-PRC-001'), 'nothing only in the bid:' + RuleIds(Diags));
+    CheckEquals(1, Diags.CountOf('GAEB-PRC-003'), 'item against markup item:' + RuleIds(Diags));
+    CheckEquals(2, Diags.CountOf('GAEB-PRC-009'), 'kinds: 01 and the bill:' + RuleIds(Diags));
+    Check(not CtgyAt(Award, '01').Totals.Value(gtfTotal).HasValue, 'not the 5.00 of the bid');
+    Reset;
+
+    { nested: 01.01.0020 only in the bid; 01.01 and 01 recomputed }
+    Request := BillOf(Envelope2('83', CountedItem('0010')));
+    Bid := BillOf(Envelope2('84', PricedItem('0010', '10.00') + PricedItem('0020', '5.00')));
+    CtgyAt(Bid, '01.01').Totals.SetValue(gtfTotal, DecOf('15.00'));
+    CtgyAt(Bid, '01').Totals.SetValue(gtfTotal, DecOf('15.00'));
+    { totals the request brings along do not count }
+    CtgyAt(Request, '01.01').Totals.SetValue(gtfTotalLSUM, DecOf('77.00'));
+    CtgyAt(Request, '01.01').Totals.SetValue(gtfVATAmount, DecOf('7.00'));
+    CtgyAt(Request, '01.01').Totals.SyntaxNode.VATPart.Add.VATAmount := DecOf('7.00');
+    CtgyAt(Request, '01.01').Totals.SyntaxNode.TotalNetUpComp.UpComp1 := DecOf('3.00');
+    Request.Totals.SetValue(gtfTotal, DecOf('77.00'));
+    Request.Totals.SyntaxNode.VATPart.Add.VATAmount := DecOf('7.00');
+    LotGrp := Request.Document.Award.BoQ.LotGrp.Add;
+    LotGrp.LotGrNo := '1';
+    LotGrp.Totals.Total := DecOf('77.00');
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    CheckEquals(3, Diags.CountOf('GAEB-PRC-009'), 'nested: 01.01, 01 and the bill:' + RuleIds(Diags));
+    Check(CtgyAt(Award, '01.01').Totals.Value(gtfTotal).Equals(DecOf('10')), 'Total of 01.01');
+    Check(CtgyAt(Award, '01').Totals.Value(gtfTotal).Equals(DecOf('10')), 'Total of 01, not 15');
+    Check(Award.Totals.Value(gtfTotal).Equals(DecOf('10')), 'Total of the bill');
+    Check(not CtgyAt(Award, '01.01').Totals.Value(gtfTotalLSUM).HasValue, 'no TotalLSUM of the request');
+    Check(not CtgyAt(Award, '01.01').Totals.Value(gtfVATAmount).HasValue, 'no VATAmount of the request');
+    Check(not CtgyAt(Award, '01.01').Totals.SyntaxNode.HasVATPart, 'no VATPart of the request');
+    Check(not CtgyAt(Award, '01.01').Totals.SyntaxNode.HasTotalNetUpComp, 'no TotalNetUpComp of the request');
+    Check((Award.Totals.SyntaxNode = nil) or not Award.Totals.SyntaxNode.HasVATPart,
+      'no VATPart of the bill of the request');
+    CheckEquals(1, Integer(Award.Document.Award.BoQ.LotGrp.Count), 'the lot group stays');
+    if Award.Document.Award.BoQ.LotGrp.Count = 1 then
+      Check(not Award.Document.Award.BoQ.LotGrp[0].HasTotals, 'no totals of the lot group of the request');
+    Reset;
+
+    { a top-level category only in the bid: only the bill is recomputed,
+      01 keeps the totals of the bid and counts with TotAfterDisc }
+    Request := BillOf(Envelope('83', CountedItem('0010')));
+    Bid := BillOf(Envelope('84', PricedItem('0010', '10.00') + '</Itemlist></BoQBody></BoQCtgy>' +
+      '<BoQCtgy ID="C3" RNoPart="03"><BoQBody><Itemlist>'));
+    CtgyAt(Bid, '01').Totals.SetValue(gtfTotal, DecOf('10.00'));
+    CtgyAt(Bid, '01').Totals.SetValue(gtfTotAfterDisc, DecOf('9.00'));
+    Bid.Totals.SetValue(gtfTotal, DecOf('99.00'));
+    CtgyAt(Request, '01').Totals.SetValue(gtfTotalLSUM, DecOf('77.00'));
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-PRC-001'), 'category 03:' + RuleIds(Diags));
+    CheckEquals(1, Diags.CountOf('GAEB-PRC-009'), 'only the bill:' + RuleIds(Diags));
+    Check(CtgyAt(Award, '01').Totals.Value(gtfTotAfterDisc).Equals(DecOf('9')), 'TotAfterDisc of 01 kept');
+    Check(Award.Totals.Value(gtfTotal).Equals(DecOf('9')), 'Total of the bill, not 99 or 77');
+    Check(not CtgyAt(Award, '01').Totals.Value(gtfTotalLSUM).HasValue, 'no TotalLSUM of the request');
+    Reset;
+
+    { category 02 twice in the request and not in the bid: both get their
+      known sum 0 }
+    Request := BillOf(Envelope('83', CountedItem('0010') + '</Itemlist></BoQBody></BoQCtgy>' +
+      '<BoQCtgy ID="C2" RNoPart="02"><BoQBody><Itemlist>' +
+      '<Item ID="Q2" RNoPart="0010"><Provis>WithoutTotal</Provis><Qty>1</Qty><QU>St</QU></Item>' +
+      '</Itemlist></BoQBody></BoQCtgy><BoQCtgy ID="C3" RNoPart="02"><BoQBody><Itemlist>' +
+      '<Item ID="Q3" RNoPart="0010"><Provis>WithoutTotal</Provis><Qty>1</Qty><QU>St</QU></Item>'));
+    Bid := BillOf(Envelope('84', PricedItem('0010', '100.00')));
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    CheckEquals(2, Diags.CountOf('GAEB-PRC-009'), 'both ambiguous categories:' + RuleIds(Diags));
+    N := 0;
+    for I := 0 to Award.NodeCount - 1 do
+      if (Award.Nodes(I) is TLandrixGaebCategory) and
+        TLandrixGaebCategory(Award.Nodes(I)).Totals.Value(gtfTotal).Equals(DecOf('0')) then
+        Inc(N);
+    CheckEquals(2, N, 'both categories 02 with Total 0');
+    Reset;
+
+    { nothing left out: the bill totals of the bid are copied }
+    Request := BillOf(Envelope('83', CountedItem('0010')));
+    Bid := BillOf(Envelope('84', PricedItem('0010', '10.00')));
+    { not the sum of the items: copied as the bid says, not recomputed }
+    Bid.Totals.SetValue(gtfTotal, DecOf('12.00'));
+    Request.Totals.SetValue(gtfTotal, DecOf('77.00'));
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    CheckEquals(0, Diags.CountOf('GAEB-PRC-009'), 'nothing left out:' + RuleIds(Diags));
+    Check(Award.Totals.Value(gtfTotal).Equals(DecOf('12')), 'bill total of the bid');
+    Reset;
+
+    { 10 % markup on the category; 0030 (50.00) only in the bid: the
+      amounts of the markup item (150.00, 15.00) are not taken }
+    Request := BillOf(Envelope('83', CountedItem('0010') +
+      '<MarkupItem ID="M1" RNoPart="0020"><MarkupType>AllInCat</MarkupType>' + DetailHead + DetailTail +
+      '</MarkupItem>'));
+    Bid := BillOf(Envelope('84', PricedItem('0010', '100.00') + PricedItem('0030', '50.00') +
+      '<MarkupItem ID="M1" RNoPart="0020"><ITMarkup>150.00</ITMarkup><Markup>10.000</Markup>' +
+      '<IT>15.00</IT></MarkupItem>'));
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    Check(TLandrixGaebMarkupItem(NodeAt(Award, '01.0020', False)).MarkupPcnt.Equals(DecOf('10')), 'the rate');
+    Check(not TLandrixGaebMarkupItem(NodeAt(Award, '01.0020', False)).ITMarkup.HasValue, 'no ITMarkup');
+    Check(not TLandrixGaebMarkupItem(NodeAt(Award, '01.0020', False)).IT.HasValue, 'no IT of the markup');
+    CheckEquals(1, Diags.CountOf('GAEB-PRC-004'), 'reported:' + RuleIds(Diags));
+    Check(not CtgyAt(Award, '01').Totals.Value(gtfTotal).HasValue, 'not 115.00');
+    Reset;
+
+    { 01.0020 only in the bid, a markup item in 02: its amount is not
+      taken, so the totals of 02 (with the markup) are not either }
+    Request := BillOf(Envelope('83', CountedItem('0010') + '</Itemlist></BoQBody></BoQCtgy>' +
+      '<BoQCtgy ID="C2" RNoPart="02"><BoQBody><Itemlist>' + '<Item ID="Q2" RNoPart="0010"><Qty>1</Qty><QU>St</QU></Item>' +
+      '<MarkupItem ID="M2" RNoPart="0020"><MarkupType>AllInCat</MarkupType>' + DetailHead + DetailTail +
+      '</MarkupItem>'));
+    Bid := BillOf(Envelope('84', PricedItem('0010', '10.00') + PricedItem('0020', '5.00') +
+      '</Itemlist></BoQBody></BoQCtgy><BoQCtgy ID="C2" RNoPart="02"><BoQBody><Itemlist>' +
+      '<Item ID="P2" RNoPart="0010"><UP>100.00</UP><IT>100.00</IT></Item>' +
+      '<MarkupItem ID="M2" RNoPart="0020"><ITMarkup>100.00</ITMarkup><Markup>10.000</Markup>' +
+      '<IT>10.00</IT></MarkupItem>'));
+    CtgyAt(Bid, '02').Totals.SetValue(gtfTotal, DecOf('110.00'));
+    CtgyAt(Bid, '02').Totals.SetValue(gtfTotAfterDisc, DecOf('110.00'));
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-PRC-001'), 'left out:' + RuleIds(Diags));
+    Check(not TLandrixGaebMarkupItem(NodeAt(Award, '02.0020', False)).IT.HasValue, 'no IT of the markup in 02');
+    Check(not CtgyAt(Award, '02').Totals.Value(gtfTotal).HasValue, 'no Total of 02');
+    Check(not CtgyAt(Award, '02').Totals.Value(gtfTotAfterDisc).HasValue, 'no TotAfterDisc of 02');
+    Check(not Award.Totals.Value(gtfTotal).HasValue, 'no Total of the bill, not 120.00');
+    CheckEquals(3, Diags.CountOf('GAEB-PRC-009'), '01, 02 and the bill:' + RuleIds(Diags));
+    Reset;
+
+    { a request without a bill: no bill, no totals in the award }
+    Request := BillOf(LandrixXmlStringToUtf8('<?xml version="1.0" encoding="UTF-8"?>' +
+      '<GAEB xmlns="http://www.gaeb.de/GAEB_DA_XML/DA83/3.3"><GAEBInfo><Version>3.3</Version>' +
+      '<VersDate>2021-05</VersDate><Date>2026-11-12</Date><ProgSystem>Test</ProgSystem></GAEBInfo>' +
+      '<PrjInfo><NamePrj>P</NamePrj></PrjInfo><Award><DP>83</DP></Award></GAEB>'));
+    Bid := BillOf(Envelope('84', ''));
+    Bid.Remove(CtgyAt(Bid, '01'));
+    Bid.Totals.SetValue(gtfTotal, DecOf('10.00'));
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    Check(not Award.Document.Award.HasBoQ, 'no BoQ created');
+    Check(not Award.Totals.Exists, 'no totals');
+  finally
+    Award.Free;
+    Bid.Free;
+    Request.Free;
+    Diags.Free;
+  end;
+end;
+
 function GaebToStr(const S: TLandrixGaebString): string;
 begin
   Result := LandrixXmlUtf8ToString(LandrixXmlWideToUtf8(S));
@@ -841,6 +1116,7 @@ begin
   RegisterTest('Process.BuildAward', TestBuildAward);
   RegisterTest('Process.BuildAwardDetails', TestBuildAwardDetails);
   RegisterTest('Process.TotalsAndNumbers', TestTotalsAndNumbers);
+  RegisterTest('Process.AwardTotals', TestAwardTotals);
   RegisterTest('Process.FillWithoutBill', TestFillWithoutBill);
   RegisterTest('Process.LongParts', TestLongParts);
 end;

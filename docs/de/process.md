@@ -111,6 +111,12 @@ Anfrage stehen (`GAEB-PRC-001`), mehrdeutige OZ (`GAEB-PRC-002`), Position und Z
 mit derselben OZ (`GAEB-PRC-003`) und Zuschlagspositionen ohne Zuschlag (`GAEB-PRC-004`), außerdem
 ein Skonto des Angebots, das nicht übernommen wird (`GAEB-PRC-007`), und Positionen, die das
 Angebot als nicht angeboten kennzeichnet (`GAEB-PRC-008`; ihre Preise werden übernommen, der
-Aufrufer entscheidet). Ein Angebot in einer anderen Währung als die Anfrage oder mit einer
+Aufrufer entscheidet). Wird ein Element des Angebots ausgelassen, werden die Summen der Bereiche
+darüber und des LV nicht übernommen, auch nicht die Zuschlagsbeträge (`ITMarkup`, `IT`) der
+Zuschlagspositionen, deren Basis es enthalten kann, und nicht die Summen der Bereiche über diesen
+Zuschlagspositionen: Wie ein Bereich nur in der Anfrage oder mit mehrdeutiger OZ
+erhalten sie die aus dem
+Auftrag berechnete Summe als `Total`, wo sie bekannt ist und passt, sonst keine (`GAEB-PRC-009`). Preise und Summen, die die Anfrage mitbringt (ein importiertes LV behält, was seine Phase nicht
+erlaubt), werden entfernt: Sie kommen nur aus dem Angebot. Ein Angebot in einer anderen Währung als die Anfrage oder mit einer
 anderen `AwardInfo/BoQID` löst `ELandrixGaebError` aus. Das
 Beispiel [BidToAward](../../examples/BidToAward/BidToAward.dpr) zeigt den ganzen Ablauf.
