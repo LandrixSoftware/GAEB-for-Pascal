@@ -139,13 +139,14 @@ type
   decides the character set from the bytes (see above); gcsAnsi, gcsOem or
   gcsUnicode (UTF-8) override it. AOemCodePage is the code page of OEM
   (gcpCp850 or gcpCp437). Raises ELandrixGaebError when the input holds no
-  record or is larger than MaxInt div 2 bytes. ADiagnostics may be nil.
+  record, holds more than 8388608 records or is larger than MaxInt div 2
+  bytes. ADiagnostics may be nil.
   DE: Liest die Saetze einer GAEB-90-Datei aus Buffer. ACharset gcsUnknown
   bestimmt den Zeichensatz aus den Bytes (siehe oben); gcsAnsi, gcsOem
   oder gcsUnicode (UTF-8) ueberschreiben ihn. AOemCodePage ist die
   Codepage von OEM (gcpCp850 oder gcpCp437). Loest ELandrixGaebError aus,
-  wenn die Eingabe keinen Satz enthaelt oder groesser als MaxInt div 2
-  Bytes ist. ADiagnostics darf nil sein. }
+  wenn die Eingabe keinen Satz enthaelt, mehr als 8388608 Saetze hat oder
+  groesser als MaxInt div 2 Bytes ist. ADiagnostics darf nil sein. }
 function LandrixGaebDA90Parse(Buffer: Pointer; Size: Integer;
   ACharset: TLandrixGaebCharset; AOemCodePage: TLandrixGaebCodePage;
   ADiagnostics: TLandrixGaebDiagnostics): TLandrixGaebDA90Document;
@@ -170,6 +171,10 @@ const
   RuleNumbers = 'GAEB-BR-D90-002';
   { largest input the reader takes (bytes) }
   MaxInputSize = MaxInt div 2;
+  { most records the reader keeps: their index takes 20 bytes each, so
+    many tiny lines cannot ask for more memory than this budget allows
+    (a file of 80-column records reaches it only at 670 MB) }
+  MaxRecords = 8 * 1024 * 1024;
 
 { ---- document ---- }
 
@@ -205,11 +210,17 @@ var
 begin
   if FCount >= Length(FStart) then
   begin
-    SetLength(FStart, 2 * FCount + 64);
-    SetLength(FLen, 2 * FCount + 64);
-    SetLength(FCols, 2 * FCount + 64);
-    SetLength(FLine, 2 * FCount + 64);
-    SetLength(FNumber, 2 * FCount + 64);
+    if FCount >= MaxRecords then
+      raise ELandrixGaebError.Create('GAEB 90, line ' + IntToStr(ALine) + ': more than ' +
+        IntToStr(MaxRecords) + ' records');
+    N := 2 * FCount + 64;
+    if N > MaxRecords then
+      N := MaxRecords;
+    SetLength(FStart, N);
+    SetLength(FLen, N);
+    SetLength(FCols, N);
+    SetLength(FLine, N);
+    SetLength(FNumber, N);
   end;
   FStart[FCount] := AStart;
   FLen[FCount] := ALen;

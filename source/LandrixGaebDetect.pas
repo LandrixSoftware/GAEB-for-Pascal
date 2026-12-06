@@ -206,37 +206,6 @@ begin
   Result := (C >= '0') and (C <= '9');
 end;
 
-{ Number of characters of P[0..Len-1] when it is valid UTF-8 (as
-  LandrixXmlDecodeUtf8 decodes it, like the record reader) with at least one
-  multi-byte sequence, -1 otherwise. }
-function Utf8Columns(P: PAnsiChar; Len: Integer): Integer;
-var
-  I, N, Count: Integer;
-  CP: Cardinal;
-  Multi: Boolean;
-begin
-  Result := -1;
-  Count := 0;
-  Multi := False;
-  I := 0;
-  while I < Len do
-  begin
-    if Ord(P[I]) < $80 then
-      N := 1
-    else
-    begin
-      N := LandrixXmlDecodeUtf8(P + I, Len - I, CP);
-      if N <= 0 then
-        Exit;
-      Multi := True;
-    end;
-    Inc(I, N);
-    Inc(Count);
-  end;
-  if Multi then
-    Result := Count;
-end;
-
 { Characters of P[0..Len-1] read as UTF-8 the way the record reader reads
   a file with a byte order mark: a byte that cannot be decoded is one
   character. }
@@ -262,31 +231,16 @@ begin
   end;
 end;
 
-{ Columns of a GAEB 90 line: after a UTF-8 byte order mark (ABom) its
-  characters; otherwise its characters when it is valid UTF-8 with
-  multi-byte sequences, else its bytes. }
-function DA90Columns(P: PAnsiChar; Len: Integer; ABom: Boolean): Integer;
-begin
-  if Len <= 80 then
-    Result := Len
-  else if ABom then
-    Result := Utf8LenientColumns(P, Len)
-  else
-    Result := Utf8Columns(P, Len);
-  if Result < 0 then
-    Result := Len;
-end;
-
 { True if Line (without line end) looks like a GAEB 90 record: 80 columns
-  (characters of a UTF-8 line, see DA90Columns), record number in columns 75-80, record
-  type in columns 1-2 (two digits, or T and a digit for the text records
-  T0/T1/T9). }
-function IsDA90Record(P: PAnsiChar; Len: Integer; ABom: Boolean): Boolean;
+  (characters when the buffer is read as UTF-8, AUtf8, else bytes),
+  record number in columns 75-80, record type in columns 1-2 (two digits,
+  or T and a digit for the text records T0/T1/T9). }
+function IsDA90Record(P: PAnsiChar; Len: Integer; AUtf8: Boolean): Boolean;
 var
   I: Integer;
 begin
   Result := False;
-  if (Len < 80) or (DA90Columns(P, Len, ABom) <> 80) then
+  if (Len < 80) or ((Len > 80) and not AUtf8) or ((Len > 80) and (Utf8LenientColumns(P, Len) <> 80)) then
     Exit;
   for I := Len - 6 to Len - 1 do
     if not IsDigit(P[I]) then
@@ -331,13 +285,100 @@ end;
 
 { LandrixGaebDetectFormat; when AIsPrefix, the last line of a GAEB 90
   buffer may go on behind it and does not count as a record. }
+function CharBoundary(P: PAnsiChar; Size: Integer): Integer; forward;
+
+{ True if a GAEB 90 buffer is read as UTF-8, decided once for the whole
+  buffer as the record reader does: after a byte order mark, or when all
+  of it is valid UTF-8 (pure ASCII counts the same either way). A prefix
+  may end inside a character: the bytes after its last complete character
+  must be the start of one. }
+function DA90IsUtf8(P: PAnsiChar; Size: Integer; ABom, AIsPrefix: Boolean): Boolean;
+var
+  Len, Need, I, Bad, Lo, Hi: Integer;
+  B: Byte;
+begin
+  Result := True;
+  if ABom then
+    Exit;
+  Len := Size;
+  if AIsPrefix then
+    Len := CharBoundary(P, Size);
+  if Len < Size then
+  begin
+    B := Ord(P[Len]);
+    if (B >= $C2) and (B <= $DF) then
+      Need := 2
+    else if (B >= $E0) and (B <= $EF) then
+      Need := 3
+    else if (B >= $F0) and (B <= $F4) then
+      Need := 4
+    else
+      Need := 0;
+    if Size - Len >= Need then
+    begin
+      Result := False;
+      Exit;
+    end;
+    { the second byte of E0, ED, F0 and F4 has a narrower range }
+    for I := Len + 1 to Size - 1 do
+    begin
+      Lo := $80;
+      Hi := $BF;
+      if I = Len + 1 then
+        if B = $E0 then
+          Lo := $A0
+        else if B = $ED then
+          Hi := $9F
+        else if B = $F0 then
+          Lo := $90
+        else if B = $F4 then
+          Hi := $8F;
+      if (Ord(P[I]) < Lo) or (Ord(P[I]) > Hi) then
+      begin
+        Result := False;
+        Exit;
+      end;
+    end;
+  end;
+  Result := LandrixXmlValidateUtf8Buf(P, Len, Bad);
+end;
+
+{ True if the record P[0..Len-1] holds nothing but spaces, NUL and
+  Ctrl-Z; the caller passes its first 80 columns: the record reader skips
+  such a line as blank whatever follows column 80. }
+function DA90Blank(P: PAnsiChar; Len: Integer): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 0 to Len - 1 do
+    if (P[I] <> ' ') and (P[I] <> #0) and (P[I] <> #26) then
+      Exit;
+  Result := True;
+end;
+
 function DetectFormatOf(Buffer: Pointer; Size: Integer; AIsPrefix: Boolean): TLandrixGaebFormat;
 const
   BeginTag = '#begin[gaeb]';
+  { five records of 80 characters of up to four bytes, chained }
+  DA90ProbeLine = 5 * (4 * 80 + 2);
+  { bytes the probe looks at to decide UTF-8: the records it reads lie
+    in front, a file is decided for good by the record reader }
+  DA90ProbeUtf8 = 65536;
 var
-  P, Stop, LineStart: PAnsiChar;
-  I, Lines, Matches: Integer;
-  Same, Bom: Boolean;
+  P, Stop, LineStart, Rec: PAnsiChar;
+  I, Lines, Matches, Rest, Len, Off: Integer;
+  Same, Bom, Cut, Utf8, Decided, Long: Boolean;
+
+  { the decision on the first DA90ProbeUtf8 bytes, as for a prefix }
+  function ProbeUtf8: Boolean;
+  begin
+    if Size > DA90ProbeUtf8 then
+      Result := DA90IsUtf8(PAnsiChar(Buffer), DA90ProbeUtf8, Bom, True)
+    else
+      Result := DA90IsUtf8(PAnsiChar(Buffer), Size, Bom, AIsPrefix);
+  end;
+
 begin
   Result := gfUnknown;
   if Size <= 0 then
@@ -398,29 +439,88 @@ begin
       Exit;
     end;
   end;
-  { GAEB 90: records of 80 columns; CR, LF and NUL separate records (NUL
-    glued records occur in practice). One of the first five lines must be a
-    record: parts of split files may start with a foreign line. A UTF-8
-    byte order mark is skipped. }
+  { GAEB 90: records of 80 columns, cut as the record reader cuts them:
+    CR and LF end a line, NUL NUL in columns 81 and 82 chains records on
+    one line, NUL and Ctrl-Z at the end of a record are dropped, records
+    of spaces, NUL and Ctrl-Z only are blank lines and do not count. One
+    of the first five records must be a record of GAEB 90: parts of split
+    files may start with a foreign line. A UTF-8 byte order mark is
+    skipped. A line without a line end is looked at up to DA90ProbeLine
+    bytes, enough for the five records of a chain. }
   P := PAnsiChar(Buffer);
   Bom := (Size >= 3) and (P[0] = #$EF) and (P[1] = #$BB) and (P[2] = #$BF);
   if Bom then
     Inc(P, 3);
+  if AIsPrefix then
+    Stop := PAnsiChar(Buffer) + CharBoundary(PAnsiChar(Buffer), Size);
   Lines := 0;
   Matches := 0;
+  Utf8 := False;
+  Decided := False;
   LineStart := P;
-  while (P <= Stop) and (Lines < 5) do
+  while (P <= Stop) and (Lines < 5) and (Matches = 0) do
   begin
-    if (P = Stop) or (P^ in [#0, #10, #13, #26]) then
+    Long := (P < Stop) and (Integer(P - LineStart) >= DA90ProbeLine);
+    if (P = Stop) or (P^ = #10) or (P^ = #13) or Long then
     begin
-      if (P = Stop) and AIsPrefix then
-        Break;
-      if P > LineStart then
+      { the last record of a line cut off at the end of a prefix does not
+        count; records chained before it do }
+      Cut := AIsPrefix and (P = Stop);
+      Rec := LineStart;
+      Rest := Integer(P - LineStart);
+      while (Rest > 0) and (Lines < 5) and (Matches = 0) do
       begin
-        Inc(Lines);
-        if IsDA90Record(LineStart, Integer(P - LineStart), Bom) then
-          Inc(Matches);
+        Len := Rest;
+        Off := Rest;
+        if not Bom and (Rest > 81) and (Rec[80] = #0) and (Rec[81] = #0) then
+        begin
+          { records of 80 bytes chained: no need to decide the encoding
+            (after a byte order mark the columns are characters) }
+          Len := 80;
+          Off := 80;
+        end
+        else if Rest > 80 then
+        begin
+          { the encoding matters only for a line longer than a record }
+          if not Decided then
+          begin
+            Utf8 := ProbeUtf8;
+            Decided := True;
+          end;
+          Off := DA90ColumnOffset(Rec, Rest, 81, Utf8);
+          if (Off + 1 < Rest) and (Rec[Off] = #0) and (Rec[Off + 1] = #0) then
+            Len := Off
+          else if Utf8 and (Rest > 81) and (Rec[80] = #0) and (Rec[81] = #0) then
+            { a prefix decided as UTF-8 may belong to a one-byte file:
+              records of 80 bytes chained }
+            Len := 80;
+        end;
+        if (Len = Rest) and Cut then
+          Break;
+        if Off > Len then
+          Off := Len;
+        if not DA90Blank(Rec, Off) then
+        begin
+          Inc(Lines);
+          { Ctrl-Z, NUL and spaces behind the last record end the file }
+          I := Len;
+          while (I > 0) and ((Rec[I - 1] = #0) or (Rec[I - 1] = #26) or (Rec[I - 1] = ' ')) do
+            Dec(I);
+          if (I > 80) and not Decided then
+          begin
+            Utf8 := ProbeUtf8;
+            Decided := True;
+          end;
+          if IsDA90Record(Rec, I, Utf8) then
+            Inc(Matches);
+        end;
+        if Len = Rest then
+          Break;
+        Inc(Rec, Len + 2);
+        Dec(Rest, Len + 2);
       end;
+      if Long then
+        Break;
       LineStart := P + 1;
     end;
     Inc(P);
@@ -1225,12 +1325,36 @@ procedure DetectDA90(Buffer: Pointer; Size: Integer; AIsPrefix: Boolean;
 var
   P, Stop, LineStart, Rec: PAnsiChar;
   Len, Rest, Off: Integer;
-  Found, Cut, Utf8, Bom: Boolean;
+  Found, Cut, Utf8, Bom, Bytes, Decided, SegUtf8: Boolean;
+
+  { True if the columns of the record at Rec count characters: only a
+    record with a byte from $80 in its first 81 columns needs the decision
+    on the buffer, taken once when first needed }
+  function RecordUtf8: Boolean;
+  var
+    I, N: Integer;
+  begin
+    Result := Utf8;
+    if Decided then
+      Exit;
+    N := Rest;
+    if N > 4 * 81 then
+      N := 4 * 81;
+    for I := 0 to N - 1 do
+      if Ord(Rec[I]) >= $80 then
+      begin
+        Utf8 := DA90IsUtf8(PAnsiChar(Buffer), Size, Bom, AIsPrefix);
+        Decided := True;
+        Result := Utf8;
+        Exit;
+      end;
+    Result := False;
+  end;
 
   function TwoDigits(AColumn: Integer): string;
   begin
     Result := '';
-    Off := DA90ColumnOffset(Rec, Len, AColumn, Utf8);
+    Off := DA90ColumnOffset(Rec, Len, AColumn, SegUtf8 and not Bytes);
     if (Off >= 0) and (Off + 1 < Len) and IsDigit(Rec[Off]) and IsDigit(Rec[Off + 1]) then
       Result := Chr(Ord(Rec[Off])) + Chr(Ord(Rec[Off + 1]));
   end;
@@ -1247,6 +1371,11 @@ begin
     fail on a sequence cut off }
   if AIsPrefix then
     Stop := PAnsiChar(Buffer) + CharBoundary(PAnsiChar(Buffer), Size);
+  { the encoding is decided once for the buffer, as the record reader
+    decides it for the file (a prefix on what it holds), but only when a
+    record needs it; after a byte order mark it is UTF-8 }
+  Utf8 := Bom;
+  Decided := Bom;
   while (P <= Stop) and not Found do
   begin
     if (P = Stop) or (P^ in [#10, #13]) then
@@ -1256,17 +1385,22 @@ begin
       Cut := AIsPrefix and (P = Stop);
       Rec := LineStart;
       Rest := Integer(P - LineStart);
-      { the encoding is decided once per line: deciding it per chained
-        record would read the rest of the line again each time; after a
-        byte order mark, as for the record reader, it is UTF-8 (a byte
-        that cannot be decoded is one column) }
-      Utf8 := Bom or (Utf8Columns(Rec, Rest) >= 0);
       while Rest > 0 do
       begin
         Len := Rest;
-        Off := DA90ColumnOffset(Rec, Rest, 81, Utf8);
+        Bytes := False;
+        SegUtf8 := RecordUtf8;
+        Off := DA90ColumnOffset(Rec, Rest, 81, SegUtf8);
         if (Off + 1 < Rest) and (Rec[Off] = #0) and (Rec[Off + 1] = #0) then
-          Len := Off;
+          Len := Off
+        else if SegUtf8 and (Rest > 81) and (Rec[80] = #0) and (Rec[81] = #0) then
+        begin
+          { as for the format: a prefix decided as UTF-8 may belong to a
+            one-byte file with records of 80 bytes chained; its columns
+            are bytes }
+          Len := 80;
+          Bytes := True;
+        end;
         if (Len = Rest) and Cut then
           Break;
         if (Len >= 2) and (Rec[0] = '0') and (Rec[1] = '0') then

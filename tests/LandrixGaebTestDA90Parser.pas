@@ -559,6 +559,40 @@ end;
 
 { Input is untrusted: many tiny lines, one huge line and long runs of NUL
   must stay linear. }
+{ More tiny records than the reader keeps: a clean error, not a memory
+  error. }
+procedure TestRecordLimit;
+var
+  S: AnsiString;
+  I: Integer;
+  Raised: Boolean;
+  D: TLandrixGaebDA90Document;
+begin
+  S := '';
+  SetLength(S, 2 * (8 * 1024 * 1024 + 1));
+  for I := 1 to Length(S) do
+    if Odd(I) then
+      S[I] := 'x'
+    else
+      S[I] := #10;
+  Raised := False;
+  try
+    Parse(S, nil).Free;
+  except
+    on E: ELandrixGaebError do
+      Raised := Pos('more than 8388608 records', E.Message) > 0;
+  end;
+  Check(Raised, 'record limit');
+  { exactly at the limit: read }
+  SetLength(S, 2 * 8 * 1024 * 1024);
+  D := Parse(S, nil);
+  try
+    CheckEquals(8 * 1024 * 1024, D.Count, 'records at the limit');
+  finally
+    D.Free;
+  end;
+end;
+
 procedure TestLargeInput;
 var
   S, R: AnsiString;
@@ -723,6 +757,7 @@ begin
   RegisterTest('DA90Parser.Rejected', TestRejected);
   RegisterTest('DA90Parser.Stream', TestStream);
   RegisterTest('DA90Parser.LargeInput', TestLargeInput);
+  RegisterTest('DA90Parser.RecordLimit', TestRecordLimit);
   RegisterTest('Local.DA90Parse', TestLocalParse);
 end;
 

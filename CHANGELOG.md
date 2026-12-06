@@ -41,6 +41,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   records of the bill after the first 99 (a second 99 too) are left out and counted
   (GAEB-D90-MAP-009) instead of being added to the closed bill, and a lot after 99 no
   longer makes the file one with lots.
+- GAEB 90 record reader: a file of more than 8388608 records (many tiny lines) raises
+  `ELandrixGaebError` instead of growing its record index without bound.
+- Format detection of GAEB 90 cuts the first records as the record reader does: blank
+  lines, `NUL` in a record and Ctrl-Z behind the last record no longer make a file the
+  reader takes unrecognised; whether the file is UTF-8 is decided once for the buffer, so
+  `SourcePhase` and `SourceVersion` of a one-byte file are read from the right columns.
 - GAEB DA 2000: a date or time that does not exist (31.02.2026, 25:99) is left out and
   reported (GAEB-BR-D2000-009) instead of being taken into the model.
 - GAEB DA 2000: an ordinal number (of an item or a category) longer than the breakdown

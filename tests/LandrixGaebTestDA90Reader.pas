@@ -251,6 +251,80 @@ begin
   end;
   Det := LandrixGaebDetectBuffer(Pointer(U), Length(U), False, nil);
   Check(Det.Format <> gfDA90, 'invalid UTF-8 is not counted in characters');
+  { blank lines before the records do not count as candidates, NUL in
+    the fill of the first records is a space, as for the record reader }
+  S := Priced('83', True);
+  U := ' ' + CRLF + '   ' + CRLF + #0#0 + CRLF + ' ' + #26 + CRLF + '    ' + CRLF + ' ' + CRLF + S;
+  Check(LandrixGaebDetectFormat(Pointer(U), Length(U)) = gfDA90, 'GAEB 90 after blank lines');
+  U := S;
+  for I := 0 to 5 do
+    U[I * 82 + 60] := #0;
+  Check(LandrixGaebDetectFormat(Pointer(U), Length(U)) = gfDA90, 'GAEB 90 with NUL in the fill');
+  { the last record followed by Ctrl-Z without a line end }
+  NextNo := 0;
+  U := Copy(R(F(F(F(B('00'), 11, '83'), 63, '11PPPP000'), 72, '90')), 1, 80) + #26;
+  Check(LandrixGaebDetectFormat(Pointer(U), Length(U)) = gfDA90, 'one record and Ctrl-Z');
+  { a one-byte file whose record 00 happens to hold a valid UTF-8 pair, a
+    later record a single OEM byte: the file is not UTF-8, the columns of
+    DP and VERSDTA count bytes as for the record reader }
+  NextNo := 0;
+  S := R(F(F(F(F(B('00'), 11, '83'), 14, #$C3#$A4), 63, '11PPPP000'), 72, '90')) +
+    R(F(B('01'), 3, 'Stra' + #$E1 + 'e')) + R(B('99'));
+  Det := LandrixGaebDetectBuffer(Pointer(S), Length(S), False, nil);
+  CheckEqualsStr('83', Det.SourcePhase, 'DP in a one-byte file');
+  CheckEqualsStr('90', Det.SourceVersion, 'VERSDTA in a one-byte file');
+  { the same as a prefix ending in a byte that starts no UTF-8 character }
+  U := Copy(S, 1, 82) + #$FF;
+  Det := LandrixGaebDetectBuffer(Pointer(U), Length(U), True, nil);
+  CheckEqualsStr('90', Det.SourceVersion, 'VERSDTA in a one-byte prefix');
+  U := Copy(S, 1, 82) + #$E0#$80;
+  Det := LandrixGaebDetectBuffer(Pointer(U), Length(U), True, nil);
+  CheckEqualsStr('90', Det.SourceVersion, 'VERSDTA in a prefix ending in E0 80');
+  U := Copy(S, 1, 82) + #$E0#$A0;
+  Det := LandrixGaebDetectBuffer(Pointer(U), Length(U), True, nil);
+  CheckEqualsStr('', Det.SourceVersion, 'a prefix ending in E0 A0 may be UTF-8: columns count characters');
+  { a prefix that is valid UTF-8 of a one-byte file whose records of 80
+    bytes are chained: the chain is still found }
+  NextNo := 0;
+  U := Copy(R(F(F(F(F(B('00'), 11, '83'), 14, #$C3#$A4), 63, '11PPPP000'), 72, '90')), 1, 80);
+  for I := 1 to 6 do
+    U := U + #0#0 + Copy(R(F(B('01'), 3, 'LV')), 1, 80);
+  Det := LandrixGaebDetectBuffer(Pointer(U), Length(U), True, nil);
+  Check(Det.Format = gfDA90, 'chain of 80 bytes in a prefix read as UTF-8');
+  CheckEqualsStr('83', Det.SourcePhase, 'DP of the chained record 00');
+  CheckEqualsStr('90', Det.SourceVersion, 'VERSDTA of the chained record 00 counts bytes');
+  { after a byte order mark the columns are characters: a T1 with eight
+    umlauts and NUL in columns 73 and 74 is no chain at byte 80 }
+  U := #$EF#$BB#$BF'T1';
+  for I := 1 to 8 do
+    U := U + #$C3#$A4;
+  for I := 1 to 62 do
+    U := U + ' ';
+  NextNo := 0;
+  U := U + #0#0'000001' + #0#0 + Copy(R(F(F(F(B('00'), 11, '83'), 63, '11PPPP000'), 72, '90')), 1, 80) +
+    #0#0 + Copy(R(B('99')), 1, 80);
+  Det := LandrixGaebDetectBuffer(Pointer(U), Length(U), False, nil);
+  Check(Det.Format = gfDA90, 'chain of UTF-8 records after a byte order mark');
+  CheckEqualsStr('83', Det.SourcePhase, 'DP after the T1 with umlauts');
+  { a line of 81 bytes with a valid UTF-8 pair in a file that is not
+    UTF-8 is no record }
+  NextNo := 0;
+  U := R(F(B('01'), 3, 'LV'));
+  U := Copy(U, 1, 4) + #$C3#$A4 + Copy(U, 6, MaxInt) + 'Stra' + #$E1 + 'e' + CRLF;
+  Check(LandrixGaebDetectFormat(Pointer(U), Length(U)) <> gfDA90, '81 bytes in a one-byte file');
+  { one record, then Ctrl-Z and a space without a line end }
+  NextNo := 0;
+  U := Copy(R(F(F(F(B('00'), 11, '83'), 63, '11PPPP000'), 72, '90')), 1, 80) + #26' ';
+  Check(LandrixGaebDetectFormat(Pointer(U), Length(U)) = gfDA90, 'one record, Ctrl-Z and a space');
+  { lines blank in their 80 columns with a character in column 81 }
+  S := '';
+  for I := 1 to 80 do
+    S := S + ' ';
+  U := '';
+  for I := 1 to 5 do
+    U := U + S + 'X' + CRLF;
+  U := U + Priced('83', True);
+  Check(LandrixGaebDetectFormat(Pointer(U), Length(U)) = gfDA90, 'GAEB 90 after lines blank in 80 columns');
 end;
 
 procedure TestReadBuffer;
