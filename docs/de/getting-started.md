@@ -66,9 +66,9 @@ GAEB DA XML 3.0 und 3.1 (ab 1.1) werden nur gelesen, in dasselbe Modell:
 | GAEB DA XML 3.1 | 2007-11 | DA 81 bis 86 | nein (3.3 schreiben) |
 | GAEB DA XML 3.0 | 2004-07 | DA 81 bis 86 | nein (3.3 schreiben) |
 
-Eine 3.1-Datei ist Ausgabe 2009-12, wenn ihr `VersDate` 2009-12 lautet, sonst 2007-11. Geprüft
-werden 3.0 und 3.1 nicht selbst (keine Prüfung der Inhaltsmodelle, keine XSD-Prüfung):
-konvertieren und die Ausgabe prüfen. Die Fassade setzt `OutputTarget` eines solchen LV auf
+Eine 3.1-Datei ist Ausgabe 2009-12, wenn ihr `VersDate` 2009-12 lautet, sonst 2007-11. Ihre
+Inhaltsmodelle werden nicht geprüft: die Datei gegen ihr eigenes XSD prüfen
+([Prüfen](checking.md)) oder konvertieren und die Ausgabe prüfen. Die Fassade setzt `OutputTarget` eines solchen LV auf
 3.3/2021-05 derselben Phase. Eine Liste direkt in einer Liste kommt in einen neuen Listenpunkt
 (`GAEB-XML-009`); `Communication` in den Projektangaben hat in späteren Versionen kein Gegenstück
 (`GAEB-XML-010`).

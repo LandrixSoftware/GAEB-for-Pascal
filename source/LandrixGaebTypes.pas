@@ -236,9 +236,12 @@ type
   public
     procedure Clear;
     function HasValue: Boolean;
-    { Accepts any xs:decimal lexical form. False (value unchanged)
-      otherwise.
-      DE: Nimmt jede xs:decimal-Form an. Sonst False (Wert unveraendert). }
+    { Accepts any xs:decimal lexical form whose decimal exponent stays
+      within LandrixXmlDecimalMaxExponent (one million digits). False
+      (value unchanged) otherwise.
+      DE: Nimmt jede xs:decimal-Form an, deren Dezimalexponent innerhalb
+      von LandrixXmlDecimalMaxExponent bleibt (eine Million Stellen). Sonst
+      False (Wert unveraendert). }
     function TrySetText(const AText: TLandrixXmlUtf8): Boolean;
     { Sets the value from a decimal (shortest exact form, e.g. '0.5').
       DE: Setzt den Wert aus einer Dezimalzahl (kuerzeste exakte Form,
@@ -369,21 +372,20 @@ function LandrixGaebTargetNamespace(const ATarget: TLandrixGaebTarget): TLandrix
   fuer 3.0 und 3.1/2007-11, deren Schemas VersDate offen lassen (offizielle
   Musterdateien tragen 2004-08 und 2007-06). }
 function LandrixGaebTargetVersDate(const ATarget: TLandrixGaebTarget): TLandrixXmlUtf8;
-{ True if the library supports the target. Reading: 3.2 (2013-10; the
-  time-contract phases 83Z, 84Z, 86ZE, 86ZR only 2014-03) and 3.3 (2019-11,
-  2021-05; X31 also 2023-01), only phases that exist in that edition.
-  Writing: the same without 3.3/2019-11 and without beta phases (61, 84P,
-  98, 99); 3.3/2023-01 X31 is writable. 3.0 (2004-07) and 3.1 (2007-11,
-  2009-12) only for reading, phases 81 to 86 (3.1/2009-12 also 87), into
-  the same model; DP 88, the trade phases of 3.1 and the 3.4 beta are not
-  supported.
-  DE: True, wenn die Bibliothek das Ziel unterstuetzt. Lesen: 3.2
-  (2013-10; Zeitvertragsphasen auch 2014-03) und 3.3 (2019-11, 2021-05; X31
-  auch 2023-01), nur Phasen, die es in der Ausgabe gibt. Schreiben: dasselbe
-  ohne 3.3/2019-11 und ohne Beta-Phasen (61, 84P, 98, 99); 3.3/2023-01 X31
-  ist schreibbar. 3.0 (2004-07) und 3.1 (2007-11, 2009-12) nur zum Lesen,
-  Phasen 81 bis 86 (3.1/2009-12 auch 87), in dasselbe Modell; DP 88, die
-  Handelsphasen von 3.1 und die Beta 3.4 werden nicht unterstuetzt. }
+{ True if the library reads or writes the target. Reading (and the
+  content model check): 3.2/2013-10 and 3.3 (2019-11, 2021-05), phases 80
+  to 87; reading only, without content model check: 3.0 (2004-07) and 3.1
+  (2007-11, 2009-12), phases 81 to 86 (3.1/2009-12 also 87), into the same
+  model. Writing: 3.2/2013-10 and 3.3/2021-05, phases 80 to 87.
+  Other phases (time contracts, X31, invoices, beta phases), DP 88, the
+  trade phases of 3.1 and the 3.4 beta are detected only.
+  DE: True, wenn die Bibliothek das Ziel liest bzw. schreibt. Lesen (und
+  Pruefung der Inhaltsmodelle): 3.2/2013-10 und 3.3 (2019-11, 2021-05),
+  Phasen 80 bis 87; nur Lesen, ohne Pruefung der Inhaltsmodelle: 3.0
+  (2004-07) und 3.1 (2007-11, 2009-12), Phasen 81 bis 86 (3.1/2009-12 auch
+  87), in dasselbe Modell. Schreiben: 3.2/2013-10 und 3.3/2021-05, Phasen
+  80 bis 87. Andere Phasen (Zeitvertraege, X31, Rechnungen, Beta-Phasen),
+  DP 88, die Handelsphasen von 3.1 und die Beta 3.4 werden nur erkannt. }
 function LandrixGaebTargetIsSupported(const ATarget: TLandrixGaebTarget;
   AForWriting: Boolean): Boolean;
 
@@ -410,19 +412,10 @@ const
 
   NamespaceBase = 'http://www.gaeb.de/GAEB_DA_XML/';
 
-  { Phases with a schema in 3.2 (2013-10 set; the time-contract phases
-    only in the 2014-03 set). }
-  Phases32: TLandrixGaebPhases = [gp31, gp52, gp80, gp81, gp82, gp83, gp83Z,
-    gp84, gp84Z, gp85, gp86, gp86ZE, gp86ZR, gp87, gp89, gp93, gp94, gp96,
-    gp97];
-  { Time-contract phases (3.2: own schema edition 2014-03). }
-  PhasesTimeContract: TLandrixGaebPhases = [gp83Z, gp84Z, gp86ZE, gp86ZR];
-  { Phases with a schema in 3.3/2019-11. }
-  Phases33_2019: TLandrixGaebPhases = [gp31, gp50_1, gp50_2,
-    gp51_1, gp51_2, gp52, gp80, gp81, gp82, gp83, gp83Z, gp84, gp84Z, gp85,
-    gp86, gp86ZE, gp86ZR, gp87, gp89, gp93, gp94, gp96, gp97];
-  { 3.3/2021-05 adds 89B and the beta phases 61, 84P, 98, 99. }
-  PhasesBeta33: TLandrixGaebPhases = [gp61, gp84P, gp98, gp99];
+  { Phases the model reads, checks and writes for 3.2 and 3.3: the
+    exchange phases of the bill of quantities. }
+  PhasesModel: TLandrixGaebPhases = [gp80, gp81, gp82, gp83, gp84, gp85,
+    gp86, gp87];
   { Phases read from 3.0 and 3.1/2007-11 (88 is not supported); 3.1/2009-12
     also has 87. }
   PhasesLegacy: TLandrixGaebPhases = [gp81, gp82, gp83, gp84, gp85, gp86];
@@ -819,23 +812,16 @@ begin
     gv32:
       case ATarget.Edition of
         ge2013_10:
-          Result := ATarget.Phase in Phases32 - PhasesTimeContract;
-        ge2014_03:
-          Result := ATarget.Phase in PhasesTimeContract;
+          Result := ATarget.Phase in PhasesModel;
       else
         Result := False;
       end;
     gv33:
       case ATarget.Edition of
         ge2019_11:
-          Result := (not AForWriting) and (ATarget.Phase in Phases33_2019);
+          Result := (not AForWriting) and (ATarget.Phase in PhasesModel);
         ge2021_05:
-          if AForWriting then
-            Result := ATarget.Phase in Phases33_2019 + [gp89B]
-          else
-            Result := ATarget.Phase in Phases33_2019 + [gp89B] + PhasesBeta33;
-        ge2023_01:
-          Result := ATarget.Phase = gp31;
+          Result := ATarget.Phase in PhasesModel;
       else
         Result := False;
       end;

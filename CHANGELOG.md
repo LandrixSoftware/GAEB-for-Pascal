@@ -13,6 +13,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `LandrixGaebTargetIsSupported` is True only for the targets the reader, the check and the
+  writer cover (DA 80 to 87 of 3.2/2013-10 and 3.3, reading also 3.0 and 3.1). It was True
+  for time contracts, X31, invoices and the beta phases, which only detection knows, and its
+  comment called 3.3/2023-01 X31 writable.
 - GAEB DA XML 3.0: text directly in a paragraph of a label, outline or complement text
   (`tgpMLText`, mixed content in 3.0) was an error, and the space between two `span` was
   dropped ("Beton C25/30" became "BetonC25/30"). Both are read as text now; inside text,

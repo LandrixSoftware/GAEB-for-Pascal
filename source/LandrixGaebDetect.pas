@@ -182,6 +182,12 @@ const
 const
   NamespacePrefix = 'http://www.gaeb.de/GAEB_DA_XML/';
 
+  { Phases with a 3.2 namespace (editions 2013-10 and 2014-03). 3.3 has
+    more (50.1, 61, 89B, ...). }
+  Phases32: TLandrixGaebPhases = [gp31, gp52, gp80, gp81, gp82, gp83, gp83Z,
+    gp84, gp84Z, gp85, gp86, gp86ZE, gp86ZR, gp87, gp89, gp93, gp94, gp96,
+    gp97];
+
 procedure AddDiag(ADiagnostics: TLandrixGaebDiagnostics; const ARuleId: string;
   ASeverity: TLandrixGaebSeverity; ALine, AColumn: Integer; AOffset: Int64;
   const AMessage: string);
@@ -792,9 +798,7 @@ begin
     if NsVersionValue in [gv32, gv33, gv34] then
       for Phase := Succ(gpUnknown) to High(TLandrixGaebPhase) do
         { 3.2 has fewer phases than 3.3 (no 61, 89B, 98, ...) }
-        if ((NsVersionValue <> gv32) or
-          LandrixGaebTargetIsSupported(LandrixGaebTarget(gv32, ge2013_10, Phase), False) or
-          LandrixGaebTargetIsSupported(LandrixGaebTarget(gv32, ge2014_03, Phase), False)) and
+        if ((NsVersionValue <> gv32) or (Phase in Phases32)) and
           (LandrixGaebTargetNamespace(LandrixGaebTarget(NsVersionValue, geUnknown, Phase)) =
           R.Namespace) then
           NsKnown := True;

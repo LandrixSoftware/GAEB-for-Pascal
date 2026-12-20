@@ -243,14 +243,16 @@ begin
   Check(LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2019_11, gp84), False), '3.3/2019-11 X84 read');
   Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2019_11, gp84), True), '3.3/2019-11 not written');
   Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2019_11, gp89B), False), '89B not in 2019-11');
-  Check(LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2021_05, gp84P), False), 'beta 84P read');
+  Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2021_05, gp84P), False), 'beta 84P not read');
   Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2021_05, gp84P), True), 'beta 84P not written');
   Check(LandrixGaebTargetIsSupported(LandrixGaebTarget(gv32, ge2013_10, gp81), True), '3.2 X81 write');
   Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv32, ge2013_10, gp50_1), False), 'no 50.1 in 3.2');
-  Check(LandrixGaebTargetIsSupported(LandrixGaebTarget(gv32, ge2014_03, gp86ZE), True), '3.2 time contract');
+  Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv32, ge2014_03, gp86ZE), False), '3.2 time contract not read');
   Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv32, ge2014_03, gp83), False), '2014-03 only time contract');
   Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv32, ge2013_10, gp83Z), False), 'no time contract in 2013-10');
-  Check(LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2023_01, gp31), True), '3.3/2023-01 X31');
+  Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2023_01, gp31), False), '3.3/2023-01 X31 not read');
+  Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2021_05, gp89B), True), '89B not written');
+  Check(LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2021_05, gp80), True), '3.3/2021-05 X80 write');
   Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2023_01, gp83), False), '2023-01 only X31');
   Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv34, ge2026_03, gp83), False), '3.4 beta not yet');
   { 3.0 and 3.1: read only, phases 81 to 86, 3.1/2009-12 also 87; no 88, no trade phases }
