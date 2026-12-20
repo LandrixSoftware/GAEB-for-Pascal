@@ -729,9 +729,9 @@ begin
   LocalLeft := 0;
   LocalNoKind := 0;
   WalkLocal(LocalDataDir);
-  WriteLn('  Local.DA90Load: ', LocalFiles, ' file(s), ', LocalLoaded, ' loaded into the bill, ',
-    LocalRejected, ' rejected, ', LocalValid, ' valid against the content model; ', LocalFilled,
-    ' with totals filled, ', LocalLeft, ' with totals left missing, ', LocalNoKind,
+  LocalSummary('  Local.DA90Load: ' + IntToStr(LocalFiles) + ' file(s), ' + IntToStr(LocalLoaded) + ' loaded into the bill, ' +
+    IntToStr(LocalRejected) + ' rejected, ' + IntToStr(LocalValid) + ' valid against the content model; ' + IntToStr(LocalFilled) +
+    ' with totals filled, ' + IntToStr(LocalLeft) + ' with totals left missing, ' + IntToStr(LocalNoKind) +
     ' bid(s) without kinds');
   Check(LocalFiles > 0, 'GAEB 90 files found');
 end;
@@ -787,6 +787,63 @@ begin
     if APath = Documented[I] then
       Exit;
   Result := False;
+end;
+
+{ True if S is the unit psch in any case (ASCII only). }
+function IsPsch(const S: TLandrixGaebString): Boolean;
+var
+  I, C: Integer;
+  T: string;
+begin
+  T := '';
+  for I := 1 to Length(S) do
+  begin
+    C := Ord(S[I]);
+    if (C >= Ord('A')) and (C <= Ord('Z')) then
+      Inc(C, 32)
+    else if C > 127 then
+      C := Ord('?');
+    T := T + Chr(C);
+  end;
+  Result := T = 'psch';
+end;
+
+{ Checks the documented differences against their values, not only their
+  paths: each LumpSumItem difference must be an item with the unit psch
+  that the GAEB 90 file marks Yes and the X83 leaves out, and a Totals difference
+  must be a VAT rate the D83 holds (record 99) and the X83 lacks. Messages name the
+  item number in the list, never a value of the file. }
+procedure CheckDocumentedValues(X, P: TLandrixGaebBillOfQuantities; ADiffs: TStrings);
+var
+  I, LumpDiffs, LumpItems: Integer;
+  Node: TLandrixGaebNode;
+  PItem, XItem: TLandrixGaebItem;
+begin
+  LumpDiffs := 0;
+  for I := 0 to ADiffs.Count - 1 do
+    if StripIndexes(ADiffs[I]) = Documented[6] then
+      Inc(LumpDiffs)
+    else if StripIndexes(ADiffs[I]) = Documented[5] then
+      Check(P.Document.Award.BoQ.BoQInfo.Totals.VAT.HasValue and
+        not X.Document.Award.BoQ.BoQInfo.Totals.IsPresent, 'VAT rate only in the D83');
+  LumpItems := 0;
+  for I := 0 to Integer(P.AllItems.Count) - 1 do
+  begin
+    if not (P.AllItems[I] is TLandrixGaebItem) then
+      Continue;
+    PItem := TLandrixGaebItem(P.AllItems[I]);
+    if (X.FindItem(PItem.OZ, PItem.RNoIndex, Node) <> gfrFound) or not (Node is TLandrixGaebItem) then
+      Continue;
+    XItem := TLandrixGaebItem(Node);
+    if TLandrixGaebXmlItem(PItem.SyntaxNode).LumpSumItem <> TLandrixGaebXmlItem(XItem.SyntaxNode).LumpSumItem then
+    begin
+      Inc(LumpItems);
+      Check((TLandrixGaebXmlItem(PItem.SyntaxNode).LumpSumItem = 'Yes') and (TLandrixGaebXmlItem(XItem.SyntaxNode).LumpSumItem = '') and
+        IsPsch(PItem.QU) and IsPsch(XItem.QU),
+        'LumpSumItem differs only for a psch item marked Yes (item ' + IntToStr(I) + ')');
+    end;
+  end;
+  CheckEquals(LumpDiffs, LumpItems, 'every LumpSumItem difference is a psch item');
 end;
 
 { Clears what describes the file, not the bill. }
@@ -860,7 +917,8 @@ begin
       if (GetEnvironmentVariable('LANDRIX_ACCEPTPATHS') <> '') or not IsDocumented(Paths[I]) then
         WriteLn('    ', Counts[I]: 6, '  ', Paths[I]);
     CheckEquals(Known, Diffs.Count, 'only documented differences');
-    WriteLn('  Local.DA90Accept: D83 against X83: ', Diffs.Count, ' difference(s), ', Known,
+    CheckDocumentedValues(X, P, Diffs);
+    LocalSummary('  Local.DA90Accept: D83 against X83: ' + IntToStr(Diffs.Count) + ' difference(s), ' + IntToStr(Known) +
       ' of them documented');
   finally
     P.Free;

@@ -19,6 +19,10 @@
 
   -full: the local tests use the complete corpus tests/data/local-full/
   instead of the selection tests/data/local/.
+  Each local test prints its summary lines (Local.<Name>: ...); if the corpus
+  folder holds expected-summaries.txt, each line must equal the line there with
+  the same key and position (the n-th line of a key against its n-th line), and
+  summaries.actual.txt receives the lines of the run (see LocalSummary).
   -export: the XSD tests write every document they validate to Folder
   (see LandrixGaebTestXsd; used by tools/release-check.ps1). }
 

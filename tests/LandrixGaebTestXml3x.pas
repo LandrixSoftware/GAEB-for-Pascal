@@ -372,9 +372,10 @@ begin
   LocalClean := 0;
   LocalFirstFailure := '';
   LocalDir(LocalDataDir);
-  WriteLn('  Local.Xml3x: ', LocalFiles, ' file(s) 3.0/3.1, ', LocalTrade, ' trade or DP 88 (not read), ',
-    LocalRead, ' read with ', LocalReadErrors, ' reader error(s), ', LocalFailed, ' failed; ', LocalConverted,
-    ' converted to 3.3/2021-05, ', LocalClean, ' of them without error');
+  LocalSummary('  Local.Xml3x: ' + IntToStr(LocalFiles) + ' file(s) 3.0/3.1, ' + IntToStr(LocalTrade) + ' trade or DP 88 (not read), ' +
+    IntToStr(LocalRead) + ' read with ' + IntToStr(LocalReadErrors) + ' reader error(s), ' + IntToStr(LocalFailed) + ' failed; ' + IntToStr(LocalConverted) +
+    ' converted to 3.3/2021-05, ' + IntToStr(LocalClean) + ' of them without error');
+  Check(LocalRead > 0, 'local 3.0/3.1 files read');
   CheckEquals(0, LocalFailed, 'every readable 3.0/3.1 file is read (first failure: ' + LocalFirstFailure + ')');
   CheckEquals(LocalRead, LocalConverted, 'every file read is converted (best effort)');
 end;

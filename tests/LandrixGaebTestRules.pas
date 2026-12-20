@@ -426,8 +426,8 @@ begin
       Summary := Summary + ' ' + CorpusRules[I] + 'x' + IntToStr(N);
       Inc(I, N);
     end;
-    WriteLn('  Local.Rules: ', CorpusChecked, ' file(s) checked,', Summary);
-    WriteLn('  Local.Rules: ', CorpusLeaks, ' message(s) with a value of their file');
+    LocalSummary('  Local.Rules: ' + IntToStr(CorpusChecked) + ' file(s) checked,' + Summary);
+    LocalSummary('  Local.Rules: ' + IntToStr(CorpusLeaks) + ' message(s) with a value of their file');
     Check(CorpusChecked > 0, 'local files checked');
     CheckEquals(0, CorpusLeaks, 'no message contains a value of its file (' + CorpusFirstLeak + ')');
   finally
@@ -548,7 +548,7 @@ begin
       Summary := Summary + ' ' + Rules[I] + 'x' + IntToStr(N);
       Inc(I, N);
     end;
-    WriteLn('  Local.Pairs: ', Pairs8384, ' matching X83/X84 pair(s), ', Pairs8486, ' matching X84/X86 pair(s),',
+    LocalSummary('  Local.Pairs: ' + IntToStr(Pairs8384) + ' matching X83/X84 pair(s), ' + IntToStr(Pairs8486) + ' matching X84/X86 pair(s),' +
       Summary);
   finally
     Rules.Free;

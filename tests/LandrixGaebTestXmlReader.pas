@@ -500,9 +500,9 @@ begin
   try
     SweepDir(Local + 'xml' + PathDelim, 'xml/');
     SweepDir(Local + 'official' + PathDelim, 'official/');
-    WriteLn('  Local.Read: ', SweepRead, ' file(s) read, ', SweepFailed, ' failed, ',
-      SweepSkipped, ' outside the model; diagnostics: ', SweepErrors, ' error(s), ',
-      SweepWarnings, ' warning(s)');
+    LocalSummary('  Local.Read: ' + IntToStr(SweepRead) + ' file(s) read, ' + IntToStr(SweepFailed) + ' failed, ' +
+      IntToStr(SweepSkipped) + ' outside the model; diagnostics: ' + IntToStr(SweepErrors) + ' error(s), ' +
+      IntToStr(SweepWarnings) + ' warning(s)');
     Rules := '';
     I := 0;
     while I < SweepRules.Count do
@@ -514,7 +514,7 @@ begin
       Inc(I, N);
     end;
     if Rules <> '' then
-      WriteLn('  Local.Read rules:', Rules);
+      LocalSummary('  Local.Read rules:' + Rules);
     if SweepFailed > 0 then
       Fail(IntToStr(SweepFailed) + ' file(s) not read:' + sLineBreak + SweepFailures.Text);
     Check(SweepRead > 0, 'local files read');

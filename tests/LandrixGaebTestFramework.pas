@@ -107,7 +107,19 @@ function RepositoryRoot: string;
   (complete corpus, same layout) when the parameter -full is given. }
 function LocalDataDir: string;
 
+{ Prints the summary line of a test over the local corpus (counts only)
+  and compares it with the line of the same test in
+  <LocalDataDir>expected-summaries.txt, a local file that is never
+  committed. Lines with the same prefix (up to the first colon) match in
+  order. Every line printed in this run is written to
+  <LocalDataDir>summaries.actual.txt: after an intended change, run the full
+  set and copy that file. Without the expected file nothing is compared. }
+procedure LocalSummary(const ALine: string);
+
 implementation
+
+uses
+  Classes;
 
 type
   TTestEntry = record
@@ -379,6 +391,55 @@ begin
   Result := RepositoryRoot + 'tests' + PathDelim + 'data' + PathDelim + Name + PathDelim;
 end;
 
+var
+  SummaryExpected: TStringList = nil;
+  SummaryActual: TStringList = nil;
+
+function SummaryKey(const ALine: string): string;
+begin
+  Result := Copy(ALine, 1, Pos(':', ALine));
+end;
+
+procedure LocalSummary(const ALine: string);
+var
+  Key, FileName: string;
+  I, N, Seen: Integer;
+begin
+  WriteLn(ALine);
+  if SummaryActual = nil then
+  begin
+    SummaryActual := TStringList.Create;
+    FileName := LocalDataDir + 'expected-summaries.txt';
+    if FileExists(FileName) then
+    begin
+      SummaryExpected := TStringList.Create;
+      SummaryExpected.LoadFromFile(FileName);
+    end;
+  end;
+  SummaryActual.Add(ALine);
+  if DirectoryExists(LocalDataDir) then
+    SummaryActual.SaveToFile(LocalDataDir + 'summaries.actual.txt');
+  if SummaryExpected = nil then
+    Exit;
+  Key := SummaryKey(ALine);
+  N := 0;
+  for I := 0 to SummaryActual.Count - 1 do
+    if SummaryKey(SummaryActual[I]) = Key then
+      Inc(N);
+  Seen := 0;
+  for I := 0 to SummaryExpected.Count - 1 do
+    if SummaryKey(SummaryExpected[I]) = Key then
+    begin
+      Inc(Seen);
+      if Seen = N then
+      begin
+        CheckEqualsStr(SummaryExpected[I], ALine, 'summary differs from expected-summaries.txt');
+        Exit;
+      end;
+    end;
+  Fail('no line ' + Trim(Key) + ' (number ' + IntToStr(N) + ') in expected-summaries.txt');
+end;
+
 function StartsWith(const S, Prefix: string): Boolean;
 begin
   Result := (Length(S) >= Length(Prefix)) and (Copy(S, 1, Length(Prefix)) = Prefix);
@@ -424,5 +485,11 @@ begin
   else
     Result := 1;
 end;
+
+initialization
+
+finalization
+  SummaryExpected.Free;
+  SummaryActual.Free;
 
 end.

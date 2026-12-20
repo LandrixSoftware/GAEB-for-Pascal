@@ -638,8 +638,8 @@ begin
     Summary := '';
     for I := 0 to LocalRules.Count - 1 do
       Summary := Summary + ' ' + LocalRules[I] + 'x' + IntToStr(LocalCounts[I]);
-    WriteLn('  Local.DA2000Parse: ', LocalFiles, ' file(s), ', LocalParsed, ' parsed (',
-      LocalElements, ' elements), ', LocalRejected, ' rejected, ', LocalFailures.Count, ' failed;', Summary);
+    LocalSummary('  Local.DA2000Parse: ' + IntToStr(LocalFiles) + ' file(s), ' + IntToStr(LocalParsed) + ' parsed (' +
+      IntToStr(LocalElements) + ' elements), ' + IntToStr(LocalRejected) + ' rejected, ' + IntToStr(LocalFailures.Count) + ' failed;' + Summary);
     if LocalFailures.Count > 0 then
       Fail('unexpected exceptions: ' + LocalFailures.CommaText);
     Check(LocalFiles > 0, 'GAEB DA 2000 files found');

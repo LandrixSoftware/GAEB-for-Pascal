@@ -788,10 +788,10 @@ begin
     ExportLocal := False;
     Files.Free;
   end;
-  WriteLn('  Local.Xsd: ', Checked, ' file(s), ', Valid, ' XSD-valid, check agrees on ', Agree,
-    '; ', Written, ' written, ', WrittenValid, ' of them XSD-valid; ', Converted, ' converted 3.2 -> 3.3, ',
-    ConvertedValid, ' of them XSD-valid; ', Checked3x, ' file(s) 3.0/3.1, ', Valid3x, ' of them XSD-valid; ',
-    Failed, ' failed');
+  LocalSummary('  Local.Xsd: ' + IntToStr(Checked) + ' file(s), ' + IntToStr(Valid) + ' XSD-valid, check agrees on ' + IntToStr(Agree) +
+    '; ' + IntToStr(Written) + ' written, ' + IntToStr(WrittenValid) + ' of them XSD-valid; ' + IntToStr(Converted) + ' converted 3.2 -> 3.3, ' +
+    IntToStr(ConvertedValid) + ' of them XSD-valid; ' + IntToStr(Checked3x) + ' file(s) 3.0/3.1, ' + IntToStr(Valid3x) + ' of them XSD-valid; ' +
+    IntToStr(Failed) + ' failed');
   Check(Checked > 0, 'local files found');
   CheckEquals(0, Failed, 'no exception (first: ' + FirstFailure + ')');
   CheckEquals(Checked, Agree, 'the check agrees with the XSD on every local file');

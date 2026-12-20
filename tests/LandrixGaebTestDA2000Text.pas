@@ -610,10 +610,10 @@ begin
   for L := Low(TLandrixGaebDA2000Loss) to High(TLandrixGaebDA2000Loss) do
     LocalLosses[L] := 0;
   Walk(LocalDataDir);
-  WriteLn('  Local.DA2000Texts: ', LocalRtf, ' RTF, ', LocalPlain, ' plain; complements ',
-    LocalOwner, ' owner, ', LocalBidder, ' bidder, ', LocalEmpty, ' empty; ', LocalProblems,
-    ' mark problem(s); dropped: format ', LocalLosses[tlCharFormat], ', table ',
-    LocalLosses[tlTable], ', picture ', LocalLosses[tlPicture], ', object ', LocalLosses[tlObject]);
+  LocalSummary('  Local.DA2000Texts: ' + IntToStr(LocalRtf) + ' RTF, ' + IntToStr(LocalPlain) + ' plain; complements ' +
+    IntToStr(LocalOwner) + ' owner, ' + IntToStr(LocalBidder) + ' bidder, ' + IntToStr(LocalEmpty) + ' empty; ' + IntToStr(LocalProblems) +
+    ' mark problem(s); dropped: format ' + IntToStr(LocalLosses[tlCharFormat]) + ', table ' +
+    IntToStr(LocalLosses[tlTable]) + ', picture ' + IntToStr(LocalLosses[tlPicture]) + ', object ' + IntToStr(LocalLosses[tlObject]));
   Check(LocalRtf + LocalPlain > 0, 'texts found');
 end;
 

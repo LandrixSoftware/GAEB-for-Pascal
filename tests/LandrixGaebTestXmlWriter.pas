@@ -434,8 +434,8 @@ begin
   try
     CorpusDir(Local + 'xml' + PathDelim, 'xml/');
     CorpusDir(Local + 'official' + PathDelim, 'official/');
-    WriteLn('  Local.Write: ', CorpusWritten, ' file(s) written, ', CorpusStable, ' stable, ',
-      CorpusFailed, ' failed');
+    LocalSummary('  Local.Write: ' + IntToStr(CorpusWritten) + ' file(s) written, ' + IntToStr(CorpusStable) + ' stable, ' +
+      IntToStr(CorpusFailed) + ' failed');
     if CorpusFailures.Count > 0 then
       Fail(IntToStr(CorpusFailures.Count) + ' problem(s):' + sLineBreak + CorpusFailures.Text);
     Check(CorpusWritten > 0, 'local files written');

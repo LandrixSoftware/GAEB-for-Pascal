@@ -521,7 +521,7 @@ begin
       Summary := Summary + ' ' + CorpusRules[I] + 'x' + IntToStr(N);
       Inc(I, N);
     end;
-    WriteLn('  Local.Check: ', CorpusChecked, ' file(s) checked, ', CorpusInvalid, ' invalid,',
+    LocalSummary('  Local.Check: ' + IntToStr(CorpusChecked) + ' file(s) checked, ' + IntToStr(CorpusInvalid) + ' invalid,' +
       Summary);
     if CorpusFailures.Count > 0 then
       Fail(IntToStr(CorpusFailures.Count) + ' problem(s):' + sLineBreak + CorpusFailures.Text);

@@ -1091,7 +1091,9 @@ begin
   end;
 end;
 
-procedure ExpectRejected(const S: AnsiString; const AMsg: string);
+{ Expects the mapping to reject S with a message that contains APart.
+  The prefix GAEB DA 2000 alone does not tell the two cases apart. }
+procedure ExpectRejected(const S: AnsiString; const APart, AMsg: string);
 var
   G: TLandrixGaebXmlGAEB;
   T: TLandrixGaebTarget;
@@ -1102,15 +1104,16 @@ begin
     FailNotRaised('ELandrixGaebError');
   except
     on E: ELandrixGaebError do
-      Check(Pos('GAEB DA 2000', E.Message) > 0, AMsg);
+      Check((Pos('GAEB DA 2000', E.Message) = 1) and (Pos(APart, E.Message) > 0),
+        AMsg + ' (' + E.Message + ')');
   end;
 end;
 
 procedure TestRejected;
 begin
-  ExpectRejected(Head('88') + Tail, 'phase 88');
+  ExpectRejected(Head('88') + Tail, 'exchange phase 88', 'phase 88');
   ExpectRejected(Lines(['#begin[GAEB]', '#begin[LVKatalog]', '[DP]80[end]', '#end[LVKatalog]',
-    '#end[GAEB]']), 'catalogue (80) not read yet');
+    '#end[GAEB]']), 'no object Vergabe', 'catalogue (80) not read yet');
 end;
 
 { ---- local corpus ---- }
@@ -1427,9 +1430,9 @@ begin
     Line := '';
     for I := 0 to LocalRules.Count - 1 do
       Line := Line + ' ' + LocalRules[I] + 'x' + IntToStr(LocalRuleCounts[I]);
-    WriteLn('  Local.DA2000Map: ', LocalFiles, ' file(s), ', LocalParseRejected, ' rejected by the parser, ',
-      LocalMapRejected, ' phase not read, ', LocalMapped, ' mapped, ', LocalValid,
-      ' valid against the content model (members the phase does not allow left out);', Line);
+    LocalSummary('  Local.DA2000Map: ' + IntToStr(LocalFiles) + ' file(s), ' + IntToStr(LocalParseRejected) + ' rejected by the parser, ' +
+      IntToStr(LocalMapRejected) + ' phase not read, ' + IntToStr(LocalMapped) + ' mapped, ' + IntToStr(LocalValid) +
+      ' valid against the content model (members the phase does not allow left out);' + Line);
     { the keys not mapped most often (keys only) }
     Done := nil;
     SetLength(Done, LocalKeys.Count);

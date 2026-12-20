@@ -148,6 +148,7 @@ begin
     Output := LandrixGaebXmlWriteUtf8(Docs[0], LandrixGaebTarget(Targets[0].Version, Targets[0].Edition, gp83),
       Strict, Diags);
     CheckEqualsStr(' GAEB-WRT-003', RuleIds(Diags), 'request.x81 written as X83: only the DP is replaced');
+    CheckNoFileValues(ProcessFile(Names[0]), Diags, 'request.x81 written as X83');
     Converted := Load(Output, 'request.x81 as X83', gp83, ConvertedTarget);
     CompareGaebModels(Docs[1], Converted, Diffs);
     CheckEqualsStr('/GAEB/GAEBInfo/Date', Trim(Diffs.Text), 'request.x81 as X83 is request.x83 but for the date');
@@ -376,6 +377,8 @@ var
   Diffs: TStringList;
   I: Integer;
   Raised: Boolean;
+  Added: TFileValues;
+  First: string;
 begin
   Request := nil;
   Bid := nil;
@@ -420,6 +423,12 @@ begin
       unknown (01.0010 has no price) }
     CheckEqualsStr(' GAEB-PRC-002 GAEB-PRC-002 GAEB-PRC-001 GAEB-PRC-009 GAEB-PRC-009', RuleIds(Diags),
       'ambiguous twice, one new, totals not taken');
+    CheckNoFileValues(ProcessFile('request.x83'), Diags, 'changed bid: request');
+    CheckNoFileValues(ProcessFile('bid.x84'), Diags, 'changed bid: bid');
+    Added := nil;
+    SetLength(Added, 1);
+    Added[0] := '1.00';
+    CheckEquals(0, CountValueLeaks(Added, Diags, First), 'changed bid: no message contains the added price');
     Check(TLandrixGaebCategory(NodeAt(Award, '02', True)).Totals.Value(gtfTotal).Equals(DecOf('300')),
       'Total of 02 from the award');
     Check(not Award.Totals.Value(gtfTotal).HasValue, 'no Total of the bill');
@@ -566,13 +575,14 @@ var
   Diags: TLandrixGaebDiagnostics;
   Item: TLandrixGaebItem;
   Markup: TLandrixGaebMarkupItem;
+  RequestSource, BidSource: TLandrixXmlUtf8;
 begin
   Request := nil;
   Bid := nil;
   Award := nil;
   Diags := TLandrixGaebDiagnostics.Create;
   try
-    Request := BillOf(Envelope('83',
+    RequestSource := Envelope('83',
       '<Item ID="I1" RNoPart="0010"><Qty>1</Qty><QU>St</QU>' + DetailHead +
       '<TextComplement Kind="Bidder" MarkLbl="01"><ComplBody><p><span>Typ</span></p></ComplBody></TextComplement>' +
       '<TextComplement Kind="Bidder" MarkLbl="3"><ComplBodyInt Value="0"/><ComplBody><p><span>0</span></p></ComplBody>' +
@@ -582,8 +592,9 @@ begin
       '<MarkupItem ID="M1" RNoPart="0020"><MarkupType>AllInCat</MarkupType>' + DetailHead + DetailTail +
       '</MarkupItem>' +
       '<MarkupItem ID="M2" RNoPart="0030"><MarkupType>AllInCat</MarkupType>' + DetailHead + DetailTail +
-      '</MarkupItem>'));
-    Bid := BillOf(Envelope('84',
+      '</MarkupItem>');
+    Request := BillOf(RequestSource);
+    BidSource := Envelope('84',
       '<Item ID="I1" RNoPart="0010"><UP>3.00</UP><IT>3.00</IT>' + DetailHead +
       '<TextComplement Kind="Bidder" MarkLbl="1"><ComplBody><p><span>Typ B</span></p></ComplBody></TextComplement>' +
       '<TextComplement Kind="Bidder" MarkLbl="3"><ComplBodyInt Value=" 7 "/><ComplBody><p><span>7</span></p></ComplBody>' +
@@ -592,9 +603,12 @@ begin
       DetailTail + '<UP>1.50</UP></SubDescr></Item>' +
       '<MarkupItem ID="M1" RNoPart="0020"><ITMarkup>100.00</ITMarkup><Markup>10.000</Markup>' +
       '<DiscountPcnt>5.000</DiscountPcnt><IT>9.50</IT></MarkupItem>' +
-      '<MarkupItem ID="M2" RNoPart="0030"><IT>1.00</IT></MarkupItem>'));
+      '<MarkupItem ID="M2" RNoPart="0030"><IT>1.00</IT></MarkupItem>');
+    Bid := BillOf(BidSource);
     Award := LandrixGaebBuildAward(Request, Bid, Diags);
     CheckEqualsStr(' GAEB-PRC-004', RuleIds(Diags), 'only the markup item without Markup and ITMarkup');
+    CheckNoFileValues(RequestSource, Diags, 'markup item without Markup: request');
+    CheckNoFileValues(BidSource, Diags, 'markup item without Markup: bid');
     if Diags.Count = 1 then
       CheckEqualsGaebStr(Award.Nodes(3).Path, Diags[0].Path, 'at the markup item of the award');
     Item := TLandrixGaebItem(NodeAt(Award, '01.0010', False));

@@ -505,9 +505,9 @@ begin
     LocalPaths.Free;
     LocalPaths := nil;
   end;
-  WriteLn('  Local.DA2000Load: ', LocalFiles, ' file(s), ', LocalLoaded, ' loaded into the bill, ',
-    LocalValid, ' valid against the content model; ', LocalFilled, ' with totals filled, ',
-    LocalLeft, ' with totals left missing');
+  LocalSummary('  Local.DA2000Load: ' + IntToStr(LocalFiles) + ' file(s), ' + IntToStr(LocalLoaded) + ' loaded into the bill, ' +
+    IntToStr(LocalValid) + ' valid against the content model; ' + IntToStr(LocalFilled) + ' with totals filled, ' +
+    IntToStr(LocalLeft) + ' with totals left missing');
   Check(LocalFiles > 0, 'GAEB DA 2000 files found');
 end;
 

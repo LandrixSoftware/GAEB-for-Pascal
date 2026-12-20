@@ -40,6 +40,7 @@ uses
   LandrixGaebCharsets,
   LandrixGaebDA90Parser,
   LandrixGaebDA90Mapping,
+  LandrixGaebTestNoValues,
   LandrixGaebTestFramework;
 
 const
@@ -349,6 +350,22 @@ begin
   end;
 end;
 
+{ Fails if a message of ADiags contains one of AValues (values of the
+  synthetic records) as a whole word. }
+procedure CheckNoValues(ADiags: TLandrixGaebDiagnostics; const AValues: array of string;
+  const AContext: string);
+var
+  Values: TFileValues;
+  I: Integer;
+  First: string;
+begin
+  Values := nil;
+  SetLength(Values, Length(AValues));
+  for I := 0 to Integer(High(AValues)) do
+    Values[I] := LandrixXmlStringToUtf8(AValues[I]);
+  CheckEquals(0, CountValueLeaks(Values, ADiags, First), AContext + ': no message contains a value (' + First + ')');
+end;
+
 { Regressions of the first review of the mapping, and a file that is valid
   against the content model (GAEBInfo/Date from LVDATUM, owner decision
   16.11.2026). }
@@ -406,6 +423,7 @@ begin
     CheckEquals(1, Diags.CountOf('GAEB-D90-MAP-008'), 'number reported');
     CheckEqualsGaebStr('Yes', It.Description.CompleteText.OutlineText.OutlTSA, 'TA on the short text');
     Check(Pos('2 text line(s)', DiagnosticText(Diags, 'GAEB-BR-D90-011')) > 0, 'two lines with KNR without TEKZ');
+    CheckNoValues(Diags, ['31.02.26', '0000001000', 'NNN', 'Kurz', 'eins', 'zwei'], 'GAEB 90 mapping');
   finally
     G.Free;
     Diags.Free;
@@ -1301,9 +1319,9 @@ begin
     Summary := '';
     for I := 0 to LocalRules.Count - 1 do
       Summary := Summary + ' ' + LocalRules[I] + 'x' + IntToStr(LocalCounts[I]);
-    WriteLn('  Local.DA90Map: ', LocalFiles, ' file(s), ', LocalParseRejected, ' rejected by the parser, ',
-      LocalMapRejected, ' by the mapping, ', LocalMapped, ' mapped, ', LocalValid,
-      ' valid against the content model, ', LocalValidButDate, ' valid apart from GAEBInfo/Date;', Summary);
+    LocalSummary('  Local.DA90Map: ' + IntToStr(LocalFiles) + ' file(s), ' + IntToStr(LocalParseRejected) + ' rejected by the parser, ' +
+      IntToStr(LocalMapRejected) + ' by the mapping, ' + IntToStr(LocalMapped) + ' mapped, ' + IntToStr(LocalValid) +
+      ' valid against the content model, ' + IntToStr(LocalValidButDate) + ' valid apart from GAEBInfo/Date;' + Summary);
     if LocalFailures.Count > 0 then
       Fail('unexpected exceptions: ' + LocalFailures.CommaText);
     Check(LocalFiles > 0, 'GAEB 90 files found');

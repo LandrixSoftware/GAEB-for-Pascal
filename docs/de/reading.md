@@ -81,7 +81,8 @@ im Klartext markiert sind (`[TB01Beschriftung: [Feld] Rest]`, die Klammern als `
 `LVGlied/_GAEBXML_Alignment` (ergibt `Alignment`) und Katalogzuordnungen mit `KatNam` und
 `KatBez` (je Katalog ein `BoQInfo/Ctlg`, wie bei der festgelegten Form mit `ExtDat`). Das Modell aus der `.P83` eines LV gleicht
 dem Modell aus seiner von der GAEB-Toolbox geschriebenen `.X83` bis auf IDs, Textformatierung
-und zwei Unterschiede: die Summe des LV, die X83 nicht trägt, und `LumpSumItem`, das der Leser
+und zwei Unterschiede: die Summen des LV (in der Referenzdatei nur der Umsatzsteuersatz), die
+X83 nicht trägt, und `LumpSumItem`, das der Leser
 für die Einheit `psch` setzt.
 
 ### Toleranzen

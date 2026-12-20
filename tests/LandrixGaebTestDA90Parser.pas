@@ -734,8 +734,8 @@ begin
     Summary := '';
     for I := 0 to LocalRules.Count - 1 do
       Summary := Summary + ' ' + LocalRules[I] + 'x' + IntToStr(LocalCounts[I]);
-    WriteLn('  Local.DA90Parse: ', LocalFiles, ' file(s), ', LocalParsed, ' parsed (',
-      LocalRecords, ' records), ', LocalRejected, ' rejected, ', LocalFailures.Count, ' failed;', Summary);
+    LocalSummary('  Local.DA90Parse: ' + IntToStr(LocalFiles) + ' file(s), ' + IntToStr(LocalParsed) + ' parsed (' +
+      IntToStr(LocalRecords) + ' records), ' + IntToStr(LocalRejected) + ' rejected, ' + IntToStr(LocalFailures.Count) + ' failed;' + Summary);
     if LocalFailures.Count > 0 then
       Fail('unexpected exceptions: ' + LocalFailures.CommaText);
     Check(LocalFiles > 0, 'GAEB 90 files found');

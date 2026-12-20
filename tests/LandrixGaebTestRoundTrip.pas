@@ -402,10 +402,10 @@ begin
     Diffs.Free;
     Files.Free;
   end;
-  WriteLn('  Local.RoundTrip: ', Compared, ' file(s), ', Equal, ' with equal models, ', ReadLossFiles,
-    ' with warnings or errors of the reader (losses before the round trip), ', WriteLossCount,
-    ' loss(es) of the writer, ', TextFiles, ' with text in element-only content (reported by the reader, left out by the writer), ',
-    Failed, ' failed');
+  LocalSummary('  Local.RoundTrip: ' + IntToStr(Compared) + ' file(s), ' + IntToStr(Equal) + ' with equal models, ' + IntToStr(ReadLossFiles) +
+    ' with warnings or errors of the reader (losses before the round trip), ' + IntToStr(WriteLossCount) +
+    ' loss(es) of the writer, ' + IntToStr(TextFiles) + ' with text in element-only content (reported by the reader, left out by the writer), ' +
+    IntToStr(Failed) + ' failed');
   Check(Compared > 0, 'local files found');
   CheckEquals(0, Failed, 'no exception (first: ' + FirstFailure + ')');
   CheckEquals(0, WriteLossCount, 'the writer loses nothing the reader kept');
@@ -495,8 +495,8 @@ begin
   finally
     Files.Free;
   end;
-  WriteLn('  Local.FaultyXml: ', Count, ' file(s): ', Rejected, ' rejected, ', Diagnosed, ' read with errors, ',
-    Clean, ' read without error (', Flagged, ' of them with errors of the check or the rules), ', Failed,
+  LocalSummary('  Local.FaultyXml: ' + IntToStr(Count) + ' file(s): ' + IntToStr(Rejected) + ' rejected, ' + IntToStr(Diagnosed) + ' read with errors, ' +
+    IntToStr(Clean) + ' read without error (' + IntToStr(Flagged) + ' of them with errors of the check or the rules), ' + IntToStr(Failed) +
     ' failed');
   Check(Count > 0, 'faulty XML files found');
   CheckEquals(0, Failed, 'only clean rejections (first: ' + FirstFailure + ')');

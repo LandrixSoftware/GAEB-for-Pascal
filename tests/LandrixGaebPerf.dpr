@@ -24,7 +24,8 @@
             and LandrixGaebXmlWriteFile (next to the program, deleted again)
     xsd     the LandrixXml validator against the GAEB XSD, if Specification/
             is present under the repository root
-    free    the heap after freeing the model (must be back where it was)
+    free    the time to free the model and the heap it releases, printed
+            next to the heap the model took (printed only, not checked)
 
   Times in milliseconds. The peak working set is measured from outside
   (tools/perf.ps1). Exit code 1 if the document draws a diagnostic, so a

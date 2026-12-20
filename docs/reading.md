@@ -75,8 +75,8 @@ marked in plain text (`[TB01Caption: [field] tail]`, the brackets written as `&#
 `&#93;`), `LVGlied/Format` (`A` and `N` give `Num`) and `LVGlied/_GAEBXML_Alignment` (gives
 `Alignment`) and catalogue assignments with `KatNam` and `KatBez` (one `BoQInfo/Ctlg` per
 catalogue, as for the defined form with `ExtDat`). The model read from the `.P83` of a bill equals the model read from its `.X83`
-written by the GAEB Toolbox, apart from IDs, text formatting and two differences: the total of
-the bill, which X83 does not carry, and `LumpSumItem`, which the reader sets for the unit `psch`.
+written by the GAEB Toolbox, apart from IDs, text formatting and two differences: the totals of
+the bill (in the reference file only the VAT rate), which X83 does not carry, and `LumpSumItem`, which the reader sets for the unit `psch`.
 
 ### Tolerances
 

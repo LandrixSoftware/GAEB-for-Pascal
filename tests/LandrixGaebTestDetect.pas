@@ -967,8 +967,8 @@ begin
     RunDetectFolder('gaeb90', gfDA90, Total);
     RunDetectFolder('gaeb2000', gfDA2000, Total);
     RunDetectFolder('gaeb-multiformat', gfUnknown, Total);
-    WriteLn('  Local.Detect: ', Total, ' file(s), ', Failures.Count, ' mismatch(es); GAEB DA 2000 ',
-      Header2000, ' file(s), ', Header2000Complete, ' with version, phase and ANSI/OEM');
+    LocalSummary('  Local.Detect: ' + IntToStr(Total) + ' file(s), ' + IntToStr(Failures.Count) + ' mismatch(es); GAEB DA 2000 ' +
+      IntToStr(Header2000) + ' file(s), ' + IntToStr(Header2000Complete) + ' with version, phase and ANSI/OEM');
     if Failures.Count > 0 then
       Fail(IntToStr(Failures.Count) + ' file(s) detected wrongly:' + sLineBreak + Failures.Text);
     Check(Total > 0, 'local files found');
@@ -1031,7 +1031,7 @@ begin
       ForEachFile(LocalDir + 'xml' + PathDelim, 'xml/', VisitSweep, Count);
     if DirectoryExists(LocalDir + 'official') then
       ForEachFile(LocalDir + 'official' + PathDelim, 'official/', VisitSweep, Count);
-    WriteLn('  Local.Sweep: ', Count, ' file(s), ', Failures.Count, ' problem(s)');
+    LocalSummary('  Local.Sweep: ' + IntToStr(Count) + ' file(s), ' + IntToStr(Failures.Count) + ' problem(s)');
     if Failures.Count > 0 then
       Fail(IntToStr(Failures.Count) + ' file(s) failed:' + sLineBreak + Failures.Text);
   finally
@@ -1083,8 +1083,8 @@ begin
     Count := 0;
     FaultyRejected := 0;
     ForEachFile(LocalDir + 'faulty' + PathDelim, 'faulty/', VisitFaulty, Count);
-    WriteLn('  Local.Faulty: ', Count, ' file(s), ', FaultyRejected,
-      ' rejected as not well-formed, ', Failures.Count, ' problem(s)');
+    LocalSummary('  Local.Faulty: ' + IntToStr(Count) + ' file(s), ' + IntToStr(FaultyRejected) +
+      ' rejected as not well-formed, ' + IntToStr(Failures.Count) + ' problem(s)');
     if Failures.Count > 0 then
       Fail(Failures.Text);
     Check(Count > 0, 'faulty files found');
