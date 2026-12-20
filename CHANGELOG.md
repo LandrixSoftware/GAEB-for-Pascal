@@ -37,6 +37,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   takes its place, so the next number is no break; records 99 at a wrong position are
   one message with a count; a record type of control characters before the record 00
   is not put into the message.
+- GAEB 90 mapping: an execution description (41) whose `AUSNR` holds letters is the target
+  of the references of record 28 again (they were reported as missing; `PerfNo` stays empty,
+  it takes digits only); a `KURZAN` of a sub description other than its short text is
+  counted (GAEB-D90-MAP-015) as for an item; `ZEITANS` with more than two decimals is
+  rounded to the two of `TimeQu` and reported (GAEB-D90-MAP-008), so that a phase with
+  `TimeQu` can write it (an X83 has none).
 - GAEB 90 mapping: a bill without its closing record 99 is reported (GAEB-D90-MAP-018);
   records of the bill after the first 99 (a second 99 too) are left out and counted
   (GAEB-D90-MAP-009) instead of being added to the closed bill, and a lot after 99 no

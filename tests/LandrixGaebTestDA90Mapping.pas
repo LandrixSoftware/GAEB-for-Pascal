@@ -615,6 +615,57 @@ begin
   end;
 end;
 
+{ Cases of real files: an AUSNR with letters, a KURZAN of a sub
+  description other than its short text, ZEITANS with four decimals. }
+procedure TestRealFileCases;
+var
+  Diags: TLandrixGaebDiagnostics;
+  G: TLandrixGaebXmlGAEB;
+  T: TLandrixGaebTarget;
+  S: AnsiString;
+  List: TLandrixGaebXmlItemlist;
+  It: TLandrixGaebXmlItem;
+  Perf: TLandrixGaebXmlPerfDescr;
+  Xml: TLandrixXmlUtf8;
+begin
+  NextNo := 0;
+  S := R(F(F(B('00'), 11, '83L'), 63, '11PPPP000')) +
+    R(F(B('01'), 3, 'LV')) +
+    R(F(F(B('41'), 3, 'A1  '), 7, 'Mauerwerk allgemein')) +
+    R(B('42')) +
+    R(F(B('25'), 3, 'Block eins')) +
+    R(F(F(F(F(F(B('21'), 3, '010010'), 12, 'NNN'), 21, 'A'), 24, '00000010000'), 35, 'm2')) +
+    R(F(B('30'), 3, '0000012345')) +
+    R(F(F(B('28'), 3, 'nach Ausfuehrung'), 67, 'A1')) +
+    R(F(F(F(F(B('21'), 3, '010020'), 12, 'NNN'), 24, '00000010000'), 35, 'm2')) +
+    R(F(B('25'), 3, 'Leitbeschreibung')) +
+    R(F(F(F(B('24'), 3, '01'), 6, '00000004000'), 17, 'm2')) +
+    R(F(B('28'), 3, 'Unter kurz anders')) +
+    R(F(B('25'), 3, 'Unter eins')) +
+    R(F(B('99'), 70, '00002'));
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(S, Diags, T);
+  try
+    List := TLandrixGaebXmlBoQCtgy(G.Award.BoQ.BoQBody.Children[0]).BoQBody.Itemlist;
+    Check(List.Children[0] is TLandrixGaebXmlPerfDescr, 'execution description first');
+    Perf := TLandrixGaebXmlPerfDescr(List.Children[0]);
+    CheckEqualsGaebStr('', Perf.PerfNo, 'PerfNo takes digits only');
+    Check(Pos('41/AUSNR', DiagnosticText(Diags, 'GAEB-D90-MAP-004')) > 0, 'AUSNR with letters reported');
+    It := TLandrixGaebXmlItem(List.Children[1]);
+    CheckEqualsGaebStr(Perf.ID, It.RefPerfNo.IDRef, 'reference to the AUSNR with letters');
+    CheckEquals(0, Diags.CountOf('GAEB-D90-MAP-016'), 'no unresolved reference');
+    CheckEqualsGaebStr('1.23', LandrixXmlUtf8ToWide(It.TimeQu.Text), 'ZEITANS rounded to two decimals');
+    Check(Pos('ZEITANS', DiagnosticText(Diags, 'GAEB-D90-MAP-008')) > 0, 'rounding reported');
+    CheckEquals(1, Diags.CountOf('GAEB-D90-MAP-015'), 'KURZAN of the sub description counted');
+    Xml := WriteXml(G, T);
+    Check(Contains(Xml, '<span>Unter eins</span>'), 'the short text of the sub description kept');
+    Check(not Contains(Xml, 'Unter kurz anders'), 'KURZAN only compared');
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+end;
+
 { Part 2b-2: lots on a level of their own, lot groups, wage changes,
   discounts, cash discount. }
 procedure TestLotsAndMoney;
@@ -1341,6 +1392,7 @@ begin
   RegisterTest('DA90Mapping.ReviewCases', TestReviewCases);
   RegisterTest('DA90Mapping.ReviewCases2', TestReviewCases2);
   RegisterTest('DA90Mapping.DescriptionsAndRefs', TestDescriptionsAndRefs);
+  RegisterTest('DA90Mapping.RealFileCases', TestRealFileCases);
   RegisterTest('DA90Mapping.LotsAndMoney', TestLotsAndMoney);
   RegisterTest('DA90Mapping.LotsReview', TestLotsReview);
   RegisterTest('DA90Mapping.ManyRemarks', TestManyRemarks);

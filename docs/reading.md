@@ -200,7 +200,7 @@ and is rejected. Join the parts only where you know how they were cut.
 | `GAEB-BR-D90-013` | warning | contract terms inside the bill (read as `Award/AddText`) |
 | `GAEB-BR-D90-014` | information | record types GAEB 90 does not define (free range 70 to 89, vendor records) are skipped |
 | `GAEB-D90-MAP-004` | warning | codes outside the values of GAEB 90 |
-| `GAEB-D90-MAP-008` | warning / information | numbers that are no digits are left out; spaces instead of leading zeros are read |
+| `GAEB-D90-MAP-008` | warning / information | numbers that are no digits are left out; spaces instead of leading zeros are read; `ZEITANS` (four decimals) is rounded half away from zero to the two of `TimeQu` |
 | `GAEB-D90-MAP-009` | warning | records without the record they belong to are left out |
 | `GAEB-D90-MAP-014` | information | required parts GAEB 90 has no source for are filled (`BoQInfo/Name`, `PrjInfo/NamePrj`, an empty `LblTx`, `GAEBInfo/Date` from `LVDATUM`); without a usable `LVDATUM`, `GAEBInfo/Date` stays missing; the address of owner (`03`) and bidder (`04`) has only the name, `Street`, `PCode` and `City` stay missing |
 | `GAEB-D90-MAP-016` | warning | references (`28`, `35`, `45`) to a number not in the file are left out |

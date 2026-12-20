@@ -208,7 +208,7 @@ geschnitten wurden.
 | `GAEB-BR-D90-013` | Warnung | Vertragsbedingungen mitten im LV (als `Award/AddText` gelesen) |
 | `GAEB-BR-D90-014` | Hinweis | Satzarten, die GAEB 90 nicht definiert (freier Bereich 70 bis 89, Herstellersätze), werden übersprungen |
 | `GAEB-D90-MAP-004` | Warnung | Kennzeichen außerhalb der Werte von GAEB 90 |
-| `GAEB-D90-MAP-008` | Warnung / Hinweis | Zahlen, die keine Ziffern sind, werden ausgelassen; Leerzeichen statt führender Nullen werden gelesen |
+| `GAEB-D90-MAP-008` | Warnung / Hinweis | Zahlen, die keine Ziffern sind, werden ausgelassen; Leerzeichen statt führender Nullen werden gelesen; `ZEITANS` (vier Nachkommastellen) wird kaufmännisch auf die zwei von `TimeQu` gerundet |
 | `GAEB-D90-MAP-009` | Warnung | Sätze ohne den Satz, zu dem sie gehören, werden ausgelassen |
 | `GAEB-D90-MAP-014` | Hinweis | Pflichtteile, für die GAEB 90 keine Quelle hat, werden gefüllt (`BoQInfo/Name`, `PrjInfo/NamePrj`, ein leeres `LblTx`, `GAEBInfo/Date` aus `LVDATUM`); ohne brauchbares `LVDATUM` bleibt `GAEBInfo/Date` fehlend; die Adresse von Auftraggeber (`03`) und Bieter (`04`) hat nur den Namen, `Street`, `PCode` und `City` bleiben fehlend |
 | `GAEB-D90-MAP-016` | Warnung | Bezüge (`28`, `35`, `45`) auf eine Nummer, die nicht in der Datei steht, werden ausgelassen |

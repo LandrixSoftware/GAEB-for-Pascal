@@ -51,7 +51,8 @@
   - 22 (phase 82) and 23: VEP/EP with VEPZPF/EPZPF (third decimal) -> UP,
     VGB/GB -> IT, the free quantity -> Qty of an item with QtyTBD or
     without MENGE, VZUSCHP/ZUSCHPR -> Markup and VZUSCHSU/ZUSCHSU ->
-    ITMarkup of a markup item; 30: ZEITANS -> TimeQu, EPANTEL1 to 4 ->
+    ITMarkup of a markup item; 30: ZEITANS -> TimeQu (rounded to two
+    decimals, counted), EPANTEL1 to 4 ->
     UPComp1 to 4;
   - texts: 25 -> OutlTxt and 26 -> DetailTxt, a paragraph per line
     (spaces on the right removed); consecutive lines with the same KNR and
@@ -62,11 +63,13 @@
   - 99: LVSUMME -> BoQInfo/Totals/Total, UST -> VAT, ANGEBOTS ->
     TotalGross, PAUSCH -> TotalLSUM;
   - 24 -> SubDescr of the item (UB -> SubDNo, UBMENGE -> Qty, EINHEIT ->
-    QU, KZFRMENG -> QtyTBD, its 28/25/26/79 -> Description); 27 -> QtySplit
+    QU, KZFRMENG -> QtyTBD, its 28/25/26/79 -> Description, KURZAN as for
+    an item); 27 -> QtySplit
     (TEILMENG -> Qty); 28: OZ -> RefRNo, AUSNR -> RefPerfNo (IDRef of the
     item or execution description with that number), KURZAN -> the short
     text when the item has no 25 (a different one is counted);
-  - 41 with its blocks 42 (25/26) -> PerfDescr (AUSNR -> PerfNo, AUSBEZ ->
+  - 41 with its blocks 42 (25/26) -> PerfDescr (AUSNR -> PerfNo, only
+    digits, an AUSNR with letters is still the target of 28; AUSBEZ ->
     PerfLbl, each block -> Description), placed as a remark;
   - STLNR with TEXTSYST 1/2 (20, 21, 24, 42) -> StLNo (Type StLB/StLK);
     79 -> STLBBau (STLPAR -> CtlgName, VJ/VM -> VersDate, LB -> WCtg, TLG ->
@@ -136,7 +139,8 @@
     GAEB-D90-MAP-007 information breakdown levels without any value
     GAEB-D90-MAP-008 warning     numbers that are no digits (left out);
                                  information: numbers with spaces instead
-                                 of leading zeros (read)
+                                 of leading zeros (read), ZEITANS with
+                                 more than two decimals (rounded)
     GAEB-D90-MAP-009 warning     records without the record they belong to
                                  (left out)
     GAEB-D90-MAP-010 warning     dates and times in another form (left
@@ -360,6 +364,8 @@ type
     { counters }
     FNotMapped, FSkipped, FFields, FValues, FBadNumbers, FOrphans, FDates, FLimits: TCounts;
     FPadded, FControl, FDerived, FMixed, FMarkProblems, FTekz, FNumberProblems: Integer;
+    { ZEITANS with more than the two decimals of TimeQu. }
+    FTimeRounded: Integer;
     FMarkupValues, FBadKinds, FOldNotes, FStatus, FItems, FNoKind: Integer;
     FMaskSpaces: Boolean;
     FVergag: TLandrixGaebString;
@@ -2444,8 +2450,15 @@ begin
     end;
     if N > 9 then
       FLimits.Add('79');
-    if (Short.Count = 0) and (TrimW(Kurzan) <> '') then
-      Short.Add(Kurzan, '', ' ');
+    { KURZAN: the short text when there is none, else only compared (as
+      for an item) }
+    if TrimW(Kurzan) <> '' then
+    begin
+      if Short.Count = 0 then
+        Short.Add(Kurzan, '', ' ')
+      else if TrimW(Kurzan) <> TrimW(Short.Text[0]) then
+        Inc(FKurzan);
+    end;
     if MapTextParts(Short, Long, Code(First, 21, 'TA', 'X') = 'X', Code(First, 22, 'TB', 'X') = 'X',
       Sub.Description.CompleteText, Sub.Description.OutlineText) then
       Sub.Description.Present := True;
@@ -2494,9 +2507,14 @@ begin
   Perf.Present := True;
   Perf.ID := NewId('LGP');
   No := Str(First, 3, 6);
-  if IsDigits(No) then
+  if No <> '' then
   begin
-    Perf.PerfNo := No;
+    { PerfNo of GAEB DA XML is a number; an AUSNR with letters stays the
+      target of the references of 28 (they name it as written) }
+    if IsDigits(No) then
+      Perf.PerfNo := No
+    else
+      FValues.Add('41/AUSNR');
     if FPerfTable.Add(PerfKey(No), FPerfCount) then
     begin
       if FPerfCount >= Length(FPerfIds) then
@@ -2504,9 +2522,7 @@ begin
       FPerfIds[FPerfCount] := Perf.ID;
       Inc(FPerfCount);
     end;
-  end
-  else if No <> '' then
-    FValues.Add('41/AUSNR');
+  end;
   Perf.PerfLbl := Str(First, 7, 61);
   Has := False;
   Short := TLines.Create;
@@ -2923,7 +2939,17 @@ begin
       FUsed[AIndex] := True;
       if Item <> nil then
       begin
-        NumField(AIndex, 3, 12, 4, 0, 'ZEITANS', Item.TimeQu);
+        if NumField(AIndex, 3, 12, 4, 0, 'ZEITANS', Item.TimeQu) then
+        begin
+          { ZEITANS has four decimals, TimeQu two: rounded half away from
+            zero (ZEITANS has no sign) and counted
+            DE: ZEITANS hat vier Nachkommastellen, TimeQu zwei:
+            kaufmaennisch gerundet (ZEITANS hat kein Vorzeichen) und
+            gezaehlt }
+          if Item.TimeQu.Coefficient mod 100 <> 0 then
+            Inc(FTimeRounded);
+          Item.TimeQu.SetValue((Item.TimeQu.Coefficient + 50) div 100, 2);
+        end;
         NumField(AIndex, 13, 22, 2, 0, 'EPANTEL1', Item.UPComp1);
         NumField(AIndex, 23, 32, 2, 0, 'EPANTEL2', Item.UPComp2);
         NumField(AIndex, 33, 42, 2, 0, 'EPANTEL3', Item.UPComp3);
@@ -3779,6 +3805,9 @@ begin
     if FPadded > 0 then
       Report(-1, RuleNumber, gsInformation, IntToStr(FPadded) +
         ' number(s) with spaces instead of leading zeros; read');
+    if FTimeRounded > 0 then
+      Report(-1, RuleNumber, gsInformation, IntToStr(FTimeRounded) +
+        ' ZEITANS with more than two decimals; rounded to the two of TimeQu');
     if FDerived > 0 then
       Report(-1, RuleDerived, gsInformation, IntToStr(FDerived) +
         ' categor(y/ies) without record 11, derived from the ordinal numbers');
