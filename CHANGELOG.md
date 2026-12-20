@@ -13,6 +13,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- GAEB DA 2000: a continuation line of a value whose text starts before the text column (after
+  the `]` of the key) loses its leading white space only up to the column of the key; the
+  indentation beyond it (a continued list item) was dropped. `[end]` alone on its line ends the
+  value however it is indented.
 - GAEB DA 2000: a plain text value that starts on the line after its key (`[Langtext]` alone on
   its line) got an empty first paragraph; the line break after the key is no paragraph now.
 - `LandrixGaebXmlXsdValidateModel` and `LandrixGaebXmlXsdValidateBill` raise

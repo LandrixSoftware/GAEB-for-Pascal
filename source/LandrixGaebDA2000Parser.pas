@@ -32,7 +32,8 @@
     value spanning lines is text;
   - [end] at the end of the last line of a value, or alone on a line of
     its own; continuation lines lose white space up to the text column
-    (the column after the key), never other characters;
+    (the column after the key), a line whose text starts before it only up
+    to the column of the key, never other characters;
   - an element with an empty value counts as missing;
   - an #end that closes outer objects closes them, an #end without its
     object is ignored (both reported); a file that ends inside an object
@@ -471,20 +472,38 @@ end;
 procedure TParser.ValueLine(LineEnd: PAnsiChar);
 var
   P: PAnsiChar;
-  W, Len, Mark: Integer;
+  W, N, Len, Mark, I: Integer;
   Raw: AnsiString;
 begin
-  { white space up to the text column is indentation, never text }
-  P := FLineStart;
-  W := 0;
-  while (P < LineEnd) and (P^ in [' ', #9]) and (W < FTextCol) do
-  begin
-    Inc(P);
-    Inc(W);
-  end;
+  { white space up to the text column is indentation; a line whose text
+    starts before the text column loses its white space only up to the key
+    column, so the indentation of the text beyond it stays (continued list
+    items); a line of white space only stays empty
+    DE: Leerraum bis zur Textspalte ist Einrueckung; eine Zeile, deren Text
+    vor der Textspalte beginnt, verliert ihren Leerraum nur bis zur
+    Schluesselspalte, damit die Einrueckung des Textes darueber hinaus
+    bleibt (fortgesetzte Aufzaehlungen); eine Zeile nur aus Leerraum bleibt
+    leer }
+  N := 0;
+  while (FLineStart + N < LineEnd) and (FLineStart[N] in [' ', #9]) and (N < FTextCol) do
+    Inc(N);
+  if (N < FTextCol) and (N > FKeyCol) and (FLineStart + N < LineEnd) then
+    W := FKeyCol
+  else
+    W := N;
+  P := FLineStart + W;
   Len := Integer(LineEnd - P);
   Mark := EndMarkAtEnd(P, Len);
-  if (FKeyCol > 0) and (W = FKeyCol) and (Len > 0) then
+  { [end] alone on its line, however indented }
+  if Mark > 0 then
+  begin
+    I := 0;
+    while (I < Mark) and (P[I] in [' ', #9]) do
+      Inc(I);
+    if I = Mark then
+      Mark := 0;
+  end;
+  if (FKeyCol > 0) and (N = FKeyCol) and (Len > 0) then
   begin
     if FIndentAtKey = 0 then
       FIndentLine := FLineNo;

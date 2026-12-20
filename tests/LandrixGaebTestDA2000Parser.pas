@@ -173,6 +173,17 @@ begin
     finally
       D.Free;
     end;
+    { continuation lines: white space up to the text column is layout; a
+      line starting before the text column keeps what lies beyond the key
+      column; [end] alone on a line ends the value however indented }
+    D := Parse(Doc('ANSI', '    [Langtext]a' + CRLF + '    b' + CRLF + '      - c' + CRLF +
+      '              d' + CRLF + '        ' + CRLF + '      [end]' + CRLF), Diags);
+    try
+      CheckEqualsGaebStr('a' + #10 + 'b' + #10 + '  - c' + #10 + 'd' + #10, D.Root.Find('Vergabe').ValueOf('Langtext'),
+        'indentation beyond the key column kept');
+    finally
+      D.Free;
+    end;
   finally
     Diags.Free;
   end;
