@@ -26,7 +26,7 @@ tests/LandrixGaebTestCoverage.pas.
 Usage:
   python tools/coverage/make-coverage-cases.py           write the documents
   python tools/coverage/make-coverage-cases.py --check   exit 1 if a file differs
-  python tools/coverage/make-coverage-cases.py --report  coverage per context
+  python tools/coverage/make-coverage-cases.py --report  coverage per context (writes nothing)
 """
 
 import io
@@ -304,8 +304,18 @@ def files(report=None):
 
 def main(argv):
     check = "--check" in argv[1:]
+    want_report = "--report" in argv[1:]
     status = 0
-    all_files = files()
+    report = [] if want_report else None
+    all_files = files(report)
+    if want_report:
+        # only prints; with --check the documents are compared as well
+        for cid, got, want, missing in report:
+            print("%s: %d of %d elements and attributes" % (cid, got, want))
+            for m in missing:
+                print("  missing %s/%s" % m)
+        if not check:
+            return 0
     for name, content in sorted(all_files.items()):
         path = os.path.join(OUT, name)
         data = content.encode("utf-8")
@@ -317,15 +327,6 @@ def main(argv):
         if not os.path.isdir(OUT):
             os.makedirs(OUT)
         io.open(path, "wb").write(data)
-    if "--report" in argv[1:]:
-        report = []
-        files(report)
-        for cid, got, want, missing in report:
-            print("%s: %d of %d elements and attributes" % (cid, got, want))
-            for m in missing:
-                print("  missing %s/%s" % m)
-        if not check:
-            return 0
     if not check:
         size = sum(len(c.encode("utf-8")) for c in all_files.values())
         print("make-coverage-cases: %d file(s), %d bytes in tests/data/coverage" % (len(all_files), size))

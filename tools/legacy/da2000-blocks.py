@@ -15,6 +15,8 @@ and elements, and compares it with a folder of GAEB DA 2000 files.
 
 Exit code 0 = the table is consistent (and, with --corpus, the folder was
 read); differences against the corpus are findings, not errors.
+Exit code 1 = the table has problems; 2 = the corpus folder is missing or
+cannot be read.
 """
 import argparse
 import collections
@@ -215,6 +217,18 @@ def corpus(table, folder):
             for alias in [e["key"]] + list(e.get("names", {}).values()):
                 m[alias.lower()] = e
         keys[name] = m
+    if not os.path.isdir(folder):
+        print("ERROR da2000-blocks: corpus folder not found: %s" % folder)
+        return False
+
+    try:
+        return corpus_read(table, folder, objects, keys)
+    except OSError as err:
+        print("ERROR da2000-blocks: cannot read the corpus: %s" % err.strerror)
+        return False
+
+
+def corpus_read(table, folder, objects, keys):
     files = 0
     versions = collections.Counter()
     unknown = collections.Counter()
@@ -223,7 +237,11 @@ def corpus(table, folder):
     shape = collections.Counter()
     unbalanced = 0
     stray = 0
-    for root, _dirs, names in os.walk(folder):
+
+    def walk_error(err):
+        raise err
+
+    for root, _dirs, names in os.walk(folder, onerror=walk_error):
         for n in sorted(names):
             path = os.path.join(root, n)
             with open(path, "rb") as f:
@@ -292,6 +310,7 @@ def corpus(table, folder):
         print("  %s: %d distinct, %d use(s)" % (title, len(counter), sum(counter.values())))
         for k, v in sorted(counter.items(), key=lambda kv: (-kv[1], kv[0])):
             print("    %6d  %s" % (v, k))
+    return True
 
 
 def main():
@@ -307,8 +326,8 @@ def main():
         print("da2000-blocks: %d object(s), %d element(s), %d problem(s)" % (
             len(table["objects"]),
             sum(len(o.get("children", [])) for o in table["objects"].values()), len(problems)))
-    if args.corpus:
-        corpus(table, args.corpus)
+    if args.corpus and not corpus(table, args.corpus):
+        return 2
     return 1 if problems else 0
 
 

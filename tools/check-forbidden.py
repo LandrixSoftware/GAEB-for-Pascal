@@ -4,6 +4,9 @@
 Rules: the same language subset as LandrixXml (see CONTRIBUTING.md). Exits with code 1 if any violation is
 found, 0 otherwise.
 
+Directives: {$IF} is closed with {$IFEND}, {$IFDEF} with {$ENDIF}, no
+{$REGION}, and CompilerVersion is compared with a float constant (20.0).
+
 A line may opt out of the identifier checks with the marker comment
 ``// check-forbidden: allow`` (only for conditional compatibility code, e.g.
 ``NativeInt`` inside a ``{$IF CompilerVersion >= 20.0}`` branch).
@@ -142,6 +145,11 @@ def check_directives(path, directives, violations):
         if not m:
             continue
         name = m.group(1).upper()
+        if name in ("IF", "ELSEIF"):
+            # CONTRIBUTING.md: CompilerVersion is compared with float constants
+            for c in re.finditer(r"(?i)\bCompilerVersion\s*(?:>=|<=|<>|>|<|=)\s*([0-9][0-9.]*)", d):
+                if "." not in c.group(1):
+                    violations.append(Violation(path, line, "CompilerVersion compared with %s; use a float constant" % c.group(1)))
         if name == "REGION" or name == "ENDREGION":
             violations.append(Violation(path, line, "{$%s}" % name))
         elif name == "IF":

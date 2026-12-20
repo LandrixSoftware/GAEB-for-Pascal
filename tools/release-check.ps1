@@ -32,8 +32,10 @@
   The protocol names no test data (counts only; details of a failure are in
   the console log) and is archived with the release, not committed. The
   complete console output goes to build/release/<version>-console.log
-  (local, may name test files). A protocol is written even when the check
-  aborts.
+  (local, may name test files). Once the checks have started (after the
+  version is read, the old protocol removed and the console log started),
+  a protocol is written even when a check aborts; an error before that
+  only stops the script.
 
   -DryRun: for trying the check before a release. Repository state findings
   are reported as warnings, any toolchain set is allowed, and the protocol

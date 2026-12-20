@@ -8,8 +8,12 @@
   tests/data/rules/<RuleID>/expected.txt           "<case> <count> <path of the first finding>"
 
 Every document is valid GAEB DA XML 3.3 (2021-05) for its schema; the test
-(tests/LandrixGaebTestRules.pas) checks that, so each case violates only the
-business rule. All content is invented.
+(tests/LandrixGaebTestRules.pas) checks that, so each case violates only
+business rules, no schema rule. A negative case may also violate rules that
+follow from the same change: a category of the bid with another OZ
+(GAEB-BR-PAIR-83-84-002) changes the OZ of its items as well (001). Totals
+are kept consistent so that a case does not violate GAEB-BR-PAIR-83-84-008
+by accident. All content is invented.
 
 Usage:
   python tools/rules/make-rule-cases.py           write the cases
@@ -383,10 +387,12 @@ case("GAEB-BR-SUM-002", "invalid-2.x84",
 REQ = std83(item83("I1", "0010", qty="10", complements=(1,), tsb="Yes"), item83("I2", "0020", qty=None, tbd=True))
 
 
-def bid(i1="", i2="", extra=""):
+# total: the sum of the item totals, so that a negative case of one rule does
+# not violate the category total rule (GAEB-BR-PAIR-83-84-008) as well
+def bid(i1="", i2="", extra="", total="29.00"):
     return std84(i1 or item84("I1", "0010", up="2.50", it="25.00", complements=(1,)),
                  i2 or item84("I2", "0020", qty="4", up="1.00", it="4.00"), *([extra] if extra else []),
-                 total="29.00")
+                 total=total)
 
 
 case("GAEB-BR-PAIR-83-84-001", "pair-valid-1", (REQ, bid()))
@@ -417,7 +423,7 @@ case("GAEB-BR-PAIR-83-84-003", "pair-valid-2",
       bid(i1=item84("I1", "0010", up="2.500", it="25.00", complements=(1,)))))
 case("GAEB-BR-PAIR-83-84-003", "pair-invalid-1",
      (REQ.replace("<NamePrj>Projekt</NamePrj>", "<NamePrj>Projekt</NamePrj><UPFracDig>2</UPFracDig>"),
-      bid(i1=item84("I1", "0010", up="2.505", it="25.05", complements=(1,)))), 1, I1)
+      bid(i1=item84("I1", "0010", up="2.505", it="25.05", complements=(1,)), total="29.05")), 1, I1)
 # unit prices of sub descriptions count as well
 case("GAEB-BR-PAIR-83-84-003", "pair-valid-3",
      (REQ.replace("<NamePrj>Projekt</NamePrj>", "<NamePrj>Projekt</NamePrj><UPFracDig>2</UPFracDig>"),
@@ -432,13 +438,13 @@ case("GAEB-BR-PAIR-83-84-004", "pair-valid-2", (REQ_LUMP, std84(lump84("I1", "00
 case("GAEB-BR-PAIR-83-84-004", "pair-invalid-2",
      (REQ_LUMP, std84(lump84("I1", "0010", "100.00", "250.00"), total="250.00")), 1, I1)
 case("GAEB-BR-PAIR-83-84-004", "pair-invalid-1", (REQ, bid(i1=item84("I1", "0010", up="2.50", it="25.01",
-                                                                       complements=(1,)))), 1, I1)
+                                                                       complements=(1,)), total="29.01")), 1, I1)
 # a quantity of the bid for an item with a fixed quantity (PAIR-83-84-006) does not count: the
 # total is the quantity of the request times the unit price
 case("GAEB-BR-PAIR-83-84-004", "pair-valid-3", (REQ, bid(i1=item84("I1", "0010", qty="12", up="2.50", it="25.00",
                                                                      complements=(1,)))))
 case("GAEB-BR-PAIR-83-84-004", "pair-invalid-3", (REQ, bid(i1=item84("I1", "0010", qty="12", up="2.50", it="30.00",
-                                                                       complements=(1,)))), 1, I1)
+                                                                       complements=(1,)), total="34.00")), 1, I1)
 case("GAEB-BR-PAIR-83-84-005", "pair-valid-1",
      (REQ.replace("<OutlCompl>AllTxt</OutlCompl>" + bkdn(), "<OutlCompl>AllTxt</OutlCompl>" + bkdn() + upcomps(2, 2)),
       bid(i1=item84("I1", "0010", up="2.50", comps=("1.50", "1.00"), it="25.00", complements=(1,)))))

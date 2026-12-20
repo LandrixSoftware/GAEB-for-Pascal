@@ -47,7 +47,9 @@ allowed: the API only grows.
 What the tool cannot judge it rejects (exit 2) instead of passing silently:
 variant records, nested record types, {$ELSEIF}, {$H-}, conditional symbols
 of a unit that no include file defines, and CompilerVersion thresholds
-between the configurations.
+between the configurations in a unit itself. Include files are read only
+for their switches: a threshold there is evaluated against each
+configuration and not rejected.
 
 The LandrixXml units that an interface of a stable unit uses (today
 LandrixXmlBase and LandrixXmlDecimal) belong to the stable API as well; they
