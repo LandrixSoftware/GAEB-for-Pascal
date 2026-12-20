@@ -780,9 +780,10 @@ type
   public
     { Role. DE: Rolle. }
     property Role: TLandrixGaebPartyRole read FRole;
-    { True if the party is in the document (for a requester: its
-      address). DE: True, wenn die Partei im Dokument steht (bei einem
-      Bedarfstraeger: seine Anschrift). }
+    { True if the party is in the document, also without an address
+      (for a requester: its address).
+      DE: True, wenn die Partei im Dokument steht, auch ohne Anschrift
+      (bei einem Bedarfstraeger: seine Anschrift). }
     function Exists: Boolean;
     { Fields of the address (Address/Name1 ... VATID). DE: Felder der
       Anschrift (Address/Name1 ... VATID). }
@@ -1160,11 +1161,14 @@ type
 procedure LandrixGaebVisitText(ANode: TLandrixGaebXmlNode; AVisitor: TLandrixGaebTextVisitor);
 
 { Plain text of ANode for display: paragraphs, list entries and table rows
-  on lines of their own (LF), cells separated by TAB, a complement as
-  '[' MarkLbl ': ' body ']'. Not a format to parse.
+  on lines of their own (LF), cells separated by TAB (paragraphs and line
+  breaks inside a cell separated by a space, so that a row stays one
+  line), a complement as '[' MarkLbl ': ' body ']'. Not a format to parse.
   DE: Klartext von ANode zur Anzeige: Absaetze, Listeneintraege und
-  Tabellenzeilen auf eigenen Zeilen (LF), Zellen durch TAB getrennt, eine
-  Ergaenzung als '[' MarkLbl ': ' Inhalt ']'. Kein Format zum Einlesen. }
+  Tabellenzeilen auf eigenen Zeilen (LF), Zellen durch TAB getrennt
+  (Absaetze und Zeilenumbrueche in einer Zelle durch ein Leerzeichen,
+  damit eine Zeile eine Zeile bleibt), eine Ergaenzung als
+  '[' MarkLbl ': ' Inhalt ']'. Kein Format zum Einlesen. }
 function LandrixGaebPlainText(ANode: TLandrixGaebXmlNode): TLandrixGaebString;
 
 implementation
@@ -1426,7 +1430,10 @@ type
   private
     FText: TLandrixGaebString;
     FCellInRow: Integer;
+    { depth of open cells and where the text of the innermost one starts }
+    FCellDepth, FCellStart: Integer;
     procedure NewLine;
+    procedure Separate;
   public
     procedure Visit(const AEvent: TLandrixGaebTextEvent); override;
   end;
@@ -1437,6 +1444,14 @@ begin
     FText := FText + #10;
 end;
 
+{ Inside a cell: a space between two parts of its text, none at its
+  start. }
+procedure TPlainText.Separate;
+begin
+  if (Length(FText) > FCellStart) and (FText[Length(FText)] <> ' ') then
+    FText := FText + ' ';
+end;
+
 procedure TPlainText.Visit(const AEvent: TLandrixGaebTextEvent);
 var
   C: TLandrixGaebXmlTextComplement;
@@ -1445,10 +1460,18 @@ begin
   case AEvent.Kind of
     gteText:
       FText := FText + AEvent.Text;
-    gteBeginParagraph, gteEndParagraph, gteBeginListItem, gteEndListItem, gteEndRow:
+    gteBeginParagraph, gteEndParagraph, gteBeginListItem, gteEndListItem:
+      if FCellDepth > 0 then
+        Separate
+      else
+        NewLine;
+    gteEndRow:
       NewLine;
     gteLineBreak:
-      FText := FText + #10;
+      if FCellDepth > 0 then
+        Separate
+      else
+        FText := FText + #10;
     gteBeginRow:
       begin
         NewLine;
@@ -1459,6 +1482,16 @@ begin
         if FCellInRow > 0 then
           FText := FText + #9;
         Inc(FCellInRow);
+        Inc(FCellDepth);
+        FCellStart := Length(FText);
+      end;
+    gteEndCell:
+      begin
+        { no space at the end of the cell }
+        if (FCellDepth > 0) and (Length(FText) > FCellStart) and (FText[Length(FText)] = ' ') then
+          SetLength(FText, Length(FText) - 1);
+        if FCellDepth > 0 then
+          Dec(FCellDepth);
       end;
     gteComplement:
       begin
@@ -2899,8 +2932,18 @@ begin
 end;
 
 function TLandrixGaebParty.Exists: Boolean;
+var
+  D: TLandrixGaebXmlGAEB;
 begin
-  Result := Address(False) <> nil;
+  { owner and contractor need no address (tgOWN, tgCTR: Address is
+    optional) }
+  D := FBill.Document;
+  if FRole = gprRequester then
+    Result := Address(False) <> nil
+  else if FRole = gprOwner then
+    Result := D.HasAward and D.Award.HasOWN
+  else
+    Result := D.HasAward and D.Award.HasCTR;
 end;
 
 function TLandrixGaebParty.GetField(AIndex: Integer): TLandrixGaebString;

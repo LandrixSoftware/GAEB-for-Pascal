@@ -37,6 +37,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   takes its place, so the next number is no break; records 99 at a wrong position are
   one message with a count; a record type of control characters before the record 00
   is not put into the message.
+- `TLandrixGaebParty.Exists` is True for an owner or contractor without an address (the
+  schema allows it); it was False whenever the address was missing.
+- `LandrixGaebPlainText` keeps a table row on one line when its cells hold paragraphs or line
+  breaks: inside a cell they are separated by a space instead of a line feed.
 - GAEB-BR-PAIR-83-84-004 computes the total with the quantity of the request, as its title
   says; a quantity the bid states for an item with a fixed quantity (reported as
   GAEB-BR-PAIR-83-84-006) no longer decides.

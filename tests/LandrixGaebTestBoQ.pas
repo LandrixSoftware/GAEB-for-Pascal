@@ -431,6 +431,11 @@ begin
     CheckEqualsStr('Prozess', S(B.ProjectName), 'project name');
     Check(not B.Owner.Exists, 'no owner in the request');
     CheckEqualsStr('', S(B.Owner.Name1), 'absent party reads empty');
+    { an owner of the document without an address (tgOWN allows it) }
+    B.Document.Award.OWN.Present := True;
+    B.Document.Award.OWN.AwardNo := 'V1';
+    Check(B.Owner.Exists, 'owner without an address');
+    Check(not B.Contractor.Exists, 'no contractor');
   finally
     B.Free;
   end;
@@ -568,6 +573,9 @@ procedure TestPlainText;
 var
   B: TLandrixGaebBillOfQuantities;
   T: TLandrixGaebString;
+  Source, Stream: TMemoryStream;
+  Xml, Cell: TLandrixXmlUtf8;
+  I: Integer;
 begin
   B := Load(DataDir('legacy') + '30-format.x83');
   try
@@ -579,6 +587,32 @@ begin
     Check(T[Pos(TLandrixGaebString('Spalte'), T) - 1] = #10, 'a table row starts on a new line');
   finally
     B.Free;
+  end;
+  { paragraphs and a line break inside cells: the row stays one line }
+  Source := TMemoryStream.Create;
+  Stream := TMemoryStream.Create;
+  B := nil;
+  try
+    Source.LoadFromFile(DataDir('legacy') + '30-format.x83');
+    Xml := '';
+    SetLength(Xml, Integer(Source.Size));
+    Move(Source.Memory^, Pointer(Xml)^, Integer(Source.Size));
+    Cell := '<tr><td><span>Zelle</span></td></tr>';
+    I := Pos(Cell, Xml);
+    Check(I > 0, 'the table row of the file');
+    Xml := Copy(Xml, 1, I - 1) +
+      '<tr><td><p><span>A</span></p><p><span>B</span><br/><span>C</span></p></td><td><p><span>D</span></p></td></tr>' +
+      Copy(Xml, I + Length(Cell), MaxInt);
+    Stream.WriteBuffer(Pointer(Xml)^, Length(Xml));
+    Stream.Position := 0;
+    B := TLandrixGaebBillOfQuantities.LoadFromStream(Stream, nil, 0);
+    T := B.AllItems[0].LongText;
+    Check(Pos(TLandrixGaebString('Spalte' + #10 + 'A B C' + #9 + 'D' + #10), T) > 0,
+      'cells with paragraphs on one line: ' + S(T));
+  finally
+    B.Free;
+    Stream.Free;
+    Source.Free;
   end;
 end;
 
