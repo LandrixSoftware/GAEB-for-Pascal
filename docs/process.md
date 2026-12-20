@@ -113,7 +113,9 @@ bid is left out, the totals of the categories above it and of the bill are not t
 markup amounts (`ITMarkup`, `IT`) of markup items, whose base may hold it, nor the totals of the
 categories above those markup items: like a
 category only in the request or with an ambiguous OZ, they get the `Total` computed from the award where it is known
-and fits, otherwise none (`GAEB-PRC-009`). Prices and totals the request brings along (an imported bill keeps what its phase does not
+and fits, otherwise none (`GAEB-PRC-009`). A decimal in a bidder's text complement where the request asks
+for an integer is left out and reported (`GAEB-PRC-010`); an integer where it asks for a decimal
+is taken. Prices and totals the request brings along (an imported bill keeps what its phase does not
 allow) are removed: they come from the bid only. A bid in another currency
 than the request, or with another `AwardInfo/BoQID`, raises `ELandrixGaebError`. The example
 [BidToAward](../examples/BidToAward/BidToAward.dpr) shows the whole process.

@@ -612,6 +612,36 @@ begin
       Markup.DiscountPcnt.Equals(DecOf('5')) and Markup.IT.Equals(DecOf('9.5')), 'values of the markup item');
     Markup := TLandrixGaebMarkupItem(NodeAt(Award, '01.0030', False));
     Check(Markup.IT.Equals(DecOf('1')) and not Markup.ITMarkup.HasValue, 'what the bid has');
+    Award.Free;
+    Award := nil;
+    Bid.Free;
+    Bid := nil;
+    Request.Free;
+    Request := nil;
+    Diags.Clear;
+
+    { numbers of another kind: a decimal where the request asks for an
+      integer is left out and reported, an integer where it asks for a
+      decimal is taken }
+    Request := BillOf(Envelope('83',
+      '<Item ID="I1" RNoPart="0010"><Qty>1</Qty><QU>St</QU>' + DetailHead +
+      '<TextComplement Kind="Bidder" MarkLbl="3"><ComplBodyInt Value="0"/><ComplBody><p><span>0</span></p></ComplBody>' +
+      '</TextComplement>' +
+      '<TextComplement Kind="Bidder" MarkLbl="4"><ComplBodyDec Value="0"/><ComplBody><p><span>0</span></p></ComplBody>' +
+      '</TextComplement>' + DetailTail + '</Item>'));
+    Bid := BillOf(Envelope('84',
+      '<Item ID="I1" RNoPart="0010"><UP>3.00</UP><IT>3.00</IT>' + DetailHead +
+      '<TextComplement Kind="Bidder" MarkLbl="3"><ComplBodyDec Value="2.50"/><ComplBody><p><span>2.50</span></p></ComplBody>' +
+      '</TextComplement>' +
+      '<TextComplement Kind="Bidder" MarkLbl="4"><ComplBodyInt Value="3"/><ComplBody><p><span>3</span></p></ComplBody>' +
+      '</TextComplement>' + DetailTail + '</Item>'));
+    Award := LandrixGaebBuildAward(Request, Bid, Diags);
+    CheckEqualsStr(' GAEB-PRC-010', RuleIds(Diags), 'the decimal for the integer reported');
+    Item := TLandrixGaebItem(NodeAt(Award, '01.0010', False));
+    Check(Item.UP.Equals(DecOf('3')), 'unit price taken');
+    CheckEqualsGaebStr('0', Item.Complements(0).SyntaxNode.ComplBodyInt.Value, 'integer of the request stays');
+    CheckEqualsStr('3', LandrixXmlUtf8ToString(Item.Complements(1).SyntaxNode.ComplBodyDec.Value.Text),
+      'integer taken as decimal');
   finally
     Award.Free;
     Bid.Free;

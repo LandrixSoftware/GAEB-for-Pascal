@@ -223,8 +223,10 @@ function LandrixGaebFillMissingTotals(ABill: TLandrixGaebBillOfQuantities; AKind
   take nothing over, and GAEB-PRC-004 (markup item of the award without
   Markup or ITMarkup, which an X86 requires), the information
   GAEB-PRC-007 (the bid has a cash discount, not taken over) and the
-  warnings GAEB-PRC-008 (item marked as not offered) and GAEB-PRC-009
-  (Total computed from the award or missing). Findings of the
+  warnings GAEB-PRC-008 (item marked as not offered), GAEB-PRC-009
+  (Total computed from the award or missing) and GAEB-PRC-010 (a decimal
+  in a bidder's text complement where the request asks for an integer,
+  left out; an integer where it asks for a decimal is taken). Findings of the
   internal copy carry no line or column. ELandrixGaebError if the
   request is no X83 or the bid no X84, if both name a currency and they
   differ, or if both carry an AwardInfo/BoQID and they differ. The result
@@ -261,8 +263,11 @@ function LandrixGaebFillMissingTotals(ABill: TLandrixGaebBillOfQuantities; AKind
   Elemente uebernehmen nichts, und GAEB-PRC-004 (Zuschlagsposition des
   Auftrags ohne Markup oder ITMarkup, die eine X86 verlangt), den Hinweis
   GAEB-PRC-007 (das Angebot hat ein Skonto, nicht uebernommen) und die
-  Warnungen GAEB-PRC-008 (Position als nicht angeboten gekennzeichnet)
-  und GAEB-PRC-009 (Total aus dem Auftrag berechnet oder fehlend).
+  Warnungen GAEB-PRC-008 (Position als nicht angeboten gekennzeichnet),
+  GAEB-PRC-009 (Total aus dem Auftrag berechnet oder fehlend) und
+  GAEB-PRC-010 (eine Dezimalzahl in einer Bieterergaenzung, wo die
+  Anfrage eine Ganzzahl verlangt, ausgelassen; eine Ganzzahl, wo sie
+  eine Dezimalzahl verlangt, wird uebernommen).
   Meldungen der internen Kopie tragen keine Zeile und Spalte.
   ELandrixGaebError, wenn die Anfrage keine X83 oder das Angebot keine X84
   ist, wenn beide eine Waehrung nennen und diese abweichen oder wenn beide
@@ -769,14 +774,45 @@ begin
   end;
 end;
 
+{ True if AText is a number of the kind ADst asks for (an integer or a
+  decimal).
+  DE: True, wenn AText eine Zahl der Art ist, die ADst verlangt (Ganzzahl
+  oder Dezimalzahl). }
+function FitsComplement(ADst: TLandrixGaebTextComplement; const AText: TLandrixGaebString): Boolean;
+var
+  T: TLandrixGaebString;
+  D: TLandrixGaebDecimalText;
+begin
+  if ADst.WantsInteger then
+  begin
+    T := AText;
+    if (T <> '') and ((T[1] = '+') or (T[1] = '-')) then
+      T := Copy(T, 2, MaxInt);
+    Result := (T <> '') and LandrixGaebIsDigits(T);
+  end
+  else
+  begin
+    D.Clear;
+    Result := D.TrySetText(LandrixXmlWideToUtf8(AText));
+  end;
+end;
+
 { The bidder's complements of AFrom into ATo (lists of
-  TLandrixGaebTextComplement, not owned). }
-procedure CopyComplements(AFrom, ATo: TObjectList);
+  TLandrixGaebTextComplement, not owned). A number of the bid whose kind
+  the complement of the request does not take (a decimal where it asks
+  for an integer) is left out and counted in the result.
+  DE: Die Bieterergaenzungen von AFrom nach ATo (Listen von
+  TLandrixGaebTextComplement, nicht besessen). Eine Zahl des Angebots,
+  deren Art die Ergaenzung der Anfrage nicht nimmt (eine Dezimalzahl, wo
+  sie eine Ganzzahl verlangt), wird ausgelassen und im Ergebnis
+  gezaehlt. }
+function CopyComplements(AFrom, ATo: TObjectList): Integer;
 var
   I, K: Integer;
   Src, Dst: TLandrixGaebTextComplement;
-  Text: TLandrixGaebString;
+  Text, Dec, Int: TLandrixGaebString;
 begin
+  Result := 0;
   for I := 0 to Integer(ATo.Count) - 1 do
   begin
     Dst := TLandrixGaebTextComplement(ATo[I]);
@@ -795,13 +831,25 @@ begin
       Continue;
     if Dst.WantsDecimal or Dst.WantsInteger then
     begin
-      Text := '';
+      Dec := '';
+      Int := '';
       if Src.SyntaxNode.HasComplBodyDec and Src.SyntaxNode.ComplBodyDec.Value.HasValue then
-        Text := LandrixXmlUtf8ToWide(Src.SyntaxNode.ComplBodyDec.Value.Text)
-      else if Src.SyntaxNode.HasComplBodyInt then
-        Text := Trim(Src.SyntaxNode.ComplBodyInt.Value);
-      if Text <> '' then
-        Dst.SetBodyNumber(Text);
+        Dec := LandrixXmlUtf8ToWide(Src.SyntaxNode.ComplBodyDec.Value.Text);
+      if Src.SyntaxNode.HasComplBodyInt then
+        Int := Trim(Src.SyntaxNode.ComplBodyInt.Value);
+      { the number of the kind the request asks for first }
+      if Dst.WantsInteger and (Int <> '') then
+        Text := Int
+      else if Dec <> '' then
+        Text := Dec
+      else
+        Text := Int;
+      if Text = '' then
+        Continue;
+      if FitsComplement(Dst, Text) then
+        Dst.SetBodyNumber(Text)
+      else
+        Inc(Result);
     end
     else
     begin
@@ -828,7 +876,7 @@ begin
     AList.Add(ASub.Complements(I));
 end;
 
-procedure CopyNodeComplements(AFrom, ATo: TLandrixGaebNode);
+function CopyNodeComplements(AFrom, ATo: TLandrixGaebNode): Integer;
 var
   A, B: TObjectList;
 begin
@@ -837,14 +885,14 @@ begin
   try
     NodeComplements(AFrom, A);
     NodeComplements(ATo, B);
-    CopyComplements(A, B);
+    Result := CopyComplements(A, B);
   finally
     B.Free;
     A.Free;
   end;
 end;
 
-procedure CopySubComplements(AFrom, ATo: TLandrixGaebSubDescription);
+function CopySubComplements(AFrom, ATo: TLandrixGaebSubDescription): Integer;
 var
   A, B: TObjectList;
 begin
@@ -853,18 +901,22 @@ begin
   try
     SubComplements(AFrom, A);
     SubComplements(ATo, B);
-    CopyComplements(A, B);
+    Result := CopyComplements(A, B);
   finally
     B.Free;
     A.Free;
   end;
 end;
 
-procedure CopyItem(AFrom, ATo: TLandrixGaebItem);
+{ Result: the number of complements left out (see CopyComplements).
+  DE: Ergebnis: die Zahl der ausgelassenen Ergaenzungen (siehe
+  CopyComplements). }
+function CopyItem(AFrom, ATo: TLandrixGaebItem): Integer;
 var
   I, K, N: Integer;
   Src, Dst: TLandrixGaebSubDescription;
 begin
+  Result := 0;
   if AFrom.UP.HasValue then
     ATo.SetUP(AFrom.UP);
   for N := 1 to 6 do
@@ -892,11 +944,11 @@ begin
           Dst.SetUPComp(N, Src.UPComp(N));
       if Dst.QtyTBD and Src.Qty.HasValue then
         Dst.SetQty(Src.Qty);
-      CopySubComplements(Src, Dst);
+      Inc(Result, CopySubComplements(Src, Dst));
       Break;
     end;
   end;
-  CopyNodeComplements(AFrom, ATo);
+  Inc(Result, CopyNodeComplements(AFrom, ATo));
 end;
 
 { AAmounts False: the amounts of the bid (ITMarkup, IT) may include an
@@ -904,7 +956,7 @@ end;
   DE: AAmounts False: die Betraege des Angebots (ITMarkup, IT) koennen
   ein im Auftrag ausgelassenes Element enthalten; nur die Saetze werden
   uebernommen. }
-procedure CopyMarkup(AFrom, ATo: TLandrixGaebMarkupItem; AAmounts: Boolean);
+function CopyMarkup(AFrom, ATo: TLandrixGaebMarkupItem; AAmounts: Boolean): Integer;
 begin
   if AFrom.MarkupPcnt.HasValue then
     ATo.SetMarkupPcnt(AFrom.MarkupPcnt);
@@ -914,7 +966,7 @@ begin
     ATo.SetDiscountPcnt(AFrom.DiscountPcnt);
   if AAmounts and AFrom.IT.HasValue then
     ATo.SetIT(AFrom.IT);
-  CopyNodeComplements(AFrom, ATo);
+  Result := CopyNodeComplements(AFrom, ATo);
 end;
 
 procedure CopyParty(AFrom, ATo: TLandrixGaebParty);
@@ -1292,13 +1344,19 @@ begin
               'item and markup item with the same OZ in request and bid; nothing taken over')
           else if M.Left is TLandrixGaebItem then
           begin
-            CopyItem(TLandrixGaebItem(M.Right), TLandrixGaebItem(M.Left));
+            if CopyItem(TLandrixGaebItem(M.Right), TLandrixGaebItem(M.Left)) > 0 then
+              Warn(ADiagnostics, 'GAEB-PRC-010', M.Left,
+                'number of a text complement of the bid not of the kind the request asks for; left out');
             { the caller decides whether an item not offered is awarded }
             if TLandrixGaebItem(M.Right).NotOffered then
               Warn(ADiagnostics, 'GAEB-PRC-008', M.Left, 'item marked as not offered in the bid');
           end
           else if M.Left is TLandrixGaebMarkupItem then
-            CopyMarkup(TLandrixGaebMarkupItem(M.Right), TLandrixGaebMarkupItem(M.Left), not LeftOut)
+          begin
+            if CopyMarkup(TLandrixGaebMarkupItem(M.Right), TLandrixGaebMarkupItem(M.Left), not LeftOut) > 0 then
+              Warn(ADiagnostics, 'GAEB-PRC-010', M.Left,
+                'number of a text complement of the bid not of the kind the request asks for; left out');
+          end
           else if HasKey(Dirty, DirtyCount, M.Right.OZKey) then
             Recompute.Add(M.Left)
           else

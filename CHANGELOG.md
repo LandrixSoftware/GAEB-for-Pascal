@@ -55,7 +55,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the categories above it and of the bill and the amounts of markup items (`ITMarkup`, `IT`)
   and the totals of the categories above them are no longer taken from the bid; those totals and a
   category only in the request or with an ambiguous OZ get the `Total` computed from the award
-  where it is known and fits (GAEB-PRC-009, warning). Prices and totals the request brings
+  where it is known and fits (GAEB-PRC-009, warning). A decimal in a bidder's text complement
+  where the request asks for an integer is left out and reported (GAEB-PRC-010, warning)
+  instead of raising `ELandrixGaebError`. Prices and totals the request brings
   along (an imported bill keeps what its phase does not allow) are removed.
 - `LandrixGaebApplyTotals` leaves a bill whose output target is an X83 and a document without
   a bill unchanged (result 0), as `LandrixGaebFillMissingTotals` does; both no longer write a
