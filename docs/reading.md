@@ -19,7 +19,8 @@ finally
 end;
 ```
 
-`LoadFromStream` reads from the position of a stream to its end. The bill owns the document;
+`LoadFromStream` reads from the position of a stream to its end; the stream must know its
+`Size` (a seekable stream) and is left at its end. The bill owns the document;
 `Diagnostics` (may be `nil`) receives the findings of reading, for example an element the
 model does not know (`GAEB-XML-001`). The reader does not check against the target: in a 3.2 or
 3.3 file, an element the model knows from another version or phase is read, the content model
@@ -132,7 +133,8 @@ Options.OemCodePage := gocCp437;    // ... in code page 437
 Bill := TLandrixGaebBillOfQuantities.LoadFromDA90File('request.d83', Options, Diags);
 ```
 
-GAEB 90 declares no character set. By default (`Charset` = `gcsUnknown`) a UTF-8 byte order
+GAEB 90 declares no character set. By default (`Charset` = `LandrixGaebTypes.gcsUnknown`; qualify it, `LandrixGaebBoQ`
+has a count status of the same name) a UTF-8 byte order
 mark or valid UTF-8 means UTF-8, otherwise the umlauts of the whole file decide between ANSI
 (Windows-1252) and OEM (`OemCodePage`, 850 by default); the choice is reported as
 `GAEB-D90-FILE-001`, `Source.SourceCharset` stays `gcsUnknown`. `Charset` and `OemCodePage`
@@ -185,6 +187,12 @@ begin
   Bill.Owner.PCode := '12345';
   Bill.Owner.City := 'Musterstadt';
 end;
+if Bill.Contractor.Exists and (Bill.Contractor.Street = '') then
+begin
+  Bill.Contractor.Street := 'Hauptstr. 2';
+  Bill.Contractor.PCode := '12345';
+  Bill.Contractor.City := 'Musterstadt';
+end;
 ```
 
 Files split into parts (`.001`, `.002`, ...) are not joined: a later part has no record `00`
@@ -227,7 +235,7 @@ mapped (no totals computed).
 | `Category.Children` | categories, execution descriptions, remarks, items and markup items |
 | `Bill.AllItems` | all items and markup items in document order |
 | `Bill.NodeCount`, `Bill.Nodes(I)` | every node in document order |
-| `Bill.FindCategory`, `Bill.FindItem` | a node by ordinal number (OZ), numeric parts by value: `'1.10'` finds `'01.0010'` |
+| `Bill.FindCategory`, `Bill.FindItem` | a node by ordinal number (OZ), numeric parts by value: `'1.10'` finds `'01.0010'`; the node comes in an `out` parameter, the result says found, not found or ambiguous (`gfrAmbiguous`), see [Recipes](recipes.md) |
 
 Every node has `Kind` (`gnkCategory`, `gnkItem`, `gnkMarkupItem`, `gnkRemark`,
 `gnkPerfDescr`), `OZ` as written, `RNoIndex`, `Parent`, `Path` (as in diagnostics) and
@@ -235,7 +243,7 @@ Every node has `Kind` (`gnkCategory`, `gnkItem`, `gnkMarkupItem`, `gnkRemark`,
 
 Views belong to the bill: never free them. They stay valid until they are removed, until
 `Refresh`, until a structure change fails (then all views are freed) or until the bill is
-freed.
+freed. `SetShortText` and `SetLongText` of an item also free its text complement views.
 
 ## Values
 
@@ -278,7 +286,12 @@ begin
   end;
 end;
 
-LandrixGaebVisitText(Item.DetailTextNode, Printer);
+Printer := TPrinter.Create;
+try
+  LandrixGaebVisitText(Item.DetailTextNode, Printer);
+finally
+  Printer.Free;
+end;
 ```
 
 Text complements (`Complements`) have number, kind (owner or bidder), caption, body and

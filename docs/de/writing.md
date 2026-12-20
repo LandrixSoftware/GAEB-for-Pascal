@@ -68,6 +68,9 @@ Ein Element, das das Ziel nicht kennt, ist ein Verlust (`GAEB-WRT-001`): im Stan
 gwmBestEffort` lässt er solche Elemente weg und meldet sie. Die Bedeutung des Dokuments bleibt bei
 `Target`: ein Angebot X84, das als X86 gespeichert wird, hat weiter unbestimmten Zählstatus.
 
+Ein aus 3.3/2019-11 gelesenes LV behält dieses `OutputTarget`, das sich nicht schreiben lässt:
+vor dem Speichern `OutputTarget` auf 3.3/2021-05 derselben Phase setzen.
+
 Dateien in GAEB DA XML 3.0 und 3.1 werden als 3.3/2021-05 gespeichert. Ihre Daten passen oft nicht
 ganz zu 3.3: Elemente, die die Phase in 3.3 nicht mehr kennt, IDs, die in 3.3 ungültig sind, Texte
 über der zulässigen Länge, fehlende Pflichtangaben. Die Bibliothek repariert nichts davon
@@ -86,7 +89,7 @@ Variable ändern, zurückzuweisen.
 | `Mode` | `gwmNormal` | `gwmStrict`: jede Warnung bricht ab; `gwmNormal`: Fehler (auch Verluste) brechen ab; `gwmBestEffort`: Befunde brechen nicht ab, was das Ziel nicht erlaubt, wird weggelassen und gemeldet (ein Ziel, das nicht geschrieben werden kann, und Zeichen, die XML nicht erlaubt, lösen weiter eine Ausnahme aus) |
 | `Check` | `True` | die Ausgabe gegen die Inhaltsmodelle des Ziels prüfen |
 | `PreserveScale` | `False` | Dezimalwerte mit ihren Stellen statt mit denen des Zieltyps schreiben |
-| `UPFracDig` | `-1` | Nachkommastellen der Einheitspreise (2 oder 3, aus der Anfrage); ein Preis mit mehr werttragenden Stellen wird abgelehnt, nie gerundet |
+| `UPFracDig` | `-1` | Nachkommastellen der Einheitspreise (2 oder 3, aus der Anfrage); ein Preis mit mehr werttragenden Stellen wird abgelehnt, nie gerundet; bei `PreserveScale` ohne Wirkung |
 | `Indent`, `CrLf`, `WriteBom` | `True`, `True`, `False` | Gestalt der Datei |
 
 ## Nur das Syntaxmodell

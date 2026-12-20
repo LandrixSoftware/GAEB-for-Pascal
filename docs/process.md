@@ -23,9 +23,11 @@ Bill.Contractor.Street := 'Main street 2';
 Bill.Contractor.PCode := '12345';
 Bill.Contractor.City := 'Sample town';
 Item.SetUP(UP);                        // for every item
-Item.SetIT(Total);                     // Qty x UP, rounded half away from zero to cents
-if not Item.QtyTBD then
+if Item.QtyTBD then
+  Item.SetQty(Qty)                     // the bidder's quantity where the request leaves it open
+else
   Item.ClearQty;                       // a bid states only the quantities left open
+Item.SetIT(Total);                     // Qty x UP, rounded half away from zero to cents
 LandrixGaebApplyTotals(Bill, nil);     // totals of categories and bill
 Bill.SaveToFile('bid.x84', Diags);
 ```

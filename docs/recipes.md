@@ -142,6 +142,10 @@ end;
 
 ([Checking](checking.md))
 
+Stages 2 and 3 cover GAEB DA XML 3.2 and 3.3; for a file of 3.0 or 3.1 they raise
+`ELandrixGaebError` instead of returning `False`: validate it against its own XSD or check the
+conversion ([Checking](checking.md)).
+
 ## Convert GAEB 90 or GAEB DA 2000 to GAEB DA XML
 
 ```pascal

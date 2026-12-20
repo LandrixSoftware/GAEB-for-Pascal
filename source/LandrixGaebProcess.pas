@@ -174,9 +174,10 @@ function LandrixGaebApplyTotals(ABill: TLandrixGaebBillOfQuantities; AKinds: TLa
   missing are reported as information GAEB-PRC-006. A bill whose
   OutputTarget is an X83 is left unchanged: that phase has no totals; so
   is a document without a bill (an award X86 without BoQ), whose sum
-  would be no known 0. ADiagnostics may be nil. LoadFromFile, LoadFromStream and the LoadFromDA2000 functions of
-  TLandrixGaebBillOfQuantities call it for GAEB DA 2000 files, which often
-  leave the totals out. Since 1.3.0.
+  would be no known 0. ADiagnostics may be nil. LoadFromFile, LoadFromStream and the LoadFromDA2000 and
+  LoadFromDA90 functions of TLandrixGaebBillOfQuantities call it for GAEB DA 2000 and GAEB 90 files,
+  which often leave the totals out (not for a GAEB 90 bid with items
+  without kind, GAEB-BOQ-004). Since 1.3.0.
   DE: Schreibt die berechnete Summe (LandrixGaebComputeSum mit AKinds) als
   Total jedes Bereichs und des LV, das kein Total hat; ein vorhandenes
   Total bleibt, auch wo es von der Summe abweicht. Ein fehlendes Total mit
@@ -188,9 +189,10 @@ function LandrixGaebApplyTotals(ABill: TLandrixGaebBillOfQuantities; AKinds: TLa
   Ein LV, dessen OutputTarget ein X83 ist, bleibt unveraendert: diese
   Phase hat keine Summen; ebenso ein Dokument ohne LV (ein Auftrag X86
   ohne BoQ), dessen Summe keine bekannte 0 waere. ADiagnostics darf nil
-  sein. LoadFromFile, LoadFromStream und die
-  LoadFromDA2000-Funktionen von TLandrixGaebBillOfQuantities rufen sie fuer
-  GAEB-DA-2000-Dateien auf, die die Summen oft auslassen. Seit 1.3.0. }
+  sein. LoadFromFile, LoadFromStream und die LoadFromDA2000- und
+  LoadFromDA90-Funktionen von TLandrixGaebBillOfQuantities rufen sie fuer
+  Dateien in GAEB DA 2000 und GAEB 90 auf, die die Summen oft auslassen
+  (nicht fuer ein GAEB-90-Angebot mit Positionen ohne Art, GAEB-BOQ-004). Seit 1.3.0. }
 function LandrixGaebFillMissingTotals(ABill: TLandrixGaebBillOfQuantities; AKinds: TLandrixGaebMatching;
   ADiagnostics: TLandrixGaebDiagnostics): Integer;
 

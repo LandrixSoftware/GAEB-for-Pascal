@@ -14,13 +14,18 @@
 
 { Diagnostics: what reading, checking or writing found, with rule
   identifier, severity and position. Messages describe the finding in
-  English and never contain content of the input file (it may hold prices,
-  addresses or other confidential data).
+  English and never contain values of the input file (it may hold prices,
+  addresses or other confidential data); a few name the structure the
+  input declares (element and attribute names, a foreign namespace,
+  shortened and escaped as ASCII), and paths hold element names.
 
   DE: Meldungen: was Lesen, Pruefen oder Schreiben gefunden hat, mit
   Regelkennung, Schwere und Position. Die Texte beschreiben den Befund auf
-  Englisch und enthalten nie Inhalt der Eingabedatei (sie kann Preise,
-  Adressen oder andere vertrauliche Daten enthalten). }
+  Englisch und enthalten nie Werte der Eingabedatei (sie kann Preise,
+  Adressen oder andere vertrauliche Daten enthalten); einige nennen die
+  Struktur, die die Eingabe angibt (Element- und Attributnamen, einen
+  fremden Namespace, gekuerzt und als ASCII maskiert), und Pfade
+  enthalten Elementnamen. }
 
 { API: stable. Covered by semantic versioning from release 1.0 on.
   DE: API: stabil. Ab Version 1.0 durch die semantische Versionierung
@@ -42,8 +47,12 @@ type
   { How serious a diagnostic is.
     DE: Wie schwer eine Meldung wiegt. }
   TLandrixGaebSeverity = (
-    { Information only, nothing is lost. DE: Nur zur Information, nichts
-      geht verloren. }
+    { Information only: nothing of the model is lost. The readers of
+      GAEB DA 2000 and GAEB 90 also report dropped formatting and old data
+      without counterpart as information.
+      DE: Nur zur Information: nichts vom Modell geht verloren. Die Leser
+      fuer GAEB DA 2000 und GAEB 90 melden auch verworfene Formatierung und
+      alte Daten ohne Gegenstueck als Information. }
     gsInformation,
     { Formally allowed or tolerated, but probably a problem.
       DE: Formal erlaubt oder toleriert, aber wahrscheinlich ein Problem. }
@@ -73,8 +82,10 @@ type
     Line: Integer;
     Column: Integer;
     Offset: Int64;
-    { English message without file content. DE: Englischer Text ohne
-      Dateiinhalt. }
+    { English message without values of the file (names of elements,
+      attributes or a foreign namespace may occur).
+      DE: Englischer Text ohne Werte der Datei (Namen von Elementen,
+      Attributen oder einem fremden Namespace koennen vorkommen). }
     Message: string;
     { For XSD validation (LandrixGaebXmlXsd): the code of the XML Schema
       validator, as Xerces reports it (e.g. cvc-complex-type.2.4.a); ''

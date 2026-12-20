@@ -32,7 +32,8 @@
   Lifetime: the bill owns every view, list and totals block it returns;
   the caller never frees them. A view stays valid until it is removed,
   until Refresh or a failed AddCategory, AddItem or Remove, or until the
-  bill is freed. Syntax nodes belong to the
+  bill is freed; the text complement views of an item also until its
+  SetShortText or SetLongText. Syntax nodes belong to the
   document. Do not change the structure (AddCategory, AddItem, Remove,
   Refresh, or the syntax model) while a text is being visited.
 
@@ -59,8 +60,9 @@
   Lebensdauer: das LV besitzt jede Sicht, Liste und jeden Summenblock, den
   es liefert; der Aufrufer gibt sie nie frei. Eine Sicht bleibt gueltig,
   bis sie entfernt wird, bis Refresh oder ein gescheitertes AddCategory,
-  AddItem oder Remove oder bis das LV freigegeben wird.
-  Syntaxknoten gehoeren dem Dokument. Waehrend ein Text besucht wird, die
+  AddItem oder Remove oder bis das LV freigegeben wird; die
+  Ergaenzungssichten einer Position auch bis zu ihrem SetShortText oder
+  SetLongText. Syntaxknoten gehoeren dem Dokument. Waehrend ein Text besucht wird, die
   Struktur nicht aendern (AddCategory, AddItem, Remove, Refresh oder das
   Syntaxmodell). }
 

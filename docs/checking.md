@@ -24,6 +24,10 @@ end;
 Write(Diags.ToText);
 ```
 
+Stages 2 and 3 cover GAEB DA XML 3.2 and 3.3; for a file of 3.0 or 3.1 they raise
+`ELandrixGaebError` instead of returning `False`: validate it against its own XSD or check the
+conversion.
+
 The example [CheckGaeb](../examples/CheckGaeb/CheckGaeb.dpr) runs all stages and, with a
 second file, the pair rules; with `-xsd=<folder>` also the validation against the original
 schemas.
@@ -49,9 +53,9 @@ edition 2019-11 and 3.0 (2004-07); copy those schemas into the folder yourself i
 ```pascal
 Schemas := TLandrixGaebXmlXsdSchemas.Create('C:\GAEB\Schemas');
 try
-  Ok := LandrixGaebXmlXsdValidateFile(Schemas, 'bid.x84', Diags, 0, Det);
+  FileOk := LandrixGaebXmlXsdValidateFile(Schemas, 'bid.x84', Diags, 0, Det);
   { the bill as SaveToFile would write it, before saving }
-  Ok := LandrixGaebXmlXsdValidateBill(Schemas, Bill, Diags);
+  BillOk := LandrixGaebXmlXsdValidateBill(Schemas, Bill, Diags);
 finally
   Schemas.Free;
 end;
@@ -65,11 +69,15 @@ end;
   `xmldsig-core-schema.xsd` must lie next to it. 3.0 and 3.1 (2007-11) both name their main
   schema `GAEB_DA_XML.xsd`: such a file is only used if it is the GAEB file of the version, a
   changed one is never assigned to a version by guessing. The checksums of 3.0 are those of a
-  reference copy of an older GAEB distribution. `ValidateModel` and `ValidateBill` write first,
-  and 3.0/3.1 cannot be written: they raise for these targets (a bill read from 3.x is validated
-  as its `OutputTarget`, 3.3).
-- A missing or unloadable schema raises `ELandrixGaebError`; `False` always means the document
-  is invalid. `HasTarget` asks without loading.
+  reference copy of an older GAEB distribution. `ValidateModel` and `ValidateBill` write first:
+  they raise for a target that cannot be written (3.0, 3.1, 3.3/2019-11; a bill read from 3.0 or
+  3.1 is validated as its `OutputTarget`, 3.3/2021-05).
+- `False` always means the document is invalid (`ValidateModel`, `ValidateBill`: or the writer
+  found an error). `ELandrixGaebError`: a missing or unloadable
+  schema, input that detection rejects (not GAEB DA XML, also XML that is not well-formed in the
+  part detection reads), a target without schema validation, a target that cannot be written
+  (`ValidateModel`, `ValidateBill`). `ELandrixXmlError`: XML that is not well-formed after that
+  part. `HasTarget` asks without loading.
 - Findings are `GAEB-XSD-001` (error); the validator code (Xerces, e.g.
   `cvc-complex-type.2.4.a`) is in `XsdCode` of the diagnostic and in brackets in the message.
   Messages never quote values of the document. `GAEB-XSD-002` (warning) says that a part was
@@ -142,7 +150,12 @@ listed.
 | `GAEB-XML-...` | reading |
 | `GAEB-CHK-...` | content model check |
 | `GAEB-WRT-...` | writing (losses, replaced values) |
-| `GAEB-BR-...` | business rules and pair rules |
+| `GAEB-XSD-...` | XSD validation |
+| `GAEB-CNV-...` | checking a conversion |
+| `GAEB-BR-...` | business rules and pair rules (except the two below) |
+| `GAEB-BR-D2000-...`, `GAEB-D2000-...` | reading GAEB DA 2000 (tolerances, mapping) |
+| `GAEB-BR-D90-...`, `GAEB-D90-...` | reading GAEB 90 (tolerances, records, mapping) |
+| `GAEB-BOQ-...` | the facade (`LoadFromFile`, `LoadFromStream`) |
 | `GAEB-PRC-...` | process functions |
 
 `Diags.ToText` gives one line per finding for display; `ToWideText` keeps every character

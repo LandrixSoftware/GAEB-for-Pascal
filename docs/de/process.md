@@ -23,9 +23,11 @@ Bill.Contractor.Street := 'Hauptstr. 2';
 Bill.Contractor.PCode := '12345';
 Bill.Contractor.City := 'Musterstadt';
 Item.SetUP(EP);                        // für jede Position
-Item.SetIT(Betrag);                    // Menge x EP, halb weg von null auf Cent gerundet
-if not Item.QtyTBD then
+if Item.QtyTBD then
+  Item.SetQty(Menge)                   // die Menge des Bieters, wo die Anfrage sie offen lässt
+else
   Item.ClearQty;                       // ein Angebot nennt nur die offen gelassenen Mengen
+Item.SetIT(Betrag);                    // Menge x EP, halb weg von null auf Cent gerundet
 LandrixGaebApplyTotals(Bill, nil);     // Summen der Bereiche und des LV
 Bill.SaveToFile('angebot.x84', Diags);
 ```

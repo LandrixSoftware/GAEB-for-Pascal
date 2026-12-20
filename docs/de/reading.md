@@ -19,7 +19,8 @@ finally
 end;
 ```
 
-`LoadFromStream` liest ab der Position eines Streams bis zu seinem Ende. Das LV besitzt das
+`LoadFromStream` liest ab der Position eines Streams bis zu seinem Ende; der Stream muss seine
+Größe (`Size`) kennen (ein positionierbarer Stream) und steht danach an seinem Ende. Das LV besitzt das
 Dokument; `Diagnostics` (darf `nil` sein) erhält die Befunde des Lesens, etwa ein Element, das das
 Modell nicht kennt (`GAEB-XML-001`). Der Leser prüft nicht gegen das Ziel: in einer 3.2- oder
 3.3-Datei wird ein Element, das das Modell aus einer anderen Version oder Phase kennt, gelesen,
@@ -139,7 +140,8 @@ Options.OemCodePage := gocCp437;    // ... in Codepage 437
 Bill := TLandrixGaebBillOfQuantities.LoadFromDA90File('anfrage.d83', Options, Diags);
 ```
 
-GAEB 90 gibt keinen Zeichensatz an. Standardmäßig (`Charset` = `gcsUnknown`) bedeutet eine
+GAEB 90 gibt keinen Zeichensatz an. Standardmäßig (`Charset` = `LandrixGaebTypes.gcsUnknown`; qualifizieren, `LandrixGaebBoQ`
+hat einen Zählstatus gleichen Namens) bedeutet eine
 UTF-8-Bytereihenfolgemarke oder gültiges UTF-8 UTF-8, sonst entscheiden die Umlaute der ganzen
 Datei zwischen ANSI (Windows-1252) und OEM (`OemCodePage`, Standard 850); die Wahl wird als
 `GAEB-D90-FILE-001` gemeldet, `Source.SourceCharset` bleibt `gcsUnknown`. `Charset` und
@@ -193,6 +195,12 @@ begin
   Bill.Owner.PCode := '12345';
   Bill.Owner.City := 'Musterstadt';
 end;
+if Bill.Contractor.Exists and (Bill.Contractor.Street = '') then
+begin
+  Bill.Contractor.Street := 'Hauptstr. 2';
+  Bill.Contractor.PCode := '12345';
+  Bill.Contractor.City := 'Musterstadt';
+end;
 ```
 
 In Teile zerlegte Dateien (`.001`, `.002`, ...) werden nicht zusammengefügt: ein späterer Teil
@@ -236,7 +244,7 @@ abgebildet ist (keine Summen berechnet).
 | `Category.Children` | Bereiche, Ausführungsbeschreibungen, Bemerkungen, Positionen und Zuschlagspositionen |
 | `Bill.AllItems` | alle Positionen und Zuschlagspositionen in Dokumentreihenfolge |
 | `Bill.NodeCount`, `Bill.Nodes(I)` | jeder Knoten in Dokumentreihenfolge |
-| `Bill.FindCategory`, `Bill.FindItem` | ein Knoten nach Ordnungszahl (OZ), Ziffernteile nach Wert: `'1.10'` findet `'01.0010'` |
+| `Bill.FindCategory`, `Bill.FindItem` | ein Knoten nach Ordnungszahl (OZ), Ziffernteile nach Wert: `'1.10'` findet `'01.0010'`; der Knoten kommt in einem `out`-Parameter, das Ergebnis sagt gefunden, nicht gefunden oder mehrdeutig (`gfrAmbiguous`), siehe [Rezepte](recipes.md) |
 
 Jeder Knoten hat `Kind` (`gnkCategory`, `gnkItem`, `gnkMarkupItem`, `gnkRemark`, `gnkPerfDescr`),
 `OZ` wie geschrieben, `RNoIndex`, `Parent`, `Path` (wie in Meldungen) und `SyntaxNode`. Unbekannte
@@ -244,7 +252,7 @@ Arten in einem `else`-Zweig behandeln: spätere Versionen können welche ergänz
 
 Sichten gehören dem LV: nie freigeben. Sie bleiben gültig, bis sie entfernt werden, bis `Refresh`,
 bis eine Strukturänderung scheitert (dann sind alle Sichten freigegeben) oder bis das LV freigegeben
-wird.
+wird. `SetShortText` und `SetLongText` einer Position geben auch ihre Ergänzungssichten frei.
 
 ## Werte
 
@@ -286,7 +294,12 @@ begin
   end;
 end;
 
-LandrixGaebVisitText(Item.DetailTextNode, Printer);
+Printer := TPrinter.Create;
+try
+  LandrixGaebVisitText(Item.DetailTextNode, Printer);
+finally
+  Printer.Free;
+end;
 ```
 
 Textergänzungen (`Complements`) haben Nummer, Art (Auftraggeber oder Bieter), Überschrift, Inhalt

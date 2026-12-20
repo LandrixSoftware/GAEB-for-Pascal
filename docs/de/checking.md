@@ -24,6 +24,10 @@ end;
 Write(Diags.ToText);
 ```
 
+Die Stufen 2 und 3 decken GAEB DA XML 3.2 und 3.3 ab; für eine Datei in 3.0 oder 3.1 lösen sie
+`ELandrixGaebError` aus, statt `False` zu liefern: die Datei gegen ihr eigenes XSD prüfen oder die
+Konvertierung prüfen.
+
 Das Beispiel [CheckGaeb](../../examples/CheckGaeb/CheckGaeb.dpr) führt alle Stufen aus und mit
 einer zweiten Datei die Paarregeln; mit `-xsd=<Ordner>` auch die Prüfung gegen die
 Originalschemas.
@@ -50,9 +54,9 @@ eigenen Ordner).
 ```pascal
 Schemas := TLandrixGaebXmlXsdSchemas.Create('C:\GAEB\Schemas');
 try
-  Ok := LandrixGaebXmlXsdValidateFile(Schemas, 'bid.x84', Diags, 0, Det);
+  FileOk := LandrixGaebXmlXsdValidateFile(Schemas, 'bid.x84', Diags, 0, Det);
   { das LV so, wie SaveToFile es schreiben würde, vor dem Speichern }
-  Ok := LandrixGaebXmlXsdValidateBill(Schemas, Bill, Diags);
+  BillOk := LandrixGaebXmlXsdValidateBill(Schemas, Bill, Diags);
 finally
   Schemas.Free;
 end;
@@ -68,10 +72,15 @@ end;
   beide `GAEB_DA_XML.xsd`: eine solche Datei wird nur verwendet, wenn sie die GAEB-Datei der
   Version ist, eine geänderte wird nie durch Raten einer Version zugeordnet. Die Prüfsummen von
   3.0 sind die einer Referenzkopie einer älteren GAEB-Distribution. `ValidateModel` und
-  `ValidateBill` schreiben zuerst, und 3.0/3.1 lassen sich nicht schreiben: sie lösen für diese
-  Ziele eine Ausnahme aus (ein aus 3.x gelesenes LV wird als sein `OutputTarget`, 3.3, geprüft).
-- Ein fehlendes oder nicht ladbares Schema löst `ELandrixGaebError` aus; `False` heißt immer,
-  dass das Dokument ungültig ist. `HasTarget` fragt, ohne zu laden.
+  `ValidateBill` schreiben zuerst: für ein Ziel, das nicht geschrieben werden kann (3.0, 3.1,
+  3.3/2019-11), lösen sie eine Ausnahme aus (ein aus 3.0 oder 3.1 gelesenes LV wird als sein
+  `OutputTarget`, 3.3/2021-05, geprüft).
+- `False` heißt immer, dass das Dokument ungültig ist (`ValidateModel`, `ValidateBill`: oder der
+  Schreiber hat einen Fehler gefunden). `ELandrixGaebError`: ein fehlendes oder
+  nicht ladbares Schema, eine Eingabe, die die Erkennung ablehnt (kein GAEB DA XML, auch XML, das
+  in dem Teil, den die Erkennung liest, nicht wohlgeformt ist), ein Ziel ohne Schemaprüfung, ein
+  Ziel, das nicht geschrieben werden kann (`ValidateModel`, `ValidateBill`). `ELandrixXmlError`:
+  XML, das hinter diesem Teil nicht wohlgeformt ist. `HasTarget` fragt, ohne zu laden.
 - Befunde sind `GAEB-XSD-001` (Fehler); der Code des Validators (Xerces, z. B.
   `cvc-complex-type.2.4.a`) steht in `XsdCode` der Meldung und in Klammern im Text. Meldungen
   zitieren nie Werte des Dokuments. `GAEB-XSD-002` (Warnung) sagt, dass ein Teil nicht geprüft
@@ -143,7 +152,12 @@ aufgeführten.
 | `GAEB-XML-...` | Lesen |
 | `GAEB-CHK-...` | Prüfung der Inhaltsmodelle |
 | `GAEB-WRT-...` | Schreiben (Verluste, ersetzte Werte) |
-| `GAEB-BR-...` | Geschäfts- und Paarregeln |
+| `GAEB-XSD-...` | XSD-Prüfung |
+| `GAEB-CNV-...` | Prüfung einer Konvertierung |
+| `GAEB-BR-...` | Geschäfts- und Paarregeln (außer den beiden folgenden) |
+| `GAEB-BR-D2000-...`, `GAEB-D2000-...` | Lesen von GAEB DA 2000 (Toleranzen, Abbildung) |
+| `GAEB-BR-D90-...`, `GAEB-D90-...` | Lesen von GAEB 90 (Toleranzen, Sätze, Abbildung) |
+| `GAEB-BOQ-...` | die Fassade (`LoadFromFile`, `LoadFromStream`) |
 | `GAEB-PRC-...` | Prozessfunktionen |
 
 `Diags.ToText` liefert eine Zeile je Befund zur Anzeige; `ToWideText` behält jedes Zeichen der

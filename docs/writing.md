@@ -68,6 +68,9 @@ An element the target does not know is a loss (`GAEB-WRT-001`): in the default m
 gwmBestEffort` it leaves such elements out and reports them. The meaning of the document stays
 with `Target`: a bid X84 saved as X86 still has unknown count status.
 
+A bill read from 3.3/2019-11 keeps that `OutputTarget`, which cannot be written: set
+`OutputTarget` to 3.3/2021-05 of the same phase before saving.
+
 Files in GAEB DA XML 3.0 and 3.1 are saved as 3.3/2021-05. Their data often does not quite fit
 3.3: elements the phase no longer has in 3.3, IDs that are invalid in 3.3, texts longer than
 allowed, missing mandatory data. The library repairs none of this by itself and never shortens;
@@ -86,7 +89,7 @@ change the variable, assign it back.
 | `Mode` | `gwmNormal` | `gwmStrict`: any warning aborts; `gwmNormal`: errors (also losses) abort; `gwmBestEffort`: findings do not abort, what the target does not allow is left out and reported (a target that cannot be written and characters XML does not allow still raise) |
 | `Check` | `True` | check the output against the content models of the target |
 | `PreserveScale` | `False` | write decimals with the digits they have instead of those of the target type |
-| `UPFracDig` | `-1` | fraction digits of unit prices (2 or 3, from the request); a price with more significant digits is refused, never rounded |
+| `UPFracDig` | `-1` | fraction digits of unit prices (2 or 3, from the request); a price with more significant digits is refused, never rounded; without effect with `PreserveScale` |
 | `Indent`, `CrLf`, `WriteBom` | `True`, `True`, `False` | layout of the file |
 
 ## Only the syntax model
