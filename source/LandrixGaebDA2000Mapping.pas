@@ -2780,7 +2780,11 @@ begin
     Child(Info, 'Zeichensatz');
 
     Prj := Child(Root, 'PrjInfo');
-    G.PrjInfo.Present := True;
+    { without PrjInfo in the file none in the model: an empty one lacks
+      the required NamePrj (an X84 may leave PrjInfo out)
+      DE: ohne PrjInfo in der Datei keines im Modell: einem leeren fehlt
+      das verlangte NamePrj (eine X84 darf PrjInfo weglassen) }
+    G.PrjInfo.Present := Prj <> nil;
     G.PrjInfo.NamePrj := Str(Prj, 'Name');
     G.PrjInfo.LblPrj := Str(Prj, 'Bez');
     Descr := Text(Prj, 'Beschreib');

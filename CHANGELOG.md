@@ -44,6 +44,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - GAEB-BR-PAIR-83-84-004 computes the total with the quantity of the request, as its title
   says; a quantity the bid states for an item with a fixed quantity (reported as
   GAEB-BR-PAIR-83-84-006) no longer decides.
+- GAEB DA 2000 mapping: a file without `PrjInfo` no longer gets an empty `PrjInfo` (which
+  lacks the required `NamePrj`); an X84 may leave it out.
 - GAEB 90 mapping: an execution description (41) whose `AUSNR` holds letters is the target
   of the references of record 28 again (they were reported as missing; `PerfNo` stays empty,
   it takes digits only); a `KURZAN` of a sub description other than its short text is

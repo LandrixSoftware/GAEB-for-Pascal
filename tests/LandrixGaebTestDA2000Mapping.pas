@@ -1375,6 +1375,33 @@ begin
   end;
 end;
 
+{ A bid without PrjInfo (some real files are so): no empty PrjInfo in the
+  model, an X84 may leave it out but not its NamePrj. }
+procedure TestWithoutPrjInfo;
+var
+  Diags: TLandrixGaebDiagnostics;
+  G: TLandrixGaebXmlGAEB;
+  T: TLandrixGaebTarget;
+  S: AnsiString;
+begin
+  S := Lines(['#begin[GAEB]', '#begin[GAEBInfo]', '[Version]1.2[end]', '[Datum]13.11.2026[end]',
+    '[Uhrzeit]10:30[end]', '[ProgSystem]Test[end]', '[Zeichensatz]ANSI[end]', '#end[GAEBInfo]',
+    '#begin[Vergabe]', '[DP]84[end]', '#begin[LV]', '#begin[LVInfo]', '[Name]LV1[end]']) + Glied +
+    Lines(['#end[LVInfo]', '#begin[LVBereich]', '[OZ]01[end]', '[Bez]Erdarbeiten[end]',
+    '#begin[Position]', '[OZ]010010[end]', '[Menge]1[end]', '[ME]St[end]', '[EP]2,00[end]',
+    '[GB]2,00[end]', '#end[Position]', '#end[LVBereich]', '#end[LV]']) + Tail;
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := MapText(S, Diags, T);
+  try
+    Check(T.Phase = gp84, 'a bid');
+    Check(not G.HasPrjInfo, 'no empty PrjInfo');
+    Check(not Contains(WriteXml(G, T), '<PrjInfo'), 'no PrjInfo written');
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+end;
+
 procedure TestLocalMap;
 var
   I, J, Best: Integer;
@@ -1609,6 +1636,7 @@ begin
   RegisterTest('DA2000Mapping.ValueFindings', TestValueFindings);
   RegisterTest('DA2000Mapping.Levels', TestLevels);
   RegisterTest('DA2000Mapping.Rejected', TestRejected);
+  RegisterTest('DA2000Mapping.WithoutPrjInfo', TestWithoutPrjInfo);
   RegisterTest('DA2000Mapping.ReviewCases', TestReviewCases);
   RegisterTest('DA2000Mapping.ToolboxForms', TestToolboxForms);
   RegisterTest('DA2000Mapping.References', TestReferences);
