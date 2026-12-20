@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- GAEB DA 2000: a plain text value that starts on the line after its key (`[Langtext]` alone on
+  its line) got an empty first paragraph; the line break after the key is no paragraph now.
 - `LandrixGaebXmlXsdValidateModel` and `LandrixGaebXmlXsdValidateBill` raise
   `ELandrixGaebError` for a `nil` document or bill, as the unit promises; they ended in an
   access violation.

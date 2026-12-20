@@ -1048,9 +1048,17 @@ var
   I, Start: Integer;
   Para: TLandrixGaebDA2000Paragraph;
 begin
-  { CR LF, CR and LF end a line }
+  { CR LF, CR and LF end a line. A value whose first line is empty starts
+    on the next line: that line break follows the key and is no paragraph.
+    DE: CR LF, CR und LF beenden eine Zeile. Ein Wert, dessen erste Zeile
+    leer ist, beginnt auf der naechsten Zeile: dieser Zeilenumbruch folgt
+    dem Schluessel und ist kein Absatz. }
   Start := 1;
-  I := 1;
+  if (Length(S) > 1) and (S[1] = #13) and (S[2] = #10) then
+    Start := 3
+  else if (Length(S) > 0) and ((S[1] = #10) or (S[1] = #13)) then
+    Start := 2;
+  I := Start;
   while I <= Length(S) + 1 do
   begin
     if (I > Length(S)) or (S[I] = #10) or (S[I] = #13) then

@@ -84,6 +84,21 @@ begin
   finally
     T.Free;
   end;
+  { a value starting on the line after its key }
+  T := ReadText(#10 + 'abc' + #10 + 'def');
+  try
+    CheckEquals(2, T.Count, 'the line break after the key is no paragraph');
+    CheckEqualsGaebStr('abc', ParaText(T, 0), 'text of the first line');
+  finally
+    T.Free;
+  end;
+  T := ReadText(#10 + #10 + 'abc');
+  try
+    CheckEquals(2, T.Count, 'an empty line after that stays');
+    CheckEquals(0, T[0].Count, 'empty first paragraph');
+  finally
+    T.Free;
+  end;
   T := ReadText('');
   try
     CheckEquals(0, T.Count, 'empty value');
