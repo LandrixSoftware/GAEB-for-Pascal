@@ -433,6 +433,12 @@ case("GAEB-BR-PAIR-83-84-004", "pair-invalid-2",
      (REQ_LUMP, std84(lump84("I1", "0010", "100.00", "250.00"), total="250.00")), 1, I1)
 case("GAEB-BR-PAIR-83-84-004", "pair-invalid-1", (REQ, bid(i1=item84("I1", "0010", up="2.50", it="25.01",
                                                                        complements=(1,)))), 1, I1)
+# a quantity of the bid for an item with a fixed quantity (PAIR-83-84-006) does not count: the
+# total is the quantity of the request times the unit price
+case("GAEB-BR-PAIR-83-84-004", "pair-valid-3", (REQ, bid(i1=item84("I1", "0010", qty="12", up="2.50", it="25.00",
+                                                                     complements=(1,)))))
+case("GAEB-BR-PAIR-83-84-004", "pair-invalid-3", (REQ, bid(i1=item84("I1", "0010", qty="12", up="2.50", it="30.00",
+                                                                       complements=(1,)))), 1, I1)
 case("GAEB-BR-PAIR-83-84-005", "pair-valid-1",
      (REQ.replace("<OutlCompl>AllTxt</OutlCompl>" + bkdn(), "<OutlCompl>AllTxt</OutlCompl>" + bkdn() + upcomps(2, 2)),
       bid(i1=item84("I1", "0010", up="2.50", comps=("1.50", "1.00"), it="25.00", complements=(1,)))))

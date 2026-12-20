@@ -37,6 +37,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   takes its place, so the next number is no break; records 99 at a wrong position are
   one message with a count; a record type of control characters before the record 00
   is not put into the message.
+- GAEB-BR-PAIR-83-84-004 computes the total with the quantity of the request, as its title
+  says; a quantity the bid states for an item with a fixed quantity (reported as
+  GAEB-BR-PAIR-83-84-006) no longer decides.
 - GAEB 90 mapping: an execution description (41) whose `AUSNR` holds letters is the target
   of the references of record 28 again (they were reported as missing; `PerfNo` stays empty,
   it takes digits only); a `KURZAN` of a sub description other than its short text is

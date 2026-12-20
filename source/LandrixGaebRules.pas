@@ -1322,8 +1322,12 @@ begin
       if B.UP.HasValue and B.IT.HasValue and
         (B.Qty.HasValue or A.Qty.HasValue or (A.LumpSumItem = 'Yes')) and not LandrixGaebNotCounted(M) then
       begin
-        { a lump sum item without quantity counts with quantity 1 }
-        if B.Qty.HasValue then
+        { the quantity of the request; the bid states it only with QtyTBD
+          (a quantity of the bid besides is GAEB-BR-PAIR-83-84-006); a
+          lump sum item without quantity counts with quantity 1 }
+        if A.Qty.HasValue and (A.QtyTBD <> 'Yes') then
+          Qty := XDec(A.Qty)
+        else if B.Qty.HasValue then
           Qty := XDec(B.Qty)
         else if A.Qty.HasValue then
           Qty := XDec(A.Qty)
