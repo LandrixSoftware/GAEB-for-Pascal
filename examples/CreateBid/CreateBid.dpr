@@ -17,7 +17,8 @@
   computes the total of the item (quantity x unit price, rounded to cents;
   the bid itself carries no quantity of the request),
   fills the bidder's text complements, names the bidder, computes the
-  totals of the categories and of the bill and saves the bid. The unit
+  totals of the categories, of the bill and of the lot groups and saves
+  the bid. The unit
   price here is a fixed example value; a real program takes it from its
   own calculation.
 
@@ -27,7 +28,7 @@
   der Position (Menge x Einheitspreis, auf Cent gerundet; das Angebot
   selbst traegt keine Menge der Anfrage), fuellt die
   Ergaenzungen des Bieters, nennt den Bieter, berechnet die Summen der
-  Bereiche und des LV und speichert das Angebot. Der Einheitspreis ist
+  Bereiche, des LV und der Losgruppen und speichert das Angebot. Der Einheitspreis ist
   hier ein fester Beispielwert; ein echtes Programm nimmt ihn aus seiner
   eigenen Kalkulation.
 
@@ -90,6 +91,46 @@ begin
     LandrixXmlDecimalMultiply(AQty.AsXmlDecimal, AUP.AsXmlDecimal), 2)));
 end;
 
+{ Writes the total of a lot group: the sum of the totals of its lots
+  (categories). False if a lot is not found or has no total, or if the
+  lot group has a discount without TotAfterDisc (as for a category, this
+  example does not compute discounts); the lot group then keeps the values
+  of the request.
+  DE: Schreibt die Summe einer Losgruppe: die Summe der Summen ihrer Lose
+  (Bereiche). False, wenn ein Los nicht gefunden wird oder keine Summe
+  hat, oder wenn die Losgruppe einen Nachlass ohne TotAfterDisc hat (wie
+  bei einem Bereich berechnet dieses Beispiel keine Nachlaesse); die
+  Losgruppe behaelt dann die Werte der Anfrage. }
+function LotGroupTotal(G: TLandrixGaebLotGroup): Boolean;
+var
+  J: Integer;
+  R: TLandrixGaebReference;
+  Sum: TLandrixXmlDecimal;
+  V: TLandrixGaebDecimal;
+begin
+  Result := False;
+  if (G.Totals.Value(gtfDiscountPcnt).HasValue or G.Totals.Value(gtfDiscountAmt).HasValue) and
+    not G.Totals.Value(gtfTotAfterDisc).HasValue then
+    Exit;
+  G.Totals.ClearValue(gtfTotal);
+  Sum := Dec('0').AsXmlDecimal;
+  for J := 0 to G.LotCount - 1 do
+  begin
+    R := G.Lots(J);
+    if (R.Status <> grsResolved) or not (R.Node is TLandrixGaebCategory) then
+      Exit;
+    V := TLandrixGaebCategory(R.Node).Totals.Value(gtfTotal);
+    if not V.HasValue then
+      Exit;
+    Sum := LandrixXmlDecimalAdd(Sum, V.AsXmlDecimal);
+  end;
+  V.Clear;
+  if not V.TrySetText(LandrixXmlFormatDecimal(Sum)) then
+    Exit;
+  G.Totals.SetValue(gtfTotal, V);
+  Result := True;
+end;
+
 { Fills a text complement of the bidder, for example the product offered;
   True if it was one.
   DE: Fuellt eine Ergaenzung des Bieters, etwa das angebotene Fabrikat;
@@ -113,7 +154,7 @@ var
   Options: TLandrixGaebXmlWriteOptions;
   Item: TLandrixGaebItem;
   Sub: TLandrixGaebSubDescription;
-  I, J, K, Priced, Filled, Markups, Open: Integer;
+  I, J, K, Priced, Filled, Markups, Open, BeforeSave: Integer;
 begin
   Diags := TLandrixGaebDiagnostics.Create;
   Bill := nil;
@@ -195,6 +236,16 @@ begin
         Continue;
       end;
       Item.SetUP(Dec('12.50'));
+      { a sub description with UPSpec = Yes asks for its own unit price;
+        2.50 is an example value
+        DE: eine Unterbeschreibung mit UPSpec = Yes verlangt einen eigenen
+        Einheitspreis; 2.50 ist ein Beispielwert }
+      for J := 0 to Item.SubDescriptionCount - 1 do
+      begin
+        Sub := Item.SubDescriptions(J);
+        if Sub.SyntaxNode.UPSpec = 'Yes' then
+          Sub.SetUP(Dec('2.50'));
+      end;
       { the total: quantity x unit price; a lump sum item without a
         quantity counts once
         DE: der Gesamtbetrag: Menge x Einheitspreis; eine Pauschalposition
@@ -228,6 +279,11 @@ begin
       (Alternativen, Bedarfspositionen) sind also bekannt und entscheiden,
       was zaehlt }
     Open := LandrixGaebApplyTotals(Bill, nil);
+    { lot groups: the sum of their lots, where every lot has its total
+      DE: Losgruppen: die Summe ihrer Lose, wo jedes Los seine Summe hat }
+    for I := 0 to Bill.LotGroupCount - 1 do
+      if not LotGroupTotal(Bill.LotGroups(I)) then
+        Inc(Open);
     { a markup item without its amount leaves the totals that contain it
       open; a real program computes markup items before this step
       DE: eine Zuschlagsposition ohne Betrag laesst die Summen offen, die
@@ -235,9 +291,21 @@ begin
       diesem Schritt }
     if Open > 0 then
       WriteLn('warning: ', Open, ' total(s) not computed (', Markups,
-        ' markup item(s) without amount, or items without total)');
+        ' markup item(s) without amount, items or lot groups without total, or a lot group'
+        + ' with a discount but without TotAfterDisc)');
 
+    BeforeSave := Integer(Diags.Count);
     Bill.SaveToFile(ABid, Diags);
+    { gwmBestEffort writes the file even when the check of the output finds
+      errors (for example a lot group with a discount but without
+      TotAfterDisc, which this example leaves open); the exit code shows it
+      DE: gwmBestEffort schreibt die Datei auch, wenn die Pruefung der
+      Ausgabe Fehler findet (etwa eine Losgruppe mit Nachlass ohne
+      TotAfterDisc, die dieses Beispiel offen laesst); der Exitcode zeigt
+      es an }
+    for I := BeforeSave to Integer(Diags.Count) - 1 do
+      if Diags[I].Severity = gsError then
+        ExitCode := 1;
     WriteLn('bid written: ', ABid, ', ', Priced, ' item(s) priced, ', Filled,
       ' complement(s) filled, total ', D(Bill.Total), ', ', Open, ' total(s) not computed, ',
       Diags.CountOf('GAEB-WRT-001'), ' element(s) of the request left out');

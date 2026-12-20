@@ -99,13 +99,19 @@ begin
       WriteLn('total of the bid too large');
 
     Award := LandrixGaebBuildAward(Request, Bid, Diags);
-    { the request names no owner; an award needs one with an address
-      DE: die Anfrage nennt keinen Auftraggeber; ein Auftrag braucht einen mit
-      Anschrift }
-    Award.Owner.Name1 := 'Example owner';
-    Award.Owner.Street := 'Example street 1';
-    Award.Owner.PCode := '12345';
-    Award.Owner.City := 'Example town';
+    { an award needs an owner with an address; the award takes it from the
+      request, and example values fill only what the request leaves empty
+      DE: ein Auftrag braucht einen Auftraggeber mit Anschrift; der Auftrag
+      uebernimmt ihn aus der Anfrage, Beispielwerte fuellen nur, was die
+      Anfrage leer laesst }
+    if Award.Owner.Name1 = '' then
+      Award.Owner.Name1 := 'Example owner';
+    if Award.Owner.Street = '' then
+      Award.Owner.Street := 'Example street 1';
+    if Award.Owner.PCode = '' then
+      Award.Owner.PCode := '12345';
+    if Award.Owner.City = '' then
+      Award.Owner.City := 'Example town';
     Award.SaveToFile(AAward, Diags);
     WriteLn('award written: ', AAward, ', contractor ', S(Award.Contractor.Name1), ', total ', D(Award.Total));
   finally
