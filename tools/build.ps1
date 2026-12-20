@@ -48,6 +48,24 @@
   the toolchain. Not for mac, d13-osxarm64 and the -checked variants, not
   with -NoRun, and only for the default program.
 
+  Build lock: a run holds build/<toolchain>/build.lock (PID, program, start
+  time) while it compiles into that folder and runs its tests and examples
+  there. A second run that needs the same folder (also with another
+  -Program) waits for it, up to 15 minutes, and then fails. With x86 in the
+  list (not with -NoRun, which skips the x86 step), the folders of the x86
+  runners and build/x86 are taken together before anything starts and kept
+  until the x86 step is done. The file is
+  removed when its holder ends, also when it is killed; a lock left behind
+  by a crash is taken over with a warning.
+
+  WSL (*-linux): compiling on /mnt/<drive> is slow (9P file system), so a
+  snapshot of source/, tests/ (without tests/data), examples/ and
+  external/landrix-xml/source (tracked and not ignored files) goes to
+  ~/landrix-build/<checkout>/<toolchain>/ in WSL and is compiled there with
+  -B into a cleared unit folder; the test runner and the examples are copied
+  back to build/<toolchain>/. Tests and examples run from the repository as
+  before, so they read tests/data and tests/data/local.
+
 .EXAMPLE
   ./tools/build.ps1                 # minimum set
   ./tools/build.ps1 dev             # before every commit
@@ -99,7 +117,8 @@ $Sets = @{
 
 $expanded = @()
 foreach ($t in ($Toolchains -join ',').Split(',')) {
-  $t = $t.Trim()
+  # names are case-insensitive: d6 and D6 are one folder and need one lock
+  $t = $t.Trim().ToLowerInvariant()
   if ($t -eq '') { continue }
   if ($Sets.ContainsKey($t)) { $expanded += $Sets[$t] } else { $expanded += $t }
 }
@@ -121,6 +140,153 @@ function Count-OwnDiagnostics([string[]]$Lines) {
     $_ -match '\.(pas|inc|dpr|lpr)\(\d+(,\d+)?\)'
   }
   return @($own)
+}
+
+# The WSL build folder of this checkout: the folder name plus a hash of the
+# full path, so the main checkout and its worktrees never share one.
+$sha = [Security.Cryptography.SHA256]::Create()
+$hash = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Root.ToLowerInvariant()))
+$sha.Dispose()
+$CheckoutId = ((Split-Path -Leaf $Root) -replace '[^A-Za-z0-9_.-]', '_') + '-' +
+  (($hash[0..3] | ForEach-Object { $_.ToString('x2') }) -join '')
+
+# Build locks: toolchain name -> open lock file of this process. The file is
+# opened with delete-on-close and without delete sharing: nobody else can
+# remove it while this process lives, and Windows removes it when the
+# process ends, however it ends.
+$LockWaitMinutes = 15
+$script:Locks = @{}
+
+# The content of a lock file ("PID 123, LandrixGaebTests, since ..."), or
+# $null if it cannot be read (gone, or just being created).
+function Get-LockHolder([string]$Path) {
+  try {
+    $share = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+    $fs = New-Object IO.FileStream($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, $share)
+    try {
+      $text = (New-Object IO.StreamReader($fs)).ReadToEnd().Trim()
+    } finally {
+      $fs.Dispose()
+    }
+    if ($text -eq '') { return $null }
+    return $text
+  } catch {
+    return $null
+  }
+}
+
+# Takes the lock of build/<Name> if it is free; $true if this process holds
+# it now. A lock file that can be removed has no live holder (a crash or a
+# power loss left it): it is taken over with a warning.
+function Enter-BuildLockOnce([string]$Name) {
+  if ($script:Locks.ContainsKey($Name)) { return $true }
+  $dir = Join-Path $Root "build/$Name"
+  New-Item -ItemType Directory -Force $dir | Out-Null
+  $path = Join-Path $dir 'build.lock'
+  for ($attempt = 0; $attempt -lt 2; $attempt++) {
+    try {
+      $fs = New-Object IO.FileStream($path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write,
+        [IO.FileShare]::Read, 4096, [IO.FileOptions]::DeleteOnClose)
+    } catch {
+      $holder = Get-LockHolder $path
+      try {
+        [IO.File]::Delete($path)
+      } catch {
+        return $false  # held, or just being released
+      }
+      if (-not (Test-Path $path) -and $null -ne $holder) {
+        $state = 'not running'
+        if ($holder -match '^PID (\d+)' -and $null -ne (Get-Process -Id ([int]$Matches[1]) -ErrorAction SilentlyContinue)) {
+          $state = 'running, but it does not hold the file'
+        }
+        Write-Host "  build/${Name}: stale lock taken over ($holder; $state)" -ForegroundColor Yellow
+      }
+      continue
+    }
+    $text = 'PID {0}, {1}, since {2}' -f $PID, $ProgramName, (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+    $bytes = [Text.Encoding]::UTF8.GetBytes($text)
+    $fs.Write($bytes, 0, $bytes.Length)
+    $fs.Flush()
+    $script:Locks[$Name] = $fs
+    return $true
+  }
+  return $false
+}
+
+# Takes the locks of build/<Name> for all names together, waiting for other
+# runs up to $LockWaitMinutes; throws when the time is up. All or none: while
+# one folder is busy, the others taken meanwhile are given back, so two runs
+# never hold part of each other's set and wait for the rest.
+function Enter-BuildLock([string[]]$Names) {
+  $Names = @($Names | Sort-Object -Unique)
+  $deadline = (Get-Date).AddMinutes($LockWaitMinutes)
+  $told = $false
+  while ($true) {
+    $taken = @()
+    $busy = $null
+    foreach ($n in $Names) {
+      $had = $script:Locks.ContainsKey($n)
+      if (-not (Enter-BuildLockOnce $n)) { $busy = $n; break }
+      if (-not $had) { $taken += $n }
+    }
+    if ($null -eq $busy) {
+      if ($told) { Write-Host "  build/$($Names -join ', build/') free, going on" -ForegroundColor Yellow }
+      return
+    }
+    foreach ($n in $taken) { Exit-BuildLock $n }
+    $holder = Get-LockHolder (Join-Path $Root "build/$busy/build.lock")
+    if ((Get-Date) -gt $deadline) {
+      throw "build/$busy still in use by another build after $LockWaitMinutes min ($holder)"
+    }
+    if (-not $told) {
+      Write-Host "  build/$busy is in use by another build ($holder), waiting (up to $LockWaitMinutes min)" -ForegroundColor Yellow
+      $told = $true
+    }
+    Start-Sleep -Seconds 2
+  }
+}
+
+function Exit-BuildLock([string]$Name) {
+  if (-not $script:Locks.ContainsKey($Name)) { return }
+  $script:Locks[$Name].Dispose()  # removes the file (delete-on-close)
+  $script:Locks.Remove($Name)
+}
+
+function Exit-AllBuildLocks {
+  foreach ($n in @($script:Locks.Keys)) { Exit-BuildLock $n }
+}
+
+# The WSL build folder of a toolchain (a bash expression).
+function Get-WslBuildDir([string]$Name) {
+  return "`$HOME/landrix-build/$CheckoutId/$Name"
+}
+
+# Copies a snapshot of source/, tests/ (without tests/data), examples/ and
+# the LandrixXml sources (tracked and not ignored files that exist, as the
+# Mac runner takes them) into <wsl build dir>/src, after clearing src/,
+# out/ and examples/ there. Returns the list of files.
+function New-WslSnapshot([string]$Name) {
+  $out = "build/$Name"
+  $files = @(git -c core.quotepath=off ls-files -co --exclude-standard source tests examples)
+  if ($LASTEXITCODE -ne 0) { throw 'git ls-files failed' }
+  $sub = @(git -c core.quotepath=off -C external/landrix-xml ls-files -co --exclude-standard source)
+  if ($LASTEXITCODE -ne 0) { throw 'git ls-files in external/landrix-xml failed' }
+  $files += @($sub | ForEach-Object { "external/landrix-xml/$_" })
+  $files = @($files | Where-Object { $_ -notlike 'tests/data/*' -and (Test-Path -LiteralPath $_ -PathType Leaf) })
+  $list = "$out/snapshot.txt"
+  $tar = "$out/snapshot.tar"
+  try {
+    [IO.File]::WriteAllLines((Join-Path $Root $list), [string[]]$files)
+    & tar.exe --no-recursion -cf $tar -T $list | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
+    $n = Get-WslBuildDir $Name
+    $cmd = "n=$n; rm -rf `$n/src `$n/out `$n/examples && mkdir -p `$n/src `$n/out `$n/examples && tar -xf '$WslRoot/$tar' -C `$n/src"
+    & wsl.exe -e bash -lc $cmd | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'copying the sources into the WSL file system failed' }
+  } finally {
+    Remove-Item -Force -ErrorAction SilentlyContinue $tar, $list
+  }
+  return $files
 }
 
 # Examples in run order with their arguments (run in build/<toolchain>/examples/);
@@ -170,9 +336,16 @@ function Invoke-Examples([string]$Name, [string]$Base, $Result, [bool]$CompileOn
     } else {
     switch -Regex ($Base) {
       '^fpc(\d+)-linux$' {
+        # compiled in the WSL snapshot of the test runner build, reusing its
+        # units; the executable comes back to build/<toolchain>/examples/
         $fpc = "~/.local/bin/fpc$($Matches[1])"
-        $log = & wsl.exe -e bash -lc "cd '$WslRoot' && $fpc -vewnhi $($FpcPaths -join ' ') -FU$out -FE$exOut '$dpr' 2>&1"
+        $n = Get-WslBuildDir $Name
+        $cmd = "n=$n; cd `$n/src || exit 90; $fpc -vewnhi $($FpcPaths -join ' ') -FU../out -FE../examples '$dpr' 2>&1; c=`$?; " +
+          "if [ `$c -eq 0 ]; then cp `$n/examples/$($ex.Name) '$WslRoot/$exOut/$($ex.Name)' || c=91; fi; exit `$c"
+        $log = & wsl.exe -e bash -lc $cmd
         $code = $LASTEXITCODE
+        if ($code -eq 90) { $log = @($log) + 'the WSL snapshot is missing' }
+        if ($code -eq 91) { $log = @($log) + "copying $($ex.Name) back to $exOut failed" }
         $argText = ($ex.Args | ForEach-Object { "'$_'" }) -join ' '
         $runCmd = { & wsl.exe -e bash -lc "cd '$WslRoot/$exOut' && './$($ex.Name)' $argText" }
       }
@@ -241,9 +414,24 @@ function Invoke-Toolchain([string]$Name) {
   switch -Regex ($Base) {
     '^fpc(\d+)-linux$' {
       $fpc = "~/.local/bin/fpc$($Matches[1])"
-      $cmd = "cd '$WslRoot' && $fpc -B -vewnhi $($fpcChecks -join ' ') $($FpcPaths -join ' ') -FU$out -FE$out '$Program' 2>&1"
-      $log = & wsl.exe -e bash -lc $cmd
-      $code = $LASTEXITCODE
+      $opts = "-B -vewnhi $($fpcChecks -join ' ') $($FpcPaths -join ' ')"
+      $files = New-WslSnapshot $Name
+      if ($files -contains $Program) {
+        # compiled in the WSL file system (see the help text); the
+        # executable comes back to build/<toolchain>/
+        $n = Get-WslBuildDir $Name
+        $cmd = "n=$n; cd `$n/src || exit 90; $fpc $opts -FU../out -FE../out '$Program' 2>&1; c=`$?; " +
+          "if [ `$c -eq 0 ]; then rm -f '$WslRoot/$out/$ProgramName' && cp `$n/out/$ProgramName '$WslRoot/$out/$ProgramName' || c=91; fi; exit `$c"
+        $log = & wsl.exe -e bash -lc $cmd
+        $code = $LASTEXITCODE
+        if ($code -eq 90) { $log = @($log) + 'the WSL snapshot is missing' }
+        if ($code -eq 91) { $log = @($log) + "copying $ProgramName back to $out failed" }
+      } else {
+        # a program outside the snapshot: compiled in place
+        $cmd = "cd '$WslRoot' && $fpc $opts -FU$out -FE$out '$Program' 2>&1"
+        $log = & wsl.exe -e bash -lc $cmd
+        $code = $LASTEXITCODE
+      }
       $runCmd = { & wsl.exe -e bash -lc "cd '$WslRoot' && './build/$Name/$ProgramName' '$WslRoot' $($RunArgs -join ' ')" }
     }
     '^fpc\d+-win(32|64|arm)$' {
@@ -430,14 +618,34 @@ function Invoke-Toolchain([string]$Name) {
 $X86Present = $expanded -contains 'x86'
 if ($X86Present) { $expanded = @($expanded | Where-Object { $_ -ne 'x86' }) + @('x86') }
 $results = @()
-foreach ($t in $expanded) {
-  Write-Host "=== $t ===" -ForegroundColor Cyan
+# The locks this process holds end with the run, also when it fails or is
+# stopped with Ctrl+C in a shell that goes on (the files would stay open).
+try {
+  # the x86 step uses the runners of these folders, built in this call or
+  # before: they are taken together first and kept until the end
+  $reserve = @()
+  if ($X86Present -and -not $NoRun) { $reserve = @($X86Runners) + @('x86') }
   try {
-    $results += Invoke-Toolchain $t
+    Enter-BuildLock $reserve
   } catch {
     Write-Host "  $_" -ForegroundColor Red
-    $results += @{ Name = $t; Build = -1; Diag = 0; Run = $null }
+    exit 1
   }
+  foreach ($t in $expanded) {
+    Write-Host "=== $t ===" -ForegroundColor Cyan
+    try {
+      # x86 with -NoRun does nothing (see Invoke-Toolchain): no lock needed
+      if (-not ($t -eq 'x86' -and $NoRun)) { Enter-BuildLock @($t) }
+      $results += Invoke-Toolchain $t
+    } catch {
+      Write-Host "  $_" -ForegroundColor Red
+      $results += @{ Name = $t; Build = -1; Diag = 0; Run = $null }
+    } finally {
+      if ($reserve -notcontains $t) { Exit-BuildLock $t }
+    }
+  }
+} finally {
+  Exit-AllBuildLocks
 }
 
 Write-Host ''
