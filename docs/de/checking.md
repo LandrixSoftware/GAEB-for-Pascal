@@ -94,13 +94,17 @@ gelesen wird, gespeichert als 3.3. Das LV wird nicht geändert und nichts repari
 ```pascal
 ReadDiags := TLandrixGaebDiagnostics.Create;
 Diags := TLandrixGaebDiagnostics.Create;
-Bill := TLandrixGaebBillOfQuantities.LoadFromFile('alt.x83', ReadDiags, 0);
+Bill := nil;
 try
+  Bill := TLandrixGaebBillOfQuantities.LoadFromFile('alt.x83', ReadDiags, 0);
   R := LandrixGaebCheckConversion(Bill, Bill.OutputTarget, Diags, nil);
-  if (R.Writing = gcrPassed) and (R.Structure = gcrPassed) and (R.Rules <> gcrFailed) then
+  if not ReadDiags.HasErrors and (R.Writing = gcrPassed) and (R.Structure = gcrPassed) and
+    (R.Rules <> gcrFailed) then
     Bill.SaveToFile('neu.x83', nil);
 finally
   Bill.Free;
+  Diags.Free;
+  ReadDiags.Free;
 end;
 ```
 
@@ -114,8 +118,8 @@ end;
   XML nicht tragen kann, es wurde nichts geschrieben. `GAEB-CNV-003`: die Ausgabe überschreitet
   eine Grenze des XML-Lesers (etwa die Schachtelungstiefe), `Structure` scheitert.
 - Die Meldungen des Lesens der Datei bleiben in der Liste, die `LoadFromFile` bekam (Pfade der
-  Datei); die der Konvertierung tragen Pfade der Ausgabe. Meldungen des Schreibers haben keine
-  Zeile, die der späteren Prüfungen Zeilen der Ausgabe.
+  Datei); die der Konvertierung tragen Pfade der Ausgabe. Meldungen des Schreibers und der Regeln
+  haben keine Zeile, die der Inhaltsmodellprüfung und des Zurücklesens Zeilen der Ausgabe.
 - Mit einem Stream als letztem Parameter wird die Ausgabe herausgegeben, etwa zum Speichern oder
   um genau diese Bytes mit `LandrixGaebXmlXsdValidateTarget` gegen die Originalschemas zu prüfen.
 

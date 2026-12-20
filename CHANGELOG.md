@@ -13,6 +13,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- `LandrixGaebXmlXsdValidateModel` and `LandrixGaebXmlXsdValidateBill` raise
+  `ELandrixGaebError` for a `nil` document or bill, as the unit promises; they ended in an
+  access violation.
 - `LandrixGaebTargetIsSupported` is True only for the targets the reader, the check and the
   writer cover (DA 80 to 87 of 3.2/2013-10 and 3.3, reading also 3.0 and 3.1). It was True
   for time contracts, X31, invoices and the beta phases, which only detection knows, and its

@@ -176,15 +176,19 @@ type
 
 { Validates a document in a buffer against the schema of the target it
   declares (detected as by the reader). True if the document is valid.
-  Raises ELandrixGaebError for input that is not GAEB DA XML, a target
-  without schema validation and a schema that is missing or cannot be
-  loaded, ELandrixXmlError for XML that is not well-formed. ADiagnostics
+  Raises ELandrixGaebError for input that is not GAEB DA XML (also XML
+  that is not well-formed in the part detection reads, up to DP), a
+  target without schema validation and a schema that is missing or cannot
+  be loaded, ELandrixXmlError for XML that is not well-formed after that
+  part. ADiagnostics
   may be nil.
   DE: Prueft ein Dokument in einem Puffer gegen das Schema des Ziels, das
   es angibt (erkannt wie beim Leser). True, wenn das Dokument gueltig ist.
-  Loest ELandrixGaebError aus fuer Eingaben, die kein GAEB DA XML sind,
-  Ziele ohne Schemapruefung und ein fehlendes oder nicht ladbares Schema,
-  ELandrixXmlError fuer nicht wohlgeformtes XML. ADiagnostics darf nil
+  Loest ELandrixGaebError aus fuer Eingaben, die kein GAEB DA XML sind
+  (auch XML, das in dem Teil, den die Erkennung liest, bis DP, nicht
+  wohlgeformt ist), Ziele ohne Schemapruefung und ein fehlendes oder nicht
+  ladbares Schema, ELandrixXmlError fuer XML, das hinter diesem Teil nicht
+  wohlgeformt ist. ADiagnostics darf nil
   sein. }
 function LandrixGaebXmlXsdValidateBuffer(ASchemas: TLandrixGaebXmlXsdSchemas; Buffer: Pointer;
   Size: Integer; ADiagnostics: TLandrixGaebDiagnostics; out ADetection: TLandrixGaebDetection): Boolean;
@@ -210,14 +214,15 @@ function LandrixGaebXmlXsdValidateTarget(ASchemas: TLandrixGaebXmlXsdSchemas; Bu
 { Validates a model for ATarget: writes it (mode gwmNormal, without the
   check of LandrixGaebXmlCheck, nothing is raised for problems) and
   validates the output. True if neither the writer nor the validation found
-  an error. Raises ELandrixGaebError for a target that cannot be written
-  (3.3/2019-11, 3.0, 3.1) before a schema is loaded.
+  an error. Raises ELandrixGaebError for a nil document and for a target
+  that cannot be written (LandrixGaebTargetIsSupported) before a schema
+  is loaded.
   DE: Prueft ein Modell fuer ATarget: schreibt es (Modus gwmNormal, ohne
   die Pruefung von LandrixGaebXmlCheck, fuer Probleme wird nichts
   ausgeloest) und prueft die Ausgabe. True, wenn weder der Schreiber noch
   die Pruefung einen Fehler gefunden hat. Loest ELandrixGaebError aus fuer
-  ein Ziel, das nicht geschrieben werden kann (3.3/2019-11, 3.0, 3.1),
-  bevor ein Schema geladen wird. }
+  ein nil-Dokument und ein Ziel, das nicht geschrieben werden kann
+  (LandrixGaebTargetIsSupported), bevor ein Schema geladen wird. }
 function LandrixGaebXmlXsdValidateModel(ASchemas: TLandrixGaebXmlXsdSchemas; ADocument: TLandrixGaebXmlGAEB;
   const ATarget: TLandrixGaebTarget; ADiagnostics: TLandrixGaebDiagnostics): Boolean;
 
@@ -225,11 +230,15 @@ function LandrixGaebXmlXsdValidateModel(ASchemas: TLandrixGaebXmlXsdSchemas; ADo
   WriteOptions without Check), before saving; it does not save. True if
   the output is valid and the writer would not abort in the mode of
   WriteOptions (gwmStrict: no error or warning, gwmNormal: no error).
+  Raises ELandrixGaebError for a nil bill and for an OutputTarget that
+  cannot be written, before a schema is loaded.
   DE: Prueft das LV so, wie SaveToFile es schreiben wuerde (OutputTarget,
   WriteOptions ohne Check), vor dem Speichern; speichert nicht. True, wenn
   die Ausgabe gueltig ist und der Schreiber im Modus von WriteOptions nicht
   abbrechen wuerde (gwmStrict: kein Fehler und keine Warnung, gwmNormal:
-  kein Fehler). }
+  kein Fehler). Loest ELandrixGaebError aus fuer ein nil-LV und ein
+  OutputTarget, das nicht geschrieben werden kann, bevor ein Schema
+  geladen wird. }
 function LandrixGaebXmlXsdValidateBill(ASchemas: TLandrixGaebXmlXsdSchemas;
   ABill: TLandrixGaebBillOfQuantities; ADiagnostics: TLandrixGaebDiagnostics): Boolean;
 
@@ -1022,6 +1031,8 @@ var
 begin
   if ASchemas = nil then
     raise ELandrixGaebError.Create('no schemas given');
+  if ADocument = nil then
+    raise ELandrixGaebError.Create('no document given');
   RejectUnwritable(ATarget);
   { load the schema first: a missing schema raises before any writing }
   ASchemas.Schema(ATarget);
@@ -1044,6 +1055,8 @@ var
 begin
   if ASchemas = nil then
     raise ELandrixGaebError.Create('no schemas given');
+  if ABill = nil then
+    raise ELandrixGaebError.Create('no bill of quantities given');
   Target := ABill.OutputTarget;
   RejectUnwritable(Target);
   ASchemas.Schema(Target);

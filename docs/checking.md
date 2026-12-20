@@ -92,13 +92,17 @@ saved as 3.3. The bill is not changed and nothing is repaired.
 ```pascal
 ReadDiags := TLandrixGaebDiagnostics.Create;
 Diags := TLandrixGaebDiagnostics.Create;
-Bill := TLandrixGaebBillOfQuantities.LoadFromFile('old.x83', ReadDiags, 0);
+Bill := nil;
 try
+  Bill := TLandrixGaebBillOfQuantities.LoadFromFile('old.x83', ReadDiags, 0);
   R := LandrixGaebCheckConversion(Bill, Bill.OutputTarget, Diags, nil);
-  if (R.Writing = gcrPassed) and (R.Structure = gcrPassed) and (R.Rules <> gcrFailed) then
+  if not ReadDiags.HasErrors and (R.Writing = gcrPassed) and (R.Structure = gcrPassed) and
+    (R.Rules <> gcrFailed) then
     Bill.SaveToFile('new.x83', nil);
 finally
   Bill.Free;
+  Diags.Free;
+  ReadDiags.Free;
 end;
 ```
 
@@ -112,8 +116,8 @@ end;
   nothing was written. `GAEB-CNV-003`: the output exceeds a limit of the XML reader (for
   example the nesting depth), `Structure` fails.
 - The findings of reading the file stay in the list given to `LoadFromFile` (paths of the file);
-  those of the conversion carry paths of the output. Findings of the writer have no line; those
-  of the later checks have lines of the output.
+  those of the conversion carry paths of the output. Findings of the writer and of the rules have no
+  line; those of the content model check and of reading back have lines of the output.
 - With a stream as last parameter the output is handed out, for example to save it or to
   validate exactly these bytes against the original schemas with
   `LandrixGaebXmlXsdValidateTarget`.

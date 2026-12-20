@@ -113,9 +113,9 @@ type
   earlier one failed (a passed later check never makes up for a failed
   earlier one). ABill is not changed; its OutputTarget is not used.
   ADiagnostics (may be nil) gets, in this order, the findings of the
-  writer (paths of the output, no position), of the content model check,
-  of reading the output back and of the rules (line and column of the
-  output), and a GAEB-CNV-002 information for each check that did not run.
+  writer (paths of the output, no position), of the content model check
+  and of reading the output back (line and column of the output) and of
+  the rules (paths of the output, no position), and a GAEB-CNV-002 information for each check that did not run.
   The diagnostics of reading ABill stay where the caller has them. With
   AOutput <> nil the output is written to it (at its position), also when
   a check failed; nothing is written if the output could not be produced.
@@ -130,8 +130,9 @@ type
   aus). ABill wird nicht geaendert; sein OutputTarget wird nicht
   verwendet. ADiagnostics (darf nil sein) erhaelt in dieser Reihenfolge
   die Befunde des Schreibers (Pfade der Ausgabe, keine Position), der
-  Inhaltsmodellpruefung, des Zuruecklesens der Ausgabe und der Regeln
-  (Zeile und Spalte der Ausgabe) sowie einen Hinweis GAEB-CNV-002 fuer
+  Inhaltsmodellpruefung und des Zuruecklesens der Ausgabe (Zeile und
+  Spalte der Ausgabe) und der Regeln (Pfade der Ausgabe, keine Position)
+  sowie einen Hinweis GAEB-CNV-002 fuer
   jede Pruefung, die nicht lief. Die Meldungen des Lesens von ABill
   bleiben, wo der Aufrufer sie hat. Mit AOutput <> nil wird die Ausgabe
   dorthin geschrieben (an seiner Position), auch wenn eine Pruefung

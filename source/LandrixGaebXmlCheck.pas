@@ -92,14 +92,17 @@ uses
 { Checks a document in a buffer against the target it declares (detected as
   by the reader; DP decides the phase). The elements must be in the
   namespace of that target: a namespace of another phase is an error.
-  True if no error was found. Targets without grammar raise
-  ELandrixGaebError, input that is not well-formed ELandrixXmlError.
-  ADiagnostics may be nil.
+  True if no error was found. Input that detection rejects (not GAEB DA
+  XML, or not well-formed in the part detection reads, up to DP) and
+  targets without grammar raise ELandrixGaebError, input that is not
+  well-formed after that part ELandrixXmlError. ADiagnostics may be nil.
   DE: Prueft ein Dokument in einem Puffer gegen das Ziel, das es angibt
   (erkannt wie beim Leser; DP bestimmt die Phase). Die Elemente muessen im
   Namespace dieses Ziels stehen: ein Namespace einer anderen Phase ist ein
-  Fehler. True, wenn kein Fehler gefunden wurde. Ziele ohne Grammatik
-  loesen ELandrixGaebError aus, nicht wohlgeformte Eingaben
+  Fehler. True, wenn kein Fehler gefunden wurde. Eingaben, die die
+  Erkennung ablehnt (kein GAEB DA XML oder nicht wohlgeformt in dem
+  Teil, den die Erkennung liest, bis DP), und Ziele ohne Grammatik loesen
+  ELandrixGaebError aus, hinter diesem Teil nicht wohlgeformte Eingaben
   ELandrixXmlError. ADiagnostics darf nil sein. }
 function LandrixGaebXmlCheckBuffer(Buffer: Pointer; Size: Integer;
   ADiagnostics: TLandrixGaebDiagnostics; out ADetection: TLandrixGaebDetection): Boolean;

@@ -813,6 +813,20 @@ begin
   end;
 end;
 
+function RaisesForNil(ASchemas: TLandrixGaebXmlXsdSchemas; ABill: Boolean): Boolean;
+begin
+  Result := False;
+  try
+    if ABill then
+      LandrixGaebXmlXsdValidateBill(ASchemas, nil, nil)
+    else
+      LandrixGaebXmlXsdValidateModel(ASchemas, nil, LandrixGaebTarget(gv33, ge2021_05, gp83), nil);
+  except
+    on ELandrixGaebError do
+      Result := True;
+  end;
+end;
+
 procedure TestApiModel;
 var
   Source: TLandrixXmlUtf8;
@@ -1048,6 +1062,8 @@ begin
       Check(LandrixGaebXmlXsdValidateTarget(S, Pointer(Doc), Integer(Length(Doc)), T, Diags),
         'one target: the document is valid');
       CheckEquals(0, Integer(Diags.Count), 'one target: no diagnostic after validation');
+      Check(RaisesForNil(S, False), 'one target: nil document raises');
+      Check(RaisesForNil(S, True), 'one target: nil bill raises');
     finally
       S.Free;
     end;
