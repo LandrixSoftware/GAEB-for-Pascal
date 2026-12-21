@@ -168,6 +168,12 @@ with identifier, title, severity, the phases they apply to, whether they need tw
 and the section of the GAEB documentation they are based on. `LandrixGaebRuleSetVersion`
 names the version of the rule set; it changes independently of the library version.
 
+The rules rest on the GAEB documentation for 3.3 (edition 2023-01) and apply to 3.2, 3.3 and
+3.4 alike. In the documentation for 3.4 (edition 2026-09) the rule table moved unchanged from
+11.2.3 to 12.2.3; section 4.2.1 adds that the OZ structure and the numbering of the items
+stay unchanged from request to bid, which the pair rules already check. The sustainability
+values new in 3.4 have no rules yet.
+
 Errors are violations that make a document ambiguous or its amounts wrong: OZ unique and
 fitting the breakdown, quantities, lump sum and quantity to be determined, unit price
 components, item totals and totals of categories and the bill (computed exactly, rounded

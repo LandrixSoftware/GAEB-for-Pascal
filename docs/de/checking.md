@@ -170,6 +170,12 @@ Kennung, Titel, Schwere, den Phasen, für die sie gelten, ob sie zwei Dokumente 
 Abschnitt der GAEB-Dokumentation, auf dem sie beruhen. `LandrixGaebRuleSetVersion` nennt die
 Version des Regelwerks; sie ändert sich unabhängig von der Bibliotheksversion.
 
+Die Regeln beruhen auf der GAEB-Dokumentation zu 3.3 (Ausgabe 2023-01) und gelten für 3.2, 3.3
+und 3.4 gleichermaßen. In der Dokumentation zu 3.4 (Ausgabe 2026-09) ist die Regeltabelle
+unverändert von 11.2.3 nach 12.2.3 gewandert; Abschnitt 4.2.1 ergänzt, dass OZ-Struktur und
+Nummerierung der Positionen von der Anfrage zum Angebot unverändert bleiben, was die Paarregeln
+bereits prüfen. Die in 3.4 neuen Nachhaltigkeitswerte haben noch keine Regeln.
+
 Fehler sind Verstöße, die ein Dokument mehrdeutig oder seine Beträge falsch machen: OZ eindeutig
 und passend zur Gliederung, Mengen, Pauschale und vom Bieter einzutragende Menge, EP-Anteile,
 Gesamtbeträge der Positionen und Summen der Bereiche und des LV (exakt gerechnet, kaufmännisch
