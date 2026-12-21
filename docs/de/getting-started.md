@@ -54,6 +54,7 @@ Lesen, Schreiben und Prüfen decken die Austauschphasen des Leistungsverzeichnis
 
 | Version | Ausgabe | Lesen und Prüfen | Schreiben |
 |---|---|---|---|
+| GAEB DA XML 3.4 | 2026-09 | DA 80 bis 87 (ab 1.6) | DA 80 bis 87 (ab 1.6) |
 | GAEB DA XML 3.2 | 2013-10 | DA 80 bis 87 | DA 80 bis 87 |
 | GAEB DA XML 3.3 | 2021-05 | DA 80 bis 87 | DA 80 bis 87 |
 | GAEB DA XML 3.3 | 2019-11 | DA 80 bis 87 | nein (2021-05 schreiben) |
@@ -74,7 +75,7 @@ Inhaltsmodelle werden nicht geprüft: die Datei gegen ihr eigenes XSD prüfen
 (`GAEB-XML-010`).
 
 Andere Phasen (etwa Zeitverträge, Mengenermittlung X31, Rechnungen X89), DP 88 und die
-Handelsphasen von 3.1, die Beta 3.4 sowie GAEB DA 2000 und GAEB 90 außerhalb der Phasen 81 bis
+Handelsphasen von 3.1, die Beta 3.4 (2026-03) sowie GAEB DA 2000 und GAEB 90 außerhalb der Phasen 81 bis
 86 werden erkannt (`LandrixGaebDetectFile`), nicht gelesen. GAEB-DA-2000-Dateien der Phasen 81
 bis 86 werden seit 1.3 in das Modell 3.3 gelesen ([Lesen](reading.md#gaeb-da-2000)),
 GAEB-90-Dateien seit 1.4 ([Lesen](reading.md#gaeb-90)).

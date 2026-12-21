@@ -27,7 +27,7 @@ finally
 end;
 ```
 
-GAEB DA XML 3.0 to 3.3, GAEB DA 2000 and GAEB 90 load into the same model (GAEB DA XML 3.3 for
+GAEB DA XML 3.0 to 3.4, GAEB DA 2000 and GAEB 90 load into the same model (GAEB DA XML 3.3 for
 the old formats). `Diags` receives what reading found. ([Reading](reading.md))
 
 ## Walk through all items
@@ -126,7 +126,10 @@ Bill.SaveToFile('output.x83', Diags);
 ```
 
 What the target does not allow is refused in the default mode; `WriteOptions.Mode :=
-gwmBestEffort` leaves it out and reports it (`GAEB-WRT-001`). ([Writing](writing.md))
+gwmBestEffort` leaves out elements the target does not have and values with too many fraction
+digits (unless `PreserveScale`) and reports them (`GAEB-WRT-001`, `GAEB-WRT-002`). A value the target does not allow
+(for example an enumeration value of a later version) is written and reported by the check of
+the output (`GAEB-CHK-006`). ([Writing](writing.md))
 
 ## Check a file
 
@@ -142,7 +145,7 @@ end;
 
 ([Checking](checking.md))
 
-Stages 2 and 3 cover GAEB DA XML 3.2 and 3.3; for a file of 3.0 or 3.1 they raise
+Stages 2 and 3 cover GAEB DA XML 3.2, 3.3 and 3.4; for a file of 3.0 or 3.1 they raise
 `ELandrixGaebError` instead of returning `False`: validate it against its own XSD or check the
 conversion ([Checking](checking.md)).
 

@@ -27,7 +27,7 @@
   are not available; -xsd=<folder> validates it against its original
   schemas.
 
-  With -convert=3.2|3.3 the file is not checked as it is but as it would
+  With -convert=3.2|3.3|3.4 the file is not checked as it is but as it would
   be saved in that version (same phase), for example a file of GAEB DA XML
   3.0 or 3.1, which is read only (LandrixGaebConversion): writing (losses),
   content model check and business rules of the output, with -xsd=<folder>
@@ -50,7 +50,7 @@
   es die Stufen 1 und 2 nicht; -xsd=<Ordner> validiert sie gegen ihre
   originalen Schemas.
 
-  Mit -convert=3.2|3.3 wird die Datei nicht geprueft, wie sie ist, sondern
+  Mit -convert=3.2|3.3|3.4 wird die Datei nicht geprueft, wie sie ist, sondern
   wie sie in dieser Version (gleiche Phase) gespeichert wuerde, zum
   Beispiel eine Datei in GAEB DA XML 3.0 oder 3.1, die nur gelesen wird
   (LandrixGaebConversion): Schreiben (Verluste), Pruefung des
@@ -59,7 +59,7 @@
   bestanden wurde, sonst 1.
 
   Usage / Aufruf: CheckGaeb [-xsd=<folder>] <file> [<second file>]
-                  CheckGaeb [-xsd=<folder>] -convert=3.2|3.3 <file> }
+                  CheckGaeb [-xsd=<folder>] -convert=3.2|3.3|3.4 <file> }
 
 program CheckGaeb;
 
@@ -128,11 +128,11 @@ var
   Ok: Boolean;
 begin
   { GAEB DA XML 3.0 and 3.1 are read only: no content model check and no
-    business rules of their own (-convert= checks them as 3.2 or 3.3), but
+    business rules of their own (-convert= checks them as 3.2 to 3.4), but
     the XSD validation against their original schemas
     DE: GAEB DA XML 3.0 und 3.1 werden nur gelesen: keine Pruefung des
     Inhaltsmodells und keine eigenen Fachregeln (-convert= prueft sie als 3.2
-    oder 3.3), aber die XSD-Validierung gegen ihre originalen Schemas }
+    bis 3.4), aber die XSD-Validierung gegen ihre originalen Schemas }
   Det := LandrixGaebDetectFile(AFileName, nil, 0);
   if Det.Accepted and (Det.Format = gfXml) and (Det.Target.Version in [gv30, gv31]) then
   begin
@@ -204,6 +204,11 @@ begin
       begin
         Target.Version := gv32;
         Target.Edition := ge2013_10;
+      end
+      else if ConvertTo = '3.4' then
+      begin
+        Target.Version := gv34;
+        Target.Edition := ge2026_09;
       end
       else
       begin
@@ -316,10 +321,10 @@ end;
 begin
   ReadArguments;
   if (Length(Files) < 1) or (Length(Files) > 2) or
-    (ConvertGiven and ((Length(Files) <> 1) or ((ConvertTo <> '3.2') and (ConvertTo <> '3.3')))) then
+    (ConvertGiven and ((Length(Files) <> 1) or ((ConvertTo <> '3.2') and (ConvertTo <> '3.3') and (ConvertTo <> '3.4')))) then
   begin
     WriteLn('Usage: CheckGaeb [-xsd=<folder>] <file> [<second file>]');
-    WriteLn('       CheckGaeb [-xsd=<folder>] -convert=3.2|3.3 <file>');
+    WriteLn('       CheckGaeb [-xsd=<folder>] -convert=3.2|3.3|3.4 <file>');
     ExitCode := 2;
     Exit;
   end;

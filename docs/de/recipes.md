@@ -28,7 +28,7 @@ finally
 end;
 ```
 
-GAEB DA XML 3.0 bis 3.3, GAEB DA 2000 und GAEB 90 landen im selben Modell (GAEB DA XML 3.3 für
+GAEB DA XML 3.0 bis 3.4, GAEB DA 2000 und GAEB 90 landen im selben Modell (GAEB DA XML 3.3 für
 die alten Formate). `Diags` erhält, was das Lesen gefunden hat. ([Lesen](reading.md))
 
 ## Alle Positionen durchlaufen
@@ -129,7 +129,10 @@ Bill.SaveToFile('ausgabe.x83', Diags);
 ```
 
 Was das Ziel nicht erlaubt, wird im Standardmodus verweigert; `WriteOptions.Mode :=
-gwmBestEffort` lässt es weg und meldet es (`GAEB-WRT-001`). ([Schreiben](writing.md))
+gwmBestEffort` lässt Elemente, die das Ziel nicht hat, und Werte mit zu vielen
+Nachkommastellen (außer mit `PreserveScale`) weg und meldet sie (`GAEB-WRT-001`, `GAEB-WRT-002`). Ein Wert, den das Ziel
+nicht erlaubt (etwa ein Aufzählungswert einer späteren Version), wird geschrieben, und die
+Prüfung der Ausgabe meldet ihn (`GAEB-CHK-006`). ([Schreiben](writing.md))
 
 ## Eine Datei prüfen
 
@@ -145,7 +148,7 @@ end;
 
 ([Prüfen](checking.md))
 
-Die Stufen 2 und 3 decken GAEB DA XML 3.2 und 3.3 ab; für eine Datei in 3.0 oder 3.1 lösen sie
+Die Stufen 2 und 3 decken GAEB DA XML 3.2, 3.3 und 3.4 ab; für eine Datei in 3.0 oder 3.1 lösen sie
 `ELandrixGaebError` aus, statt `False` zu liefern: die Datei gegen ihr eigenes XSD prüfen oder die
 Konvertierung prüfen ([Prüfen](checking.md)).
 

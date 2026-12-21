@@ -7,6 +7,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- GAEB DA XML 3.4 (edition 2026-09), DA 80 to 87: read, checked against its content models,
+  validated against its XSD and written (`gv34`, new edition value `ge2026_09`). The syntax
+  model unites 3.2, 3.3 and 3.4: new classes for the sustainability values of 3.4
+  (`TLandrixGaebXmlSustainability` at the item, `TLandrixGaebXmlCtlgSustainability` in
+  `BoQInfo`, indicators and life cycle stages), the hold-out type `DismantleUseItem`, and
+  `TimeQu` with three fraction digits in 3.4 (two in 3.2 and 3.3). The float values of the
+  indicators (`Value`, `ConversionFactor`) are kept as text, exactly as read and written.
+  Writing such a document as 3.2 or 3.3 reports what the target does not have: elements as
+  `GAEB-WRT-001`, a third fraction digit of `TimeQu` as `GAEB-WRT-002` (unless `PreserveScale`), and the check of the
+  output reports `DismantleUseItem` as an invalid value (`GAEB-CHK-006`). The 3.4 beta
+  (2026-03) is still detected only.
+- `tools/fetch-gaeb-xsd.ps1` also fetches the schemas of 3.4 (2026-09).
+
 ## Releases
 
 - [1.5.0](docs/changelog/1.5.0.md) - 2026-12-20

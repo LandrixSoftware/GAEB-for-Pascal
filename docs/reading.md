@@ -22,8 +22,8 @@ end;
 `LoadFromStream` reads from the position of a stream to its end; the stream must know its
 `Size` (a seekable stream) and is left at its end. The bill owns the document;
 `Diagnostics` (may be `nil`) receives the findings of reading, for example an element the
-model does not know (`GAEB-XML-001`). The reader does not check against the target: in a 3.2 or
-3.3 file, an element the model knows from another version or phase is read, the content model
+model does not know (`GAEB-XML-001`). The reader does not check against the target: in a 3.2, 3.3
+or 3.4 file, an element the model knows from another version or phase is read, the content model
 check reports it and writing to a target without it reports it as a loss (`GAEB-WRT-001`,
 see [Writing](writing.md)).
 

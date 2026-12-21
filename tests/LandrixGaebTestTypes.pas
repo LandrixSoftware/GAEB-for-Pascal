@@ -254,7 +254,11 @@ begin
   Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2021_05, gp89B), True), '89B not written');
   Check(LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2021_05, gp80), True), '3.3/2021-05 X80 write');
   Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2023_01, gp83), False), '2023-01 only X31');
-  Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv34, ge2026_03, gp83), False), '3.4 beta not yet');
+  Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv34, ge2026_03, gp83), False), '3.4 beta not read');
+  Check(LandrixGaebTargetIsSupported(LandrixGaebTarget(gv34, ge2026_09, gp80), True), '3.4/2026-09 X80 write');
+  Check(LandrixGaebTargetIsSupported(LandrixGaebTarget(gv34, ge2026_09, gp87), False), '3.4/2026-09 X87 read');
+  Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv34, ge2026_09, gp84P), False), '3.4 84P not read');
+  Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv34, ge2021_05, gp83), False), '3.4 only 2026-09');
   { 3.0 and 3.1: read only, phases 81 to 86, 3.1/2009-12 also 87; no 88, no trade phases }
   Check(LandrixGaebTargetIsSupported(LandrixGaebTarget(gv31, ge2009_12, gp83), False), '3.1/2009-12 X83 read');
   Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv31, ge2009_12, gp83), True), '3.1 not written');

@@ -26,7 +26,7 @@ One class per type name, if the shapes of all contexts are compatible:
 An element that is an ordered child in one context is one in all contexts.
 Cardinality and presence may differ. Fields, children, attributes and
 enumeration values carry "published": False when they exist only in
-contexts with publish = false (3.4 beta); "list" and "use" are computed from
+contexts with publish = false (none at present); "list" and "use" are computed from
 the published contexts where the member exists in any. The field list holds
 the placeholders "#children" and "#group" at the position of the ordered
 region and of the group. Simple types carry their value family, the union

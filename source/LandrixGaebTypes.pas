@@ -123,7 +123,7 @@ type
     unbekannte Werte in einem else-Zweig behandeln, keine Ordinalwerte
     speichern. }
   TLandrixGaebEdition = (geUnknown, ge2004_07, ge2007_11, ge2009_12, ge2013_10,
-    ge2014_03, ge2019_11, ge2021_05, ge2023_01, ge2026_03);
+    ge2014_03, ge2019_11, ge2021_05, ge2023_01, ge2026_03, ge2026_09);
 
   { Exchange phase (DP). gp50_1 is DP '50.1' and so on. 50 and 51 alone are
     no exchange phases (base schemas without root element).
@@ -278,10 +278,16 @@ type
     { Errors abort, warnings are allowed. DE: Fehler brechen ab, Warnungen
       sind erlaubt. }
     gwmNormal,
-    { Nothing aborts: what the target does not allow is left out and
-      reported as warning (loss report). DE: Nichts bricht ab: Was das
-      Ziel nicht erlaubt, wird weggelassen und als Warnung gemeldet
-      (Verlustbericht). }
+    { Nothing aborts: elements the target does not have and values with
+      too many fraction digits (unless PreserveScale) are left out and
+      reported as warning (loss report); a value the target does not allow
+      (an enumeration value of another version) is written and reported by
+      the check.
+      DE: Nichts bricht ab: Elemente, die das Ziel nicht hat, und Werte mit
+      zu vielen Nachkommastellen (ausser mit PreserveScale) werden
+      weggelassen und als Warnung gemeldet (Verlustbericht); ein Wert, den
+      das Ziel nicht erlaubt (ein Aufzaehlungswert einer anderen Version),
+      wird geschrieben und von der Pruefung gemeldet. }
     gwmBestEffort
   );
 
@@ -373,19 +379,21 @@ function LandrixGaebTargetNamespace(const ATarget: TLandrixGaebTarget): TLandrix
   Musterdateien tragen 2004-08 und 2007-06). }
 function LandrixGaebTargetVersDate(const ATarget: TLandrixGaebTarget): TLandrixXmlUtf8;
 { True if the library reads or writes the target. Reading (and the
-  content model check): 3.2/2013-10 and 3.3 (2019-11, 2021-05), phases 80
-  to 87; reading only, without content model check: 3.0 (2004-07) and 3.1
-  (2007-11, 2009-12), phases 81 to 86 (3.1/2009-12 also 87), into the same
-  model. Writing: 3.2/2013-10 and 3.3/2021-05, phases 80 to 87.
-  Other phases (time contracts, X31, invoices, beta phases), DP 88, the
-  trade phases of 3.1 and the 3.4 beta are detected only.
+  content model check): 3.2/2013-10, 3.3 (2019-11, 2021-05) and 3.4/2026-09,
+  phases 80 to 87; reading only, without content model check: 3.0 (2004-07)
+  and 3.1 (2007-11, 2009-12), phases 81 to 86 (3.1/2009-12 also 87), into
+  the same model. Writing: 3.2/2013-10, 3.3/2021-05 and 3.4/2026-09, phases
+  80 to 87. Other phases (time contracts, X31, invoices, beta phases),
+  DP 88, the trade phases of 3.1 and the 3.4 beta (2026-03) are detected
+  only.
   DE: True, wenn die Bibliothek das Ziel liest bzw. schreibt. Lesen (und
-  Pruefung der Inhaltsmodelle): 3.2/2013-10 und 3.3 (2019-11, 2021-05),
-  Phasen 80 bis 87; nur Lesen, ohne Pruefung der Inhaltsmodelle: 3.0
-  (2004-07) und 3.1 (2007-11, 2009-12), Phasen 81 bis 86 (3.1/2009-12 auch
-  87), in dasselbe Modell. Schreiben: 3.2/2013-10 und 3.3/2021-05, Phasen
-  80 bis 87. Andere Phasen (Zeitvertraege, X31, Rechnungen, Beta-Phasen),
-  DP 88, die Handelsphasen von 3.1 und die Beta 3.4 werden nur erkannt. }
+  Pruefung der Inhaltsmodelle): 3.2/2013-10, 3.3 (2019-11, 2021-05) und
+  3.4/2026-09, Phasen 80 bis 87; nur Lesen, ohne Pruefung der
+  Inhaltsmodelle: 3.0 (2004-07) und 3.1 (2007-11, 2009-12), Phasen 81 bis
+  86 (3.1/2009-12 auch 87), in dasselbe Modell. Schreiben: 3.2/2013-10,
+  3.3/2021-05 und 3.4/2026-09, Phasen 80 bis 87. Andere Phasen
+  (Zeitvertraege, X31, Rechnungen, Beta-Phasen), DP 88, die Handelsphasen
+  von 3.1 und die Beta 3.4 (2026-03) werden nur erkannt. }
 function LandrixGaebTargetIsSupported(const ATarget: TLandrixGaebTarget;
   AForWriting: Boolean): Boolean;
 
@@ -408,11 +416,11 @@ const
 
   EditionText: array[TLandrixGaebEdition] of string = ('', '2004-07',
     '2007-11', '2009-12', '2013-10', '2014-03', '2019-11', '2021-05',
-    '2023-01', '2026-03');
+    '2023-01', '2026-03', '2026-09');
 
   NamespaceBase = 'http://www.gaeb.de/GAEB_DA_XML/';
 
-  { Phases the model reads, checks and writes for 3.2 and 3.3: the
+  { Phases the model reads, checks and writes for 3.2 to 3.4: the
     exchange phases of the bill of quantities. }
   PhasesModel: TLandrixGaebPhases = [gp80, gp81, gp82, gp83, gp84, gp85,
     gp86, gp87];
@@ -821,6 +829,13 @@ begin
         ge2019_11:
           Result := (not AForWriting) and (ATarget.Phase in PhasesModel);
         ge2021_05:
+          Result := ATarget.Phase in PhasesModel;
+      else
+        Result := False;
+      end;
+    gv34:
+      case ATarget.Edition of
+        ge2026_09:
           Result := ATarget.Phase in PhasesModel;
       else
         Result := False;

@@ -512,6 +512,89 @@ begin
   end;
 end;
 
+{ GAEB DA XML 3.4/2026-09: sustainability values written as read (xs:float
+  text), TimeQu with three fraction digits; both are losses for 3.3. }
+procedure TestVersion34;
+var
+  G, G2: TLandrixGaebXmlGAEB;
+  It: TLandrixGaebXmlItem;
+  Ind: TLandrixGaebXmlSustainabilityIndicator;
+  St: TLandrixGaebXmlLifeCycleStage;
+  Diags: TLandrixGaebDiagnostics;
+  Options: TLandrixGaebXmlWriteOptions;
+  S: TLandrixXmlUtf8;
+  Raised: Boolean;
+begin
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := Read(Doc33(Body));
+  G2 := nil;
+  try
+    It := G.Award.BoQ.BoQBody.Itemlist.Children[0] as TLandrixGaebXmlItem;
+    Check(It.TimeQu.TrySetText('1.125'), 'TimeQu with three fraction digits');
+    Ind := It.Sustainability.Indicator.Add;
+    Ind.Key := 'GWP';
+    Ind.Value := '4.7650';
+    Ind.UoM := 'kg';
+    St := Ind.Stage.Add;
+    St.Key := 'A1-A3';
+    St.Value := '1E3';
+    It.HoldOutType := 'DismantleUseItem';
+    Check(It.UseDur.TrySetText('2.00'), 'duration of the hold-out item');
+    It.UseDurLblTime := 'day';
+    { TimeQu is not part of X83: written as X81 }
+    try
+      S := LandrixGaebXmlWriteUtf8(G, LandrixGaebTarget(gv34, ge2026_09, gp81),
+        LandrixGaebXmlDefaultWriteOptions, Diags);
+    except
+      on ELandrixGaebError do
+      begin
+        Check(False, '3.4 written: ' + Diags.ToText);
+        Exit;
+      end;
+    end;
+    Check(not Diags.HasErrors and (Diags.CountOf('GAEB-WRT-001') + Diags.CountOf('GAEB-WRT-002') = 0),
+      '3.4: no error, no loss: ' + Diags.ToText);
+    Check(Contains(S, '<GAEB xmlns="http://www.gaeb.de/GAEB_DA_XML/DA81/3.4">'), 'namespace of 3.4');
+    Check(Contains(S, '<Version>3.4</Version>') and Contains(S, '<VersDate>2026-09</VersDate>'), 'Version and VersDate');
+    Check(Contains(S, '<TimeQu>1.125</TimeQu>'), 'TimeQu keeps three fraction digits');
+    Check(Contains(S, '<HoldOutType>DismantleUseItem</HoldOutType>'), 'hold-out type of 3.4');
+    Check(Contains(S, '<Indicator Key="GWP" Value="4.7650" UoM="kg">'), 'float text written as it is');
+    Check(Contains(S, '<Stage Key="A1-A3" Value="1E3"/>'), 'exponent form written as it is');
+    G2 := Read(S);
+    It := G2.Award.BoQ.BoQBody.Itemlist.Children[0] as TLandrixGaebXmlItem;
+    Check(It.HasSustainability, 'read back');
+    CheckEqualsGaebStr('4.7650', It.Sustainability.Indicator[0].Value, 'value read back as text');
+    { 3.3 has neither Sustainability nor a third fraction digit in TimeQu
+      nor the hold-out type DismantleUseItem }
+    Diags.Clear;
+    Raised := False;
+    try
+      LandrixGaebXmlWriteUtf8(G, LandrixGaebTarget(gv33, ge2021_05, gp81), Unchecked, Diags);
+    except
+      on ELandrixGaebError do
+        Raised := True;
+    end;
+    Check(Raised, '3.3: normal mode aborts');
+    Options := Unchecked;
+    Options.Mode := gwmBestEffort;
+    Diags.Clear;
+    S := LandrixGaebXmlWriteUtf8(G, LandrixGaebTarget(gv33, ge2021_05, gp81), Options, Diags);
+    Check(not Contains(S, 'Sustainability') and not Contains(S, 'TimeQu'), '3.3: both left out');
+    CheckEquals(1, Diags.CountOf('GAEB-WRT-001'), 'Sustainability reported as loss: ' + Diags.ToText);
+    CheckEquals(1, Diags.CountOf('GAEB-WRT-002'), 'TimeQu reported as loss: ' + Diags.ToText);
+    { the value is written; the check of the output rejects it }
+    Diags.Clear;
+    Options := LandrixGaebXmlDefaultWriteOptions;
+    Options.Mode := gwmBestEffort;
+    LandrixGaebXmlWriteUtf8(G, LandrixGaebTarget(gv33, ge2021_05, gp81), Options, Diags);
+    CheckEquals(1, Diags.CountOf('GAEB-CHK-006'), 'DismantleUseItem reported by the check: ' + Diags.ToText);
+  finally
+    G2.Free;
+    G.Free;
+    Diags.Free;
+  end;
+end;
+
 procedure Register;
 begin
   RegisterTest('XmlWriter.Basics', TestWriteBasics);
@@ -521,6 +604,7 @@ begin
   RegisterTest('XmlWriter.Modes', TestModes);
   RegisterTest('XmlWriter.EmptyValuesSurvive', TestEmptyValuesSurvive);
   RegisterTest('XmlWriter.UPFracDig', TestUPFracDig);
+  RegisterTest('XmlWriter.Version34', TestVersion34);
   RegisterTest('Local.Write', TestLocalWrite);
 end;
 

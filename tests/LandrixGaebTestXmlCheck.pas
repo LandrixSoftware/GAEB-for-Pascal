@@ -291,7 +291,7 @@ begin
       on ELandrixGaebError do
         Raised := True;
     end;
-    Check(Raised, '3.4 has no grammar');
+    Check(Raised, 'the 3.4 beta (2026-03) has no grammar');
   finally
     Diags.Free;
   end;

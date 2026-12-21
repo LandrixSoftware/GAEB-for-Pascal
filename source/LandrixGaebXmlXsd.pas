@@ -16,8 +16,8 @@
   Schema validator of LandrixXml. The schemas are not part of the library:
   TLandrixGaebXmlXsdSchemas takes them from a folder of the user (the
   official packages from gaeb.de unpacked into it; tools/fetch-gaeb-xsd.ps1
-  downloads and verifies them). Targets: GAEB DA XML 3.2 (2013-10) and 3.3
-  (2019-11, 2021-05), phases 80 to 87; for documents as they are read
+  downloads and verifies them). Targets: GAEB DA XML 3.2 (2013-10), 3.3
+  (2019-11, 2021-05) and 3.4 (2026-09), phases 80 to 87; for documents as they are read
   (ValidateBuffer, ValidateStream, ValidateFile, ValidateTarget) also
   GAEB DA XML 3.0 (2004-07) and 3.1 (2007-11, 2009-12) in the phases the
   library reads. GAEB offers the 3.1 schemas on gaeb.de, not those of 3.0:
@@ -50,7 +50,7 @@
   Bibliothek: TLandrixGaebXmlXsdSchemas nimmt sie aus einem Ordner des
   Nutzers (die offiziellen Pakete von gaeb.de darin entpackt;
   tools/fetch-gaeb-xsd.ps1 laedt und prueft sie). Ziele: GAEB DA XML 3.2
-  (2013-10) und 3.3 (2019-11, 2021-05), Phasen 80 bis 87; fuer Dokumente,
+  (2013-10), 3.3 (2019-11, 2021-05) und 3.4 (2026-09), Phasen 80 bis 87; fuer Dokumente,
   wie sie gelesen werden (ValidateBuffer, ValidateStream, ValidateFile,
   ValidateTarget), auch GAEB DA XML 3.0 (2004-07) und 3.1 (2007-11,
   2009-12) in den Phasen, die die Bibliothek liest. Das GAEB bietet die
@@ -254,9 +254,9 @@ uses
   LandrixGaebXmlXsdSums;
 
 const
-  { the published targets: three editions, eight phases; then one slot per
+  { the published targets: four editions, eight phases; then one slot per
     schema set of 3.0/3.1 (one schema for several phases) }
-  TargetSlots = 24;
+  TargetSlots = 32;
   SlotCount = TargetSlots + LandrixGaebXsdSetCount;
   MaxScanDepth = 8;
   { the attribute of links, skipped by the scan: a reparse point (junction,
@@ -345,7 +345,7 @@ begin
     end;
 end;
 
-{ 0..23 for the published targets, TargetSlots + set for 3.0/3.1, -1
+{ 0..31 for the published targets, TargetSlots + set for 3.0/3.1, -1
   otherwise. }
 function TargetSlot(const ATarget: TLandrixGaebTarget): Integer;
 var
@@ -365,6 +365,8 @@ begin
     E := 1
   else if (ATarget.Version = gv33) and (ATarget.Edition = ge2021_05) then
     E := 2
+  else if (ATarget.Version = gv34) and (ATarget.Edition = ge2026_09) then
+    E := 3
   else
     Exit;
   case ATarget.Phase of
@@ -389,8 +391,9 @@ begin
   case ASlot div 8 of
     0: Result := LandrixGaebTarget(gv32, ge2013_10, Phases[ASlot mod 8]);
     1: Result := LandrixGaebTarget(gv33, ge2019_11, Phases[ASlot mod 8]);
+    2: Result := LandrixGaebTarget(gv33, ge2021_05, Phases[ASlot mod 8]);
   else
-    Result := LandrixGaebTarget(gv33, ge2021_05, Phases[ASlot mod 8]);
+    Result := LandrixGaebTarget(gv34, ge2026_09, Phases[ASlot mod 8]);
   end;
 end;
 

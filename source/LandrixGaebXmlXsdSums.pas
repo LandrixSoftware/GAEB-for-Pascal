@@ -40,69 +40,87 @@ interface
 
 const
   { Number of entries. DE: Anzahl der Eintraege. }
-  LandrixGaebXsdSumCount = 27;
+  LandrixGaebXsdSumCount = 36;
 
   { File names, sorted. DE: Dateinamen, sortiert. }
-  LandrixGaebXsdSumNames: array[0..26] of string = (
+  LandrixGaebXsdSumNames: array[0..35] of string = (
     'GAEB_DA_XML_80_3.2_2013-10.xsd',
     'GAEB_DA_XML_80_3.3_2019-11.xsd',
     'GAEB_DA_XML_80_3.3_2021-05.xsd',
+    'GAEB_DA_XML_80_3.4_2026-09.xsd',
     'GAEB_DA_XML_81_3.2_2013-10.xsd',
     'GAEB_DA_XML_81_3.3_2019-11.xsd',
     'GAEB_DA_XML_81_3.3_2021-05.xsd',
+    'GAEB_DA_XML_81_3.4_2026-09.xsd',
     'GAEB_DA_XML_82_3.2_2013-10.xsd',
     'GAEB_DA_XML_82_3.3_2019-11.xsd',
     'GAEB_DA_XML_82_3.3_2021-05.xsd',
+    'GAEB_DA_XML_82_3.4_2026-09.xsd',
     'GAEB_DA_XML_83_3.2_2013-10.xsd',
     'GAEB_DA_XML_83_3.3_2019-11.xsd',
     'GAEB_DA_XML_83_3.3_2021-05.xsd',
+    'GAEB_DA_XML_83_3.4_2026-09.xsd',
     'GAEB_DA_XML_84_3.2_2013-10.xsd',
     'GAEB_DA_XML_84_3.3_2019-11.xsd',
     'GAEB_DA_XML_84_3.3_2021-05.xsd',
+    'GAEB_DA_XML_84_3.4_2026-09.xsd',
     'GAEB_DA_XML_85_3.2_2013-10.xsd',
     'GAEB_DA_XML_85_3.3_2019-11.xsd',
     'GAEB_DA_XML_85_3.3_2021-05.xsd',
+    'GAEB_DA_XML_85_3.4_2026-09.xsd',
     'GAEB_DA_XML_86_3.2_2013-10.xsd',
     'GAEB_DA_XML_86_3.3_2019-11.xsd',
     'GAEB_DA_XML_86_3.3_2021-05.xsd',
+    'GAEB_DA_XML_86_3.4_2026-09.xsd',
     'GAEB_DA_XML_87_3.2_2013-10.xsd',
     'GAEB_DA_XML_87_3.3_2019-11.xsd',
     'GAEB_DA_XML_87_3.3_2021-05.xsd',
+    'GAEB_DA_XML_87_3.4_2026-09.xsd',
     'GAEB_DA_XML_Lib_3.2_2013-10.xsd',
     'GAEB_DA_XML_Lib_3.3_2019-11.xsd',
-    'GAEB_DA_XML_Lib_3.3_2021-05.xsd'
+    'GAEB_DA_XML_Lib_3.3_2021-05.xsd',
+    'GAEB_DA_XML_Lib_3.4_2026-09.xsd'
   );
 
   { SHA-256 in lower case hex, same order. DE: SHA-256 als Hex in
     Kleinbuchstaben, gleiche Reihenfolge. }
-  LandrixGaebXsdSumValues: array[0..26] of string = (
+  LandrixGaebXsdSumValues: array[0..35] of string = (
     '8a18d58d77cae60b1fcf04c2c0045cf05d1d132f039d369c70d40a2b07728559',
     'daf5500a018b530001e9966b57914f99e711c93da60091ffedc9c9378b9a6e28',
     'd8b1bda0a48725838aabae34333a2dfcf48edf3c05c764575e32622416bd2ff4',
+    'b329bcd6c0604feb9a06d376cb096768ea84e50b4e1ad0ce194447c04129bda2',
     '655f8a49716efd7186f6598c29b5208032060f57bc7f251c68d895ff0a7213f5',
     'dad4030ba0977bd258ffcb6c2c95991cecd35affff52c5810aa94af59a6744a2',
     'aa24ed698088308d38f1ff7612643e55e70a847f6b5d433aa10dcd6dfe6c3ea3',
+    'dc229642e77187cee6f0129367b2c8902d08d79a160276d7aee50535e40b8373',
     'b4b87c159b5b7b6b58b36100415345ab2276776c3e76fcb5d41a33943f860434',
     '33491988a7895d5b660b98289d74f18a6e78c2cc44ffd28be77e73b7057fb1a2',
     '6fcf94f41aeac0a060d29251ca085e29aa659b1c6b2d4872a76788cc7512c52b',
+    '4243f58d9402e1d095a6603a21b003e852d3d503058fc54638a05a041a0454b0',
     '51bcd0cc37c7851dbb89520d8a6663b9fcaa9982575476410432e346132c8f6e',
     '5565512d7a14ab8d6b6662409741024282b823c0b101564116be3480df3fb0fa',
     'a963ca5b6a93ee0f7a83d3138272a4116635e30e7b288c6ba8761ed444cabaa8',
+    '825dea41ea835e2e8824ba433ecdace23e9831f69ec30f9ada727feb4f8168fe',
     'c57677b3b8be38371dabc9a83781049be483f0bd99eb9b771851ea9a6959ea5e',
     '6b4fff2b828dfc2eadc9e43a56caea443865758b5de940f5a9594765528bf09d',
     '67282b688db3bb12a4ded22c7b677e30ce105f9d1f80d02d084be67156e1cc42',
+    '235b02d4dfd28517a1c135a687a2d0518826a05f11a4a9fa619358050ba32fd8',
     '59b7d168e09dd3f0eb0c5469557f3b80e6b33948a87e5f49a9f916c3f8c047fe',
     'dec455e8fd8a126f8ce58723e91a19015f791ede633c2816c1aff58c6f7249f7',
     'ca8661aa7c1202105e3cf87385880b9d1741664d43fa92c6dc209a5cfe3d91cb',
+    '09d4a30ced253841132b99e1627f89e9da1d276f9d9dd2886459d77e9033d562',
     '41e4da0a21f4164e625d867f5c0dc5a5c49be3075689668ee3e364b95cf75706',
     '0a0773b50bb9aef574b48439211af9637b2e9590486bd7de6e6cbd3a5c1c2353',
     '334853ca68fe07c1321880c40f27b776c8133ec8c34207c63b0d438ab6e45e0d',
+    'b6f3aa3ff2a104a5d75d4ee2ff029c1c9b303203283d3855d0d9a42e6f43bf07',
     '088965bb60676f77a40b8cb68fbbdb8ab4bc234fc9faf1e5059531422cd808fc',
     '9ae020fcb9d80fc50207b68b381886e62fda26dee7f7d90dee4e20b5b6947476',
     '1f351ad4e6e4d9db9175c51f24d22b2808adc14dbb0abd0858a3cca59389f125',
+    '4f45709a208ae99867e485a9f3526b9734e0df55d2677cd977e09d470d2f70e1',
     'f8d736e96f3f2e1ba6e97aa0492dedad1c2064fafc502a7f70466b34b67d1f77',
     '733d1765d220259c371b1ca3ae449ce6227596d845fe1eb28d7f0feafec0ff1e',
-    'a00cad3a5bfaf079de936393c0827c2387d4b9407c113359cca4b493903388ec'
+    'a00cad3a5bfaf079de936393c0827c2387d4b9407c113359cca4b493903388ec',
+    'e3105fc1b931ecd603a7758c5b66eb376082bdeed373201930694cfdd446509b'
   );
 
   { Schema sets of GAEB DA XML 3.0 and 3.1 (validation only): one main

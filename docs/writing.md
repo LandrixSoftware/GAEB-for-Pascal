@@ -86,7 +86,7 @@ change the variable, assign it back.
 
 | Field | Default | Meaning |
 |---|---|---|
-| `Mode` | `gwmNormal` | `gwmStrict`: any warning aborts; `gwmNormal`: errors (also losses) abort; `gwmBestEffort`: findings do not abort, what the target does not allow is left out and reported (a target that cannot be written and characters XML does not allow still raise) |
+| `Mode` | `gwmNormal` | `gwmStrict`: any warning aborts; `gwmNormal`: errors (also losses) abort; `gwmBestEffort`: findings do not abort; elements the target does not have and values with too many fraction digits (unless `PreserveScale`) are left out and reported, a value the target does not allow (an enumeration value of another version) is written and reported by the check (`GAEB-CHK-006`); a target that cannot be written and characters XML does not allow still raise |
 | `Check` | `True` | check the output against the content models of the target |
 | `PreserveScale` | `False` | write decimals with the digits they have instead of those of the target type |
 | `UPFracDig` | `-1` | fraction digits of unit prices (2 or 3, from the request); a price with more significant digits is refused, never rounded; without effect with `PreserveScale` |

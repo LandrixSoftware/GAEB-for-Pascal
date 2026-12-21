@@ -22,8 +22,8 @@ end;
 `LoadFromStream` liest ab der Position eines Streams bis zu seinem Ende; der Stream muss seine
 Größe (`Size`) kennen (ein positionierbarer Stream) und steht danach an seinem Ende. Das LV besitzt das
 Dokument; `Diagnostics` (darf `nil` sein) erhält die Befunde des Lesens, etwa ein Element, das das
-Modell nicht kennt (`GAEB-XML-001`). Der Leser prüft nicht gegen das Ziel: in einer 3.2- oder
-3.3-Datei wird ein Element, das das Modell aus einer anderen Version oder Phase kennt, gelesen,
+Modell nicht kennt (`GAEB-XML-001`). Der Leser prüft nicht gegen das Ziel: in einer 3.2-, 3.3-
+oder 3.4-Datei wird ein Element, das das Modell aus einer anderen Version oder Phase kennt, gelesen,
 die Prüfung der Inhaltsmodelle meldet es, und das Schreiben in ein Ziel ohne dieses Element
 meldet es als Verlust (`GAEB-WRT-001`, siehe
 [Schreiben](writing.md)).

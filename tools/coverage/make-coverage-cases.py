@@ -39,7 +39,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 SCHEMA_OUT = os.path.join(ROOT, "tools", "schema", "out")
 OUT = os.path.join(ROOT, "tests", "data", "coverage")
 
-CONTEXTS = ["%s-%s" % (e, p) for e in ("3.2-2013-10", "3.3-2019-11", "3.3-2021-05")
+CONTEXTS = ["%s-%s" % (e, p) for e in ("3.2-2013-10", "3.3-2019-11", "3.3-2021-05", "3.4-2026-09")
             for p in ("80", "81", "82", "83", "84", "85", "86", "87")]
 
 # deepest nesting of elements; below it only required content
@@ -120,6 +120,8 @@ class Generator(object):
             if "maxInclusive" in facets:
                 v = min(v, int(facets["maxInclusive"]))
             return str(v)
+        if base == "xs:float":
+            return "1.5"
         if base == "xs:date":
             return "2026-01-15"
         if base == "xs:time":

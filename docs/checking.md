@@ -24,7 +24,7 @@ end;
 Write(Diags.ToText);
 ```
 
-Stages 2 and 3 cover GAEB DA XML 3.2 and 3.3; for a file of 3.0 or 3.1 they raise
+Stages 2 and 3 cover GAEB DA XML 3.2, 3.3 and 3.4; for a file of 3.0 or 3.1 they raise
 `ELandrixGaebError` instead of returning `False`: validate it against its own XSD or check the
 conversion.
 
@@ -45,8 +45,8 @@ gaeb.de into a folder of your own, for example with
 pwsh tools/fetch-gaeb-xsd.ps1 -Folder C:\GAEB\Schemas
 ```
 
-The script fetches the packages for GAEB DA XML 3.2 (2013-10), 3.3 (2021-05) and 3.1 (2007-11 and
-2009-12) and checks every file against the SHA-256 the library knows. GAEB no longer offers 3.3
+The script fetches the packages for GAEB DA XML 3.2 (2013-10), 3.3 (2021-05), 3.4 (2026-09) and 3.1
+(2007-11 and 2009-12) and checks every file against the SHA-256 the library knows. GAEB no longer offers 3.3
 edition 2019-11 and 3.0 (2004-07); copy those schemas into the folder yourself if you need them
 (3.0: `GAEB_DA_XML.xsd` with its `xml.xsd` and `xmldsig-core-schema.xsd` in a folder of its own).
 

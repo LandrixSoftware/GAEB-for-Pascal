@@ -66,8 +66,8 @@ uses
   LandrixGaebTestFramework;
 
 const
-  { the published targets of the model: three editions, eight phases (80 to 87) }
-  TargetCount = 24;
+  { the published targets of the model: four editions, eight phases (80 to 87) }
+  TargetCount = 32;
 
 var
   Schemas: array[0..TargetCount - 1] of TLandrixXmlXsdSchemaSet;
@@ -87,8 +87,9 @@ begin
   case AIndex div 8 of
     0: Result := LandrixGaebTarget(gv32, ge2013_10, Phases[AIndex mod 8]);
     1: Result := LandrixGaebTarget(gv33, ge2019_11, Phases[AIndex mod 8]);
+    2: Result := LandrixGaebTarget(gv33, ge2021_05, Phases[AIndex mod 8]);
   else
-    Result := LandrixGaebTarget(gv33, ge2021_05, Phases[AIndex mod 8]);
+    Result := LandrixGaebTarget(gv34, ge2026_09, Phases[AIndex mod 8]);
   end;
 end;
 
@@ -641,8 +642,62 @@ begin
       G.Free;
     end;
   end;
-  { 3 editions x (9 mutations in both phases + 4 in X83 + 1 in X84) }
-  CheckEquals(3 * (2 * 9 + 4 + 1), Compared, 'mutations compared');
+  { 4 editions x (9 mutations in both phases + 4 in X83 + 1 in X84) }
+  CheckEquals(4 * (2 * 9 + 4 + 1), Compared, 'mutations compared');
+end;
+
+{ The identity constraints (xs:unique) that 3.4 adds for the sustainability
+  values: the one for the stage keys of an indicator selects Stage without
+  a namespace prefix and so matches nothing in the namespace of GAEB; the
+  ones for the indicator keys and the catalogue in BoQInfo select the
+  element itself, one node per scope. Repeated keys stay valid. The check
+  agrees; the external validation (stage 5) compares these documents with
+  a second schema processor. }
+procedure TestUnique34;
+var
+  Source, Mutant, StageText, OpenTag, CloseTag: TLandrixXmlUtf8;
+  Index, I, J: Integer;
+  XsdError, CheckError: string;
+  Name: string;
+  M: Integer;
+begin
+  if not HaveSchemas then
+    Exit;
+  Index := TargetIndex(LandrixGaebTarget(gv34, ge2026_09, gp83));
+  Source := ReadFileBytes(DataDir('coverage') + '3.4-2026-09-83-full-01.x83');
+  StageText := '<Stage Key="Wert1" Value="1.5"/>';
+  for M := 0 to 2 do
+  begin
+    case M of
+      0:
+        begin
+          Name := 'repeated stage key';
+          Check(Pos(StageText, Source) > 0, Name + ': applies');
+          Mutant := ReplaceFirst(Source, StageText, StageText + StageText);
+        end;
+      1:
+        begin
+          Name := 'repeated indicator key';
+          OpenTag := '<Sustainability>';
+          CloseTag := '</Sustainability>';
+          I := Pos(OpenTag, Source) + Length(OpenTag);
+          J := Pos(CloseTag, Source);
+          Check((I > Length(OpenTag)) and (J > I), Name + ': applies');
+          Mutant := Copy(Source, 1, J - 1) + Copy(Source, I, J - I) + Copy(Source, J, MaxInt);
+        end;
+    else
+      Name := 'repeated sustainability catalogue';
+      OpenTag := '<CtlgSustainability';
+      CloseTag := '</CtlgSustainability>';
+      I := Pos(OpenTag, Source);
+      J := Pos(CloseTag, Source) + Length(CloseTag);
+      Check((I > 0) and (J > I), Name + ': applies');
+      Mutant := Copy(Source, 1, J - 1) + Copy(Source, I, J - I) + Copy(Source, J, MaxInt);
+    end;
+    Check(XsdValid(Mutant, Index, XsdError), Name + ': XSD-valid ' + XsdError);
+    CheckApi(Mutant, Index, True, Name);
+    Check(CheckValid(Mutant, CheckError), Name + ': the check agrees ' + CheckError);
+  end;
 end;
 
 { ---- local files: counts only ---- }
@@ -1298,6 +1353,7 @@ begin
   RegisterTest('Xsd.CoverageCases', TestCoverageCases);
   RegisterTest('Xsd.WriterTargets', TestWriterTargets);
   RegisterTest('Xsd.Agreement', TestAgreement);
+  RegisterTest('Xsd.Unique34', TestUnique34);
   RegisterTest('Xsd.Api.Model', TestApiModel);
   RegisterTest('Xsd.Api.Folder', TestApiFolder);
   RegisterTest('Xsd.Api.Version3x', TestApiVersion3x);

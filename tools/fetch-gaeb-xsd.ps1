@@ -15,6 +15,7 @@
   Packages:
     3.2 (2013-10)  Leistungsverzeichnis.zip
     3.3 (2021-05)  2021-05_Leistungsverzeichnis.zip
+    3.4 (2026-09)  2026-09_Leistungsverzeichnis.zip
     3.1 (2007-11)  the packages X81-X83/X85-X88 and X84, both into
                    XML-3.1-2007-11/ (the X84 package has no xml.xsd and
                    xmldsig-core-schema.xsd of its own)
@@ -38,6 +39,8 @@ $Packages = @(
      Url = 'https://www.gaeb.de/wp-content/uploads/2019/04/Leistungsverzeichnis.zip' },
   @{ Name = 'XML-3.3-2021-05'; Edition = '3.3_2021-05'
      Url = 'https://www.gaeb.de/wp-content/uploads/2021/06/2021-05_Leistungsverzeichnis.zip' },
+  @{ Name = 'XML-3.4-2026-09'; Edition = '3.4_2026-09'
+     Url = 'https://www.gaeb.de/wp-content/uploads/2026/12/2026-09_Leistungsverzeichnis.zip' },
   # 3.1: schema sets of tools/schema/manifest.json (validationSets); Next =
   # the package also holds xml.xsd and xmldsig-core-schema.xsd
   @{ Name = 'XML-3.1-2007-11'; Set = '3.1-2007-11'; Next = $true

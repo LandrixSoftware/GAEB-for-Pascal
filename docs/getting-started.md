@@ -54,6 +54,7 @@ confirmation):
 
 | Version | Edition | Read and check | Write |
 |---|---|---|---|
+| GAEB DA XML 3.4 | 2026-09 | DA 80 to 87 (from 1.6) | DA 80 to 87 (from 1.6) |
 | GAEB DA XML 3.2 | 2013-10 | DA 80 to 87 | DA 80 to 87 |
 | GAEB DA XML 3.3 | 2021-05 | DA 80 to 87 | DA 80 to 87 |
 | GAEB DA XML 3.3 | 2019-11 | DA 80 to 87 | no (write 2021-05) |
@@ -69,7 +70,7 @@ bill to 3.3/2021-05 of the same phase. A list directly inside a list is read int
 (`GAEB-XML-010`).
 
 Other phases (for example time contracts, quantity determination X31, invoices X89), DP 88 and
-the trade phases of 3.1, the 3.4 beta and GAEB DA 2000 and GAEB 90 outside the phases 81 to 86
+the trade phases of 3.1, the 3.4 beta (2026-03) and GAEB DA 2000 and GAEB 90 outside the phases 81 to 86
 are detected (`LandrixGaebDetectFile`), not read. GAEB DA 2000 files of the phases 81 to 86 are
 read into the 3.3 model since 1.3 ([Reading](reading.md#gaeb-da-2000)), GAEB 90 files since 1.4
 ([Reading](reading.md#gaeb-90)).

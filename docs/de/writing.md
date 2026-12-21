@@ -86,7 +86,7 @@ Variable ändern, zurückzuweisen.
 
 | Feld | Standard | Bedeutung |
 |---|---|---|
-| `Mode` | `gwmNormal` | `gwmStrict`: jede Warnung bricht ab; `gwmNormal`: Fehler (auch Verluste) brechen ab; `gwmBestEffort`: Befunde brechen nicht ab, was das Ziel nicht erlaubt, wird weggelassen und gemeldet (ein Ziel, das nicht geschrieben werden kann, und Zeichen, die XML nicht erlaubt, lösen weiter eine Ausnahme aus) |
+| `Mode` | `gwmNormal` | `gwmStrict`: jede Warnung bricht ab; `gwmNormal`: Fehler (auch Verluste) brechen ab; `gwmBestEffort`: Befunde brechen nicht ab; Elemente, die das Ziel nicht hat, und Werte mit zu vielen Nachkommastellen (außer mit `PreserveScale`) werden weggelassen und gemeldet, ein Wert, den das Ziel nicht erlaubt (ein Aufzählungswert einer anderen Version), wird geschrieben und von der Prüfung gemeldet (`GAEB-CHK-006`); ein Ziel, das nicht geschrieben werden kann, und Zeichen, die XML nicht erlaubt, lösen weiter eine Ausnahme aus |
 | `Check` | `True` | die Ausgabe gegen die Inhaltsmodelle des Ziels prüfen |
 | `PreserveScale` | `False` | Dezimalwerte mit ihren Stellen statt mit denen des Zieltyps schreiben |
 | `UPFracDig` | `-1` | Nachkommastellen der Einheitspreise (2 oder 3, aus der Anfrage); ein Preis mit mehr werttragenden Stellen wird abgelehnt, nie gerundet; bei `PreserveScale` ohne Wirkung |

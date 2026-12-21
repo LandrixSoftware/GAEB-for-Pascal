@@ -13,21 +13,23 @@
 }
 
 { Converts a GAEB DA XML file to another version: GAEB DA XML 3.2
-  (edition 2013-10) or 3.3 (edition 2021-05), same phase. The writer checks
+  (edition 2013-10), 3.3 (edition 2021-05) or 3.4 (edition 2026-09), same
+  phase. The writer checks
   the output against the schema of the target; an element the target does
   not know is a loss (GAEB-WRT-001), and in the default mode gwmNormal the
   writer then refuses the document (WriteOptions.Mode := gwmBestEffort
   leaves such elements out and reports them).
 
   DE: Wandelt eine GAEB-DA-XML-Datei in eine andere Version: GAEB DA XML
-  3.2 (Ausgabe 2013-10) oder 3.3 (Ausgabe 2021-05), gleiche Phase. Der
+  3.2 (Ausgabe 2013-10), 3.3 (Ausgabe 2021-05) oder 3.4 (Ausgabe 2026-09),
+  gleiche Phase. Der
   Schreiber prueft die Ausgabe gegen das Schema des Ziels; ein Element,
   das das Ziel nicht kennt, ist ein Verlust (GAEB-WRT-001), und im
   Standardmodus gwmNormal verweigert der Schreiber dann das Dokument
   (WriteOptions.Mode := gwmBestEffort laesst solche Elemente weg und
   meldet sie).
 
-  Usage / Aufruf: ConvertGaeb <input> <output> 3.2|3.3 }
+  Usage / Aufruf: ConvertGaeb <input> <output> 3.2|3.3|3.4 }
 
 program ConvertGaeb;
 
@@ -78,8 +80,13 @@ begin
         Target.Version := gv33;
         Target.Edition := ge2021_05;
       end
+      else if AVersion = '3.4' then
+      begin
+        Target.Version := gv34;
+        Target.Edition := ge2026_09;
+      end
       else
-        raise Exception.Create('unknown version ' + AVersion + ' (3.2 or 3.3)');
+        raise Exception.Create('unknown version ' + AVersion + ' (3.2, 3.3 or 3.4)');
       Bill.OutputTarget := Target;
       Bill.SaveToFile(AOutput, Diags);
       WriteLn('converted: ', AInput, ' (', LandrixXmlUtf8ToString(LandrixGaebVersionToText(Bill.Target.Version)),
@@ -100,7 +107,7 @@ end;
 begin
   if ParamCount <> 3 then
   begin
-    WriteLn('Usage: ConvertGaeb <input> <output> 3.2|3.3');
+    WriteLn('Usage: ConvertGaeb <input> <output> 3.2|3.3|3.4');
     ExitCode := 2;
     Exit;
   end;
