@@ -36,6 +36,12 @@ The bidder's text complements are filled with `SetBodyText` or `SetBodyNumber`. 
 document stays a request, the kinds of its items (alternatives, eventual items) are known and
 decide what counts. `CheckGaeb request.x83 bid.x84` checks the result with the pair rules.
 
+A request of GAEB DA XML 3.4 may ask for sustainability values. The bid keeps the indicators
+of the items; the X84 requires a value and a unit for each indicator and a value for each
+stage, so the bidder sets them (`SetValue`, `UoM`, see [Reading](reading.md#sustainability-values));
+otherwise the check of the output reports them as missing (`GAEB-CHK-005`). The catalogue of
+the indicator keys is not part of an X84 and is left out.
+
 ## Matching
 
 ```pascal

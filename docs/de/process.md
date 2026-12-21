@@ -37,6 +37,12 @@ Dokument eine Anfrage bleibt, sind die Arten seiner Positionen (Alternativen,
 Bedarfspositionen) bekannt und entscheiden, was zählt. `CheckGaeb anfrage.x83 angebot.x84`
 prüft das Ergebnis mit den Paarregeln.
 
+Eine Anfrage nach GAEB DA XML 3.4 kann Nachhaltigkeitswerte anfragen. Das Angebot behält die
+Indikatoren der Positionen; die X84 verlangt je Indikator einen Wert und eine Einheit und je
+Phase einen Wert, also setzt der Bieter sie (`SetValue`, `UoM`, siehe
+[Lesen](reading.md#nachhaltigkeitswerte)); sonst meldet die Prüfung der Ausgabe sie als fehlend
+(`GAEB-CHK-005`). Der Katalog der Indikatorschlüssel gehört nicht zur X84 und entfällt.
+
 ## Zuordnung
 
 ```pascal
