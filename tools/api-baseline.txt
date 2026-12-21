@@ -1,6 +1,7 @@
 LandrixGaebBoQ: class tlandrixgaebbillofquantities(tobject)
 LandrixGaebBoQ: class tlandrixgaebcategory(tlandrixgaebnode)
 LandrixGaebBoQ: class tlandrixgaebitem(tlandrixgaebnode)
+LandrixGaebBoQ: class tlandrixgaeblifecyclestage(tobject)
 LandrixGaebBoQ: class tlandrixgaeblotgroup(tobject)
 LandrixGaebBoQ: class tlandrixgaebmarkupitem(tlandrixgaebnode)
 LandrixGaebBoQ: class tlandrixgaebnode(tobject)
@@ -9,6 +10,7 @@ LandrixGaebBoQ: class tlandrixgaebparty(tobject)
 LandrixGaebBoQ: class tlandrixgaebperfdescr(tlandrixgaebnode)
 LandrixGaebBoQ: class tlandrixgaebremark(tlandrixgaebnode)
 LandrixGaebBoQ: class tlandrixgaebsubdescription(tobject)
+LandrixGaebBoQ: class tlandrixgaebsustainabilityindicator(tobject)
 LandrixGaebBoQ: class tlandrixgaebtextcomplement(tobject)
 LandrixGaebBoQ: class tlandrixgaebtextvisitor(tobject)
 LandrixGaebBoQ: class tlandrixgaebtotals(tobject)
@@ -89,6 +91,7 @@ LandrixGaebBoQ: record tlandrixgaebbreakdown
 LandrixGaebBoQ: record tlandrixgaebcatalogref
 LandrixGaebBoQ: record tlandrixgaebqtysplit
 LandrixGaebBoQ: record tlandrixgaebreference
+LandrixGaebBoQ: record tlandrixgaebsustainabilitycatalogentry
 LandrixGaebBoQ: record tlandrixgaebtextevent
 LandrixGaebBoQ: record tlandrixgaebvatpart
 LandrixGaebBoQ: tlandrixgaebbillofquantities class function loadfromda2000file(const string, const tlandrixgaebda2000readoptions, tlandrixgaebdiagnostics): tlandrixgaebbillofquantities
@@ -107,6 +110,7 @@ LandrixGaebBoQ: tlandrixgaebbillofquantities function breakdowns(integer): tland
 LandrixGaebBoQ: tlandrixgaebbillofquantities function currency(): tlandrixgaebstring
 LandrixGaebBoQ: tlandrixgaebbillofquantities function findcategory(const tlandrixgaebstring, out tlandrixgaebcategory): tlandrixgaebfindresult
 LandrixGaebBoQ: tlandrixgaebbillofquantities function finditem(const tlandrixgaebstring, const tlandrixgaebstring, out tlandrixgaebnode): tlandrixgaebfindresult
+LandrixGaebBoQ: tlandrixgaebbillofquantities function findsustainabilitycatalog(const tlandrixgaebstring, out tlandrixgaebsustainabilitycatalogentry): tlandrixgaebfindresult
 LandrixGaebBoQ: tlandrixgaebbillofquantities function haslots(): boolean
 LandrixGaebBoQ: tlandrixgaebbillofquantities function lotgroupcount(): integer
 LandrixGaebBoQ: tlandrixgaebbillofquantities function lotgroups(integer): tlandrixgaeblotgroup
@@ -116,13 +120,17 @@ LandrixGaebBoQ: tlandrixgaebbillofquantities function noupcomps(): integer
 LandrixGaebBoQ: tlandrixgaebbillofquantities function requestercount(): integer
 LandrixGaebBoQ: tlandrixgaebbillofquantities function requesters(integer): tlandrixgaebparty
 LandrixGaebBoQ: tlandrixgaebbillofquantities function structureversion(): integer
+LandrixGaebBoQ: tlandrixgaebbillofquantities function sustainabilitycatalog(integer): tlandrixgaebsustainabilitycatalogentry
+LandrixGaebBoQ: tlandrixgaebbillofquantities function sustainabilitycatalogcount(): integer
 LandrixGaebBoQ: tlandrixgaebbillofquantities function total(): tlandrixgaebdecimal
 LandrixGaebBoQ: tlandrixgaebbillofquantities function upcomplabel(integer): tlandrixgaebstring
 LandrixGaebBoQ: tlandrixgaebbillofquantities function upfracdig(): integer
 LandrixGaebBoQ: tlandrixgaebbillofquantities procedure refresh()
 LandrixGaebBoQ: tlandrixgaebbillofquantities procedure remove(tlandrixgaebnode)
+LandrixGaebBoQ: tlandrixgaebbillofquantities procedure removesustainabilitycatalog(const tlandrixgaebstring)
 LandrixGaebBoQ: tlandrixgaebbillofquantities procedure savetofile(const string, tlandrixgaebdiagnostics)
 LandrixGaebBoQ: tlandrixgaebbillofquantities procedure savetostream(tstream, tlandrixgaebdiagnostics)
+LandrixGaebBoQ: tlandrixgaebbillofquantities procedure setsustainabilitycatalog(const tlandrixgaebstring, const tlandrixgaebstring)
 LandrixGaebBoQ: tlandrixgaebbillofquantities property allitems read
 LandrixGaebBoQ: tlandrixgaebbillofquantities property allitems: tlandrixgaebnodelist
 LandrixGaebBoQ: tlandrixgaebbillofquantities property biddate read
@@ -189,6 +197,7 @@ LandrixGaebBoQ: tlandrixgaebcategory property totals read
 LandrixGaebBoQ: tlandrixgaebcategory property totals: tlandrixgaebtotals
 LandrixGaebBoQ: tlandrixgaebitem destructor destroy(); override
 LandrixGaebBoQ: tlandrixgaebitem function accepted(): tlandrixgaebstring
+LandrixGaebBoQ: tlandrixgaebitem function addsustainabilityindicator(const tlandrixgaebstring): tlandrixgaebsustainabilityindicator
 LandrixGaebBoQ: tlandrixgaebitem function alterbidstatus(): tlandrixgaebstring
 LandrixGaebBoQ: tlandrixgaebitem function alternativegroup(): tlandrixgaebstring
 LandrixGaebBoQ: tlandrixgaebitem function alternativeserial(): tlandrixgaebstring
@@ -199,6 +208,7 @@ LandrixGaebBoQ: tlandrixgaebitem function changeorderstatus(): tlandrixgaebstrin
 LandrixGaebBoQ: tlandrixgaebitem function countstatus(): tlandrixgaebcountstatus
 LandrixGaebBoQ: tlandrixgaebitem function descriptionrole(): tlandrixgaebdescriptionrole
 LandrixGaebBoQ: tlandrixgaebitem function discountpcnt(): tlandrixgaebdecimal
+LandrixGaebBoQ: tlandrixgaebitem function findsustainabilityindicator(const tlandrixgaebstring, out tlandrixgaebsustainabilityindicator): tlandrixgaebfindresult
 LandrixGaebBoQ: tlandrixgaebitem function holdouttype(): tlandrixgaebstring
 LandrixGaebBoQ: tlandrixgaebitem function hourit(): tlandrixgaebstring
 LandrixGaebBoQ: tlandrixgaebitem function isalternative(): boolean
@@ -217,6 +227,8 @@ LandrixGaebBoQ: tlandrixgaebitem function refbaseitem(integer): tlandrixgaebrefe
 LandrixGaebBoQ: tlandrixgaebitem function refbaseitemcount(): integer
 LandrixGaebBoQ: tlandrixgaebitem function subdescriptioncount(): integer
 LandrixGaebBoQ: tlandrixgaebitem function subdescriptions(integer): tlandrixgaebsubdescription
+LandrixGaebBoQ: tlandrixgaebitem function sustainabilityindicatorcount(): integer
+LandrixGaebBoQ: tlandrixgaebitem function sustainabilityindicators(integer): tlandrixgaebsustainabilityindicator
 LandrixGaebBoQ: tlandrixgaebitem function up(): tlandrixgaebdecimal
 LandrixGaebBoQ: tlandrixgaebitem function upcomp(integer): tlandrixgaebdecimal
 LandrixGaebBoQ: tlandrixgaebitem procedure cleardiscountpcnt()
@@ -225,6 +237,7 @@ LandrixGaebBoQ: tlandrixgaebitem procedure clearqty()
 LandrixGaebBoQ: tlandrixgaebitem procedure clearup()
 LandrixGaebBoQ: tlandrixgaebitem procedure clearupcomp(integer)
 LandrixGaebBoQ: tlandrixgaebitem procedure gettexts(out tlandrixgaebxmlcompletetext, out tlandrixgaebxmloutlinetext); override (protected)
+LandrixGaebBoQ: tlandrixgaebitem procedure removesustainabilityindicator(tlandrixgaebsustainabilityindicator)
 LandrixGaebBoQ: tlandrixgaebitem procedure setdiscountpcnt(const tlandrixgaebdecimal)
 LandrixGaebBoQ: tlandrixgaebitem procedure setit(const tlandrixgaebdecimal)
 LandrixGaebBoQ: tlandrixgaebitem procedure setlongtext(const tlandrixgaebstring)
@@ -236,6 +249,16 @@ LandrixGaebBoQ: tlandrixgaebitem procedure setupcomp(integer, const tlandrixgaeb
 LandrixGaebBoQ: tlandrixgaebitem property qu read
 LandrixGaebBoQ: tlandrixgaebitem property qu write
 LandrixGaebBoQ: tlandrixgaebitem property qu: tlandrixgaebstring
+LandrixGaebBoQ: tlandrixgaeblifecyclestage function key(): tlandrixgaebstring
+LandrixGaebBoQ: tlandrixgaeblifecyclestage function trysetvaluetext(const tlandrixgaebstring): boolean
+LandrixGaebBoQ: tlandrixgaeblifecyclestage function value(out tlandrixgaebdecimaltext): tlandrixgaebfloatstatus
+LandrixGaebBoQ: tlandrixgaeblifecyclestage function valuetext(): tlandrixgaebstring
+LandrixGaebBoQ: tlandrixgaeblifecyclestage procedure clearvalue()
+LandrixGaebBoQ: tlandrixgaeblifecyclestage procedure setvalue(const tlandrixgaebdecimaltext)
+LandrixGaebBoQ: tlandrixgaeblifecyclestage property indicator read
+LandrixGaebBoQ: tlandrixgaeblifecyclestage property indicator: tlandrixgaebsustainabilityindicator
+LandrixGaebBoQ: tlandrixgaeblifecyclestage property syntaxnode read
+LandrixGaebBoQ: tlandrixgaeblifecyclestage property syntaxnode: tlandrixgaebxmllifecyclestage
 LandrixGaebBoQ: tlandrixgaeblotgroup destructor destroy(); override
 LandrixGaebBoQ: tlandrixgaeblotgroup function lotcount(): integer
 LandrixGaebBoQ: tlandrixgaeblotgroup function lots(integer): tlandrixgaebreference
@@ -376,6 +399,38 @@ LandrixGaebBoQ: tlandrixgaebsubdescription property qu write
 LandrixGaebBoQ: tlandrixgaebsubdescription property qu: tlandrixgaebstring
 LandrixGaebBoQ: tlandrixgaebsubdescription property syntaxnode read
 LandrixGaebBoQ: tlandrixgaebsubdescription property syntaxnode: tlandrixgaebxmlsubdescr
+LandrixGaebBoQ: tlandrixgaebsustainabilitycatalogentry field description: tlandrixgaebstring
+LandrixGaebBoQ: tlandrixgaebsustainabilitycatalogentry field key: tlandrixgaebstring
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator destructor destroy(); override
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator function addstage(const tlandrixgaebstring): tlandrixgaeblifecyclestage
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator function conversionfactor(out tlandrixgaebdecimaltext): tlandrixgaebfloatstatus
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator function conversionfactortext(): tlandrixgaebstring
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator function findstage(const tlandrixgaebstring, out tlandrixgaeblifecyclestage): tlandrixgaebfindresult
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator function key(): tlandrixgaebstring
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator function stagecount(): integer
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator function stages(integer): tlandrixgaeblifecyclestage
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator function trysetconversionfactortext(const tlandrixgaebstring): boolean
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator function trysetvaluetext(const tlandrixgaebstring): boolean
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator function value(out tlandrixgaebdecimaltext): tlandrixgaebfloatstatus
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator function valuetext(): tlandrixgaebstring
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator procedure clearconversionfactor()
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator procedure clearvalue()
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator procedure removestage(tlandrixgaeblifecyclestage)
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator procedure setconversionfactor(const tlandrixgaebdecimaltext)
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator procedure setvalue(const tlandrixgaebdecimaltext)
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator property comment read
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator property comment write
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator property comment: tlandrixgaebstring
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator property item read
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator property item: tlandrixgaebitem
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator property source read
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator property source write
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator property source: tlandrixgaebstring
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator property syntaxnode read
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator property syntaxnode: tlandrixgaebxmlsustainabilityindicator
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator property uom read
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator property uom write
+LandrixGaebBoQ: tlandrixgaebsustainabilityindicator property uom: tlandrixgaebstring
 LandrixGaebBoQ: tlandrixgaebtextcomplement function bodytext(): tlandrixgaebstring
 LandrixGaebBoQ: tlandrixgaebtextcomplement function captiontext(): tlandrixgaebstring
 LandrixGaebBoQ: tlandrixgaebtextcomplement function isemptymarked(): boolean
@@ -541,7 +596,14 @@ LandrixGaebTypes: enum tlandrixgaebedition value ge2019_11
 LandrixGaebTypes: enum tlandrixgaebedition value ge2021_05
 LandrixGaebTypes: enum tlandrixgaebedition value ge2023_01
 LandrixGaebTypes: enum tlandrixgaebedition value ge2026_03
+LandrixGaebTypes: enum tlandrixgaebedition value ge2026_09
 LandrixGaebTypes: enum tlandrixgaebedition value geunknown
+LandrixGaebTypes: enum tlandrixgaebfloatstatus
+LandrixGaebTypes: enum tlandrixgaebfloatstatus value gfsabsent
+LandrixGaebTypes: enum tlandrixgaebfloatstatus value gfsinvalid
+LandrixGaebTypes: enum tlandrixgaebfloatstatus value gfsnonfinite
+LandrixGaebTypes: enum tlandrixgaebfloatstatus value gfsok
+LandrixGaebTypes: enum tlandrixgaebfloatstatus value gfsrange
 LandrixGaebTypes: enum tlandrixgaebphase
 LandrixGaebTypes: enum tlandrixgaebphase value gp31
 LandrixGaebTypes: enum tlandrixgaebphase value gp50_1
@@ -586,6 +648,7 @@ LandrixGaebTypes: enum tlandrixgaebxmlwritemode value gwmnormal
 LandrixGaebTypes: enum tlandrixgaebxmlwritemode value gwmstrict
 LandrixGaebTypes: function landrixgaebeditionfromtext(const tlandrixxmlutf8): tlandrixgaebedition
 LandrixGaebTypes: function landrixgaebeditiontotext(tlandrixgaebedition): tlandrixxmlutf8
+LandrixGaebTypes: function landrixgaebfloattodecimal(const tlandrixgaebstring, boolean, out tlandrixgaebdecimaltext): tlandrixgaebfloatstatus
 LandrixGaebTypes: function landrixgaebphasefromdp(const tlandrixxmlutf8): tlandrixgaebphase
 LandrixGaebTypes: function landrixgaebphasetodp(tlandrixgaebphase): tlandrixxmlutf8
 LandrixGaebTypes: function landrixgaebroundhalfawayfromzero(const tlandrixxmldecimal, integer): tlandrixxmldecimal
@@ -647,6 +710,7 @@ LandrixGaebXmlBase: tlandrixgaebxmlnode function ispresent(): boolean
 LandrixGaebXmlBase: tlandrixgaebxmlnode procedure clear(); virtual
 LandrixGaebXmlBase: tlandrixgaebxmlnode procedure clearemptymarks()
 LandrixGaebXmlBase: tlandrixgaebxmlnode procedure markempty(const tlandrixxmlutf8)
+LandrixGaebXmlBase: tlandrixgaebxmlnode procedure unmarkempty(const tlandrixxmlutf8)
 LandrixGaebXmlBase: tlandrixgaebxmlnodelist function addnode(tlandrixgaebxmlnode): tlandrixgaebxmlnode
 LandrixGaebXmlBase: tlandrixgaebxmlnodelist function addvalue(const tlandrixxmlutf8, const tlandrixgaebstring): tlandrixgaebxmlvaluenode
 LandrixGaebXmlBase: tlandrixgaebxmlnodelist function getitem(tlandrixgaeblistindex): tlandrixgaebxmlnode (protected)
@@ -704,6 +768,8 @@ LandrixGaebXmlModel: class tlandrixgaebxmlctlgassign(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlctlgassignlist(tobjectlist)
 LandrixGaebXmlModel: class tlandrixgaebxmlctlgassignquantity(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlctlglist(tobjectlist)
+LandrixGaebXmlModel: class tlandrixgaebxmlctlgsustainability(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlctlgsustainabilitylist(tobjectlist)
 LandrixGaebXmlModel: class tlandrixgaebxmlctr(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmldescription(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmldiv(tlandrixgaebxmlnode)
@@ -719,6 +785,8 @@ LandrixGaebXmlModel: class tlandrixgaebxmlitem(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlitemlist(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmllblupcomp(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlli(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmllifecyclestage(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmllifecyclestagelist(tobjectlist)
 LandrixGaebXmlModel: class tlandrixgaebxmllilist(tobjectlist)
 LandrixGaebXmlModel: class tlandrixgaebxmllitc(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmllitclist(tobjectlist)
@@ -770,6 +838,10 @@ LandrixGaebXmlModel: class tlandrixgaebxmlstlno(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlstyle(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlsubdescr(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlsubdescrlist(tobjectlist)
+LandrixGaebXmlModel: class tlandrixgaebxmlsustainability(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlsustainabilityindicator(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlsustainabilityindicatorinfo(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlsustainabilityindicatorlist(tobjectlist)
 LandrixGaebXmlModel: class tlandrixgaebxmltable(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmltabletc(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmltd(tlandrixgaebxmlnode)
@@ -1025,6 +1097,7 @@ LandrixGaebXmlModel: tlandrixgaebxmlboqinfo function hascosttype(): boolean
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo function hascpvcode(): boolean
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo function hasctlg(): boolean
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo function hasctlgassign(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlboqinfo function hasctlgsustainability(): boolean
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo function haslblupcomp1(): boolean
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo function haslblupcomp2(): boolean
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo function haslblupcomp3(): boolean
@@ -1045,6 +1118,8 @@ LandrixGaebXmlModel: tlandrixgaebxmlboqinfo property ctlg read
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo property ctlg: tlandrixgaebxmlctlglist
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo property ctlgassign read
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo property ctlgassign: tlandrixgaebxmlctlgassignlist
+LandrixGaebXmlModel: tlandrixgaebxmlboqinfo property ctlgsustainability read
+LandrixGaebXmlModel: tlandrixgaebxmlboqinfo property ctlgsustainability: tlandrixgaebxmlctlgsustainabilitylist
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo property lblupcomp1 read
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo property lblupcomp1: tlandrixgaebxmllblupcomp
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo property lblupcomp2 read
@@ -1218,6 +1293,19 @@ LandrixGaebXmlModel: tlandrixgaebxmlctlglist function isempty(): boolean
 LandrixGaebXmlModel: tlandrixgaebxmlctlglist property items[tlandrixgaeblistindex] default property
 LandrixGaebXmlModel: tlandrixgaebxmlctlglist property items[tlandrixgaeblistindex] read
 LandrixGaebXmlModel: tlandrixgaebxmlctlglist property items[tlandrixgaeblistindex]: tlandrixgaebxmlctlg
+LandrixGaebXmlModel: tlandrixgaebxmlctlgsustainability destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmlctlgsustainability field key: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlctlgsustainability function hasindicatorinfo(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlctlgsustainability function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmlctlgsustainability procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmlctlgsustainability property indicatorinfo read
+LandrixGaebXmlModel: tlandrixgaebxmlctlgsustainability property indicatorinfo: tlandrixgaebxmlsustainabilityindicatorinfo
+LandrixGaebXmlModel: tlandrixgaebxmlctlgsustainabilitylist function add(): tlandrixgaebxmlctlgsustainability
+LandrixGaebXmlModel: tlandrixgaebxmlctlgsustainabilitylist function getitem(tlandrixgaeblistindex): tlandrixgaebxmlctlgsustainability (protected)
+LandrixGaebXmlModel: tlandrixgaebxmlctlgsustainabilitylist function isempty(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlctlgsustainabilitylist property items[tlandrixgaeblistindex] default property
+LandrixGaebXmlModel: tlandrixgaebxmlctlgsustainabilitylist property items[tlandrixgaeblistindex] read
+LandrixGaebXmlModel: tlandrixgaebxmlctlgsustainabilitylist property items[tlandrixgaeblistindex]: tlandrixgaebxmlctlgsustainability
 LandrixGaebXmlModel: tlandrixgaebxmlctr destructor destroy(); override
 LandrixGaebXmlModel: tlandrixgaebxmlctr field acctspayno: tlandrixgaebstring
 LandrixGaebXmlModel: tlandrixgaebxmlctr field awardno: tlandrixgaebstring
@@ -1425,6 +1513,7 @@ LandrixGaebXmlModel: tlandrixgaebxmlitem function hasrefbaseitem(): boolean
 LandrixGaebXmlModel: tlandrixgaebxmlitem function hasrefperfno(): boolean
 LandrixGaebXmlModel: tlandrixgaebxmlitem function hasrefrno(): boolean
 LandrixGaebXmlModel: tlandrixgaebxmlitem function hassubdescr(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlitem function hassustainability(): boolean
 LandrixGaebXmlModel: tlandrixgaebxmlitem function isempty(): boolean; override
 LandrixGaebXmlModel: tlandrixgaebxmlitem procedure clear(); override
 LandrixGaebXmlModel: tlandrixgaebxmlitem property bidcomm read
@@ -1449,6 +1538,8 @@ LandrixGaebXmlModel: tlandrixgaebxmlitem property refrno read
 LandrixGaebXmlModel: tlandrixgaebxmlitem property refrno: tlandrixgaebxmlrefitem
 LandrixGaebXmlModel: tlandrixgaebxmlitem property subdescr read
 LandrixGaebXmlModel: tlandrixgaebxmlitem property subdescr: tlandrixgaebxmlsubdescrlist
+LandrixGaebXmlModel: tlandrixgaebxmlitem property sustainability read
+LandrixGaebXmlModel: tlandrixgaebxmlitem property sustainability: tlandrixgaebxmlsustainability
 LandrixGaebXmlModel: tlandrixgaebxmlitemlist destructor destroy(); override
 LandrixGaebXmlModel: tlandrixgaebxmlitemlist function additem(): tlandrixgaebxmlitem
 LandrixGaebXmlModel: tlandrixgaebxmlitemlist function addmarkupitem(): tlandrixgaebxmlmarkupitem
@@ -1478,6 +1569,17 @@ LandrixGaebXmlModel: tlandrixgaebxmlli function isempty(): boolean; override
 LandrixGaebXmlModel: tlandrixgaebxmlli procedure clear(); override
 LandrixGaebXmlModel: tlandrixgaebxmlli property children read
 LandrixGaebXmlModel: tlandrixgaebxmlli property children: tlandrixgaebxmlnodelist
+LandrixGaebXmlModel: tlandrixgaebxmllifecyclestage destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmllifecyclestage field key: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmllifecyclestage field value: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmllifecyclestage function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmllifecyclestage procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmllifecyclestagelist function add(): tlandrixgaebxmllifecyclestage
+LandrixGaebXmlModel: tlandrixgaebxmllifecyclestagelist function getitem(tlandrixgaeblistindex): tlandrixgaebxmllifecyclestage (protected)
+LandrixGaebXmlModel: tlandrixgaebxmllifecyclestagelist function isempty(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmllifecyclestagelist property items[tlandrixgaeblistindex] default property
+LandrixGaebXmlModel: tlandrixgaebxmllifecyclestagelist property items[tlandrixgaeblistindex] read
+LandrixGaebXmlModel: tlandrixgaebxmllifecyclestagelist property items[tlandrixgaeblistindex]: tlandrixgaebxmllifecyclestage
 LandrixGaebXmlModel: tlandrixgaebxmllilist function add(): tlandrixgaebxmlli
 LandrixGaebXmlModel: tlandrixgaebxmllilist function getitem(tlandrixgaeblistindex): tlandrixgaebxmlli (protected)
 LandrixGaebXmlModel: tlandrixgaebxmllilist function isempty(): boolean
@@ -1992,6 +2094,34 @@ LandrixGaebXmlModel: tlandrixgaebxmlsubdescrlist function isempty(): boolean
 LandrixGaebXmlModel: tlandrixgaebxmlsubdescrlist property items[tlandrixgaeblistindex] default property
 LandrixGaebXmlModel: tlandrixgaebxmlsubdescrlist property items[tlandrixgaeblistindex] read
 LandrixGaebXmlModel: tlandrixgaebxmlsubdescrlist property items[tlandrixgaeblistindex]: tlandrixgaebxmlsubdescr
+LandrixGaebXmlModel: tlandrixgaebxmlsustainability destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmlsustainability function hasindicator(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlsustainability function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmlsustainability procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmlsustainability property indicator read
+LandrixGaebXmlModel: tlandrixgaebxmlsustainability property indicator: tlandrixgaebxmlsustainabilityindicatorlist
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicator destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicator field comment: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicator field conversionfactor: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicator field key: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicator field source: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicator field uom: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicator field value: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicator function hasstage(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicator function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicator procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicator property stage read
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicator property stage: tlandrixgaebxmllifecyclestagelist
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicatorinfo destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicatorinfo field desc: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicatorinfo function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicatorinfo procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicatorlist function add(): tlandrixgaebxmlsustainabilityindicator
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicatorlist function getitem(tlandrixgaeblistindex): tlandrixgaebxmlsustainabilityindicator (protected)
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicatorlist function isempty(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicatorlist property items[tlandrixgaeblistindex] default property
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicatorlist property items[tlandrixgaeblistindex] read
+LandrixGaebXmlModel: tlandrixgaebxmlsustainabilityindicatorlist property items[tlandrixgaeblistindex]: tlandrixgaebxmlsustainabilityindicator
 LandrixGaebXmlModel: tlandrixgaebxmltable destructor destroy(); override
 LandrixGaebXmlModel: tlandrixgaebxmltable field align: tlandrixgaebstring
 LandrixGaebXmlModel: tlandrixgaebxmltable field border: tlandrixgaebstring
@@ -2276,16 +2406,22 @@ LandrixXmlBase: enum tlandrixxmlerrorcode value xecunexpectedelement
 LandrixXmlBase: enum tlandrixxmlerrorcode value xecunsupported
 LandrixXmlBase: enum tlandrixxmlerrorcode value xecwrite
 LandrixXmlBase: enum tlandrixxmlerrorcode value xecxpath
+LandrixXmlBase: enum tlandrixxmlerrorcode value xecxslt
 LandrixXmlBase: function landrixxmlbuftoutf8(pansichar, integer): tlandrixxmlutf8
 LandrixXmlBase: function landrixxmlcheckname(pansichar, integer): integer
 LandrixXmlBase: function landrixxmldecodeutf8(pansichar, integer, out cardinal): integer
 LandrixXmlBase: function landrixxmlencodeutf8(cardinal, pansichar): integer
 LandrixXmlBase: function landrixxmlescapeformessage(const tlandrixxmlutf8, integer): string
 LandrixXmlBase: function landrixxmlhashbytes(pansichar, integer, cardinal): cardinal
+LandrixXmlBase: function landrixxmlhashfinish(cardinal): cardinal
+LandrixXmlBase: function landrixxmlhashsalt(): cardinal
 LandrixXmlBase: function landrixxmlisnamechar(cardinal): boolean
 LandrixXmlBase: function landrixxmlisnamestartchar(cardinal): boolean
 LandrixXmlBase: function landrixxmlisxmlchar(cardinal): boolean
+LandrixXmlBase: function landrixxmlkeytoutf8(const string): tlandrixxmlutf8
+LandrixXmlBase: function landrixxmlstackused(pointer, pointer): integer
 LandrixXmlBase: function landrixxmlstringtoutf8(const string): tlandrixxmlutf8
+LandrixXmlBase: function landrixxmlutf8tokey(const tlandrixxmlutf8): string
 LandrixXmlBase: function landrixxmlutf8tostring(const tlandrixxmlutf8): string
 LandrixXmlBase: function landrixxmlutf8towide(const tlandrixxmlutf8): tlandrixxmlwide
 LandrixXmlBase: function landrixxmlvalidatebase64buf(pansichar, integer, out integer, out integer): boolean
@@ -2319,6 +2455,7 @@ LandrixXmlBase: type tlandrixxmlutf8array = array of tlandrixxmlutf8
 LandrixXmlBase: type tlandrixxmlwide = unicodestring [d12,d2009,fpc]
 LandrixXmlBase: type tlandrixxmlwide = widestring [d6]
 LandrixXmlDecimal: const landrixxmldecimaldivideprecision (integer)
+LandrixXmlDecimal: const landrixxmldecimalmaxdigitproduct (integer)
 LandrixXmlDecimal: const landrixxmldecimalmaxexponent (integer)
 LandrixXmlDecimal: enum tlandrixxmldecimalrounding
 LandrixXmlDecimal: enum tlandrixxmldecimalrounding value xdrceiling
