@@ -174,6 +174,69 @@ begin
   CheckEqualsUtf8('-0.5', A.Text, 'SetXmlDecimal uses the shortest form');
 end;
 
+const
+  FloatStatusNames: array[TLandrixGaebFloatStatus] of string =
+    ('absent', 'ok', 'invalid', 'non-finite', 'range');
+
+procedure CheckFloat(const AText: TLandrixGaebString; APositive: Boolean;
+  AExpected: TLandrixGaebFloatStatus; const AValue: TLandrixXmlUtf8);
+var
+  D, Expected: TLandrixGaebDecimalText;
+  Got: TLandrixGaebFloatStatus;
+  Name: string;
+begin
+  Name := 'float ''' + LandrixXmlUtf8ToString(LandrixXmlWideToUtf8(AText)) + '''';
+  if APositive then
+    Name := Name + ' (positive)';
+  D.Clear;
+  Got := LandrixGaebFloatToDecimal(AText, APositive, D);
+  CheckEqualsStr(FloatStatusNames[AExpected], FloatStatusNames[Got], Name);
+  if AExpected = gfsOK then
+  begin
+    Expected.Clear;
+    Expected.TrySetText(AValue);
+    Check(D.HasValue and D.Equals(Expected), Name + ': value ' + LandrixXmlUtf8ToString(D.Text));
+  end
+  else
+    Check(not D.HasValue, Name + ': no value');
+end;
+
+procedure TestFloatToDecimal;
+begin
+  CheckFloat('', False, gfsAbsent, '');
+  CheckFloat(' ', False, gfsInvalid, '');
+  CheckFloat('+INF', False, gfsInvalid, '');
+  CheckFloat('1,5', False, gfsInvalid, '');
+  CheckFloat('1e', False, gfsInvalid, '');
+  CheckFloat('e3', False, gfsInvalid, '');
+  CheckFloat('.', False, gfsInvalid, '');
+  CheckFloat('1.2.3', False, gfsInvalid, '');
+  CheckFloat('4.7650', False, gfsOK, '4.765');
+  CheckFloat(' 1E3 ', False, gfsOK, '1000');
+  CheckFloat('-.5e-2', False, gfsOK, '-0.005');
+  CheckFloat('5.', False, gfsOK, '5');
+  CheckFloat('+1', False, gfsOK, '1');
+  CheckFloat('1E0003', False, gfsOK, '1000');
+  CheckFloat('0E999999999999', False, gfsOK, '0');
+  CheckFloat('-0', False, gfsOK, '0');
+  CheckFloat('1.5E-45', False, gfsOK, '0.0000000000000000000000000000000000000000000015');
+  CheckFloat('340282346638528859811704183484516925440', False, gfsOK,
+    '340282346638528859811704183484516925440');
+  CheckFloat('INF', False, gfsNonFinite, '');
+  CheckFloat('-INF', False, gfsNonFinite, '');
+  CheckFloat('NaN', False, gfsNonFinite, '');
+  CheckFloat('1E999999999999', False, gfsRange, '');
+  CheckFloat('1E-999999999999', False, gfsRange, '');
+  CheckFloat('340282346638528859811704183484516925441', False, gfsRange, '');
+  CheckFloat('1E39', False, gfsRange, '');
+  CheckFloat('1E-45', False, gfsRange, '');
+  CheckFloat('0', True, gfsInvalid, '');
+  CheckFloat('-1', True, gfsInvalid, '');
+  CheckFloat('-INF', True, gfsInvalid, '');
+  CheckFloat('INF', True, gfsNonFinite, '');
+  CheckFloat('0.5', True, gfsOK, '0.5');
+end;
+
 procedure CheckRound(const Value: TLandrixXmlUtf8; Precision: Integer;
   const Expected: TLandrixXmlUtf8);
 begin
@@ -300,6 +363,7 @@ begin
   RegisterTest('Types.DecimalEquals', TestDecimalEquals);
   RegisterTest('Types.DecimalAsXmlDecimal', TestDecimalAsXmlDecimal);
   RegisterTest('Types.DecimalText', TestDecimalText);
+  RegisterTest('Types.FloatToDecimal', TestFloatToDecimal);
   RegisterTest('Types.RoundHalfAwayFromZero', TestRoundHalfAwayFromZero);
   RegisterTest('Types.PhaseDP', TestPhaseDP);
   RegisterTest('Types.TargetNamespace', TestTargetNamespace);

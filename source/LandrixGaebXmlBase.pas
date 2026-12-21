@@ -100,6 +100,9 @@ type
     { True if AName carries an empty mark. DE: True, wenn AName eine
       Leer-Markierung traegt. }
     function IsMarkedEmpty(const AName: TLandrixXmlUtf8): Boolean;
+    { Removes the empty mark of AName, if any. DE: Entfernt die
+      Leer-Markierung von AName, falls vorhanden. }
+    procedure UnmarkEmpty(const AName: TLandrixXmlUtf8);
     { Removes all empty marks. DE: Entfernt alle Leer-Markierungen. }
     procedure ClearEmptyMarks;
     { Present or not IsEmpty: the element is written.
@@ -199,6 +202,17 @@ end;
 function TLandrixGaebXmlNode.IsMarkedEmpty(const AName: TLandrixXmlUtf8): Boolean;
 begin
   Result := (FEmptyMarks <> nil) and (FindMark(FEmptyMarks, LandrixXmlUtf8ToString(AName)) >= 0);
+end;
+
+procedure TLandrixGaebXmlNode.UnmarkEmpty(const AName: TLandrixXmlUtf8);
+var
+  I: Integer;
+begin
+  if FEmptyMarks = nil then
+    Exit;
+  I := FindMark(FEmptyMarks, LandrixXmlUtf8ToString(AName));
+  if I >= 0 then
+    FEmptyMarks.Delete(I);
 end;
 
 procedure TLandrixGaebXmlNode.ClearEmptyMarks;

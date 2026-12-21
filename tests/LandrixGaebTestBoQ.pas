@@ -1023,6 +1023,266 @@ begin
   end;
 end;
 
+{ ---- sustainability values (GAEB DA XML 3.4) ---- }
+
+const
+  SustFile = '3.4-2026-09-83-full-01.x83';
+
+function SustItem(ABill: TLandrixGaebBillOfQuantities): TLandrixGaebItem;
+var
+  I: Integer;
+begin
+  Result := nil;
+  for I := 0 to ABill.AllItems.Count - 1 do
+    if (ABill.AllItems[I] is TLandrixGaebItem) and
+      (TLandrixGaebItem(ABill.AllItems[I]).SustainabilityIndicatorCount > 0) then
+    begin
+      Result := TLandrixGaebItem(ABill.AllItems[I]);
+      Exit;
+    end;
+  Check(False, 'item with sustainability values');
+end;
+
+function DecTextOf(const AText: string): TLandrixGaebDecimalText;
+begin
+  Result.Clear;
+  if not Result.TrySetText(LandrixXmlStringToUtf8(AText)) then
+    raise Exception.Create('bad decimal in test: ' + AText);
+end;
+
+function NoDecText: TLandrixGaebDecimalText;
+begin
+  Result.Clear;
+end;
+
+{ The status of a float value and its exact value as text ('-' without). }
+function FloatOf(AStatus: TLandrixGaebFloatStatus; const AValue: TLandrixGaebDecimalText): string;
+begin
+  Result := IntToStr(Ord(AStatus)) + ':';
+  if AValue.HasValue then
+    Result := Result + LandrixXmlUtf8ToString(AValue.Text)
+  else
+    Result := Result + '-';
+end;
+
+function IndicatorValue(AIndicator: TLandrixGaebSustainabilityIndicator): string;
+var
+  D: TLandrixGaebDecimalText;
+begin
+  Result := FloatOf(AIndicator.Value(D), D);
+end;
+
+function IndicatorFactor(AIndicator: TLandrixGaebSustainabilityIndicator): string;
+var
+  D: TLandrixGaebDecimalText;
+begin
+  Result := FloatOf(AIndicator.ConversionFactor(D), D);
+end;
+
+function StageValue(AStage: TLandrixGaebLifeCycleStage): string;
+var
+  D: TLandrixGaebDecimalText;
+begin
+  Result := FloatOf(AStage.Value(D), D);
+end;
+
+function SustRaises(AItem: TLandrixGaebItem; AIndicator: TLandrixGaebSustainabilityIndicator;
+  ACase: Integer): Boolean;
+begin
+  Result := False;
+  try
+    case ACase of
+      0: AItem.AddSustainabilityIndicator('');
+      1: AItem.AddSustainabilityIndicator(AIndicator.Key);
+      2: AIndicator.SetValue(NoDecText);
+      3: AIndicator.SetValue(DecTextOf('1000000000000000000000000000000000000000'));
+      4: AIndicator.SetConversionFactor(DecTextOf('-1'));
+      5: AIndicator.SetConversionFactor(DecTextOf('0'));
+      6: AIndicator.AddStage('');
+      7: AIndicator.AddStage(AIndicator.Stages(0).Key);
+      8: AIndicator.Stages(AIndicator.StageCount);
+      9: AItem.SustainabilityIndicators(-1);
+      10: AIndicator.RemoveStage(nil);
+    else
+      AItem.RemoveSustainabilityIndicator(nil);
+    end;
+  except
+    on ELandrixGaebError do
+      Result := True;
+  end;
+end;
+
+function StreamText(AStream: TMemoryStream): TLandrixXmlUtf8;
+begin
+  Result := '';
+  SetLength(Result, Integer(AStream.Size));
+  if AStream.Size > 0 then
+    Move(AStream.Memory^, Pointer(Result)^, Integer(AStream.Size));
+end;
+
+procedure TestSustainability;
+var
+  B, B2: TLandrixGaebBillOfQuantities;
+  It: TLandrixGaebItem;
+  Ind, Gwp: TLandrixGaebSustainabilityIndicator;
+  St, St2: TLandrixGaebLifeCycleStage;
+  Entry: TLandrixGaebSustainabilityCatalogEntry;
+  Stream: TMemoryStream;
+  Diags: TLandrixGaebDiagnostics;
+  Output: TLandrixXmlUtf8;
+  I: Integer;
+begin
+  Diags := TLandrixGaebDiagnostics.Create;
+  Stream := TMemoryStream.Create;
+  B := nil;
+  B2 := nil;
+  try
+    B := Load(DataDir('coverage') + SustFile);
+    It := SustItem(B);
+    { reading }
+    CheckEquals(1, It.SustainabilityIndicatorCount, 'indicators read');
+    Check(It.FindSustainabilityIndicator('Wert1', Ind) = gfrFound, 'indicator found');
+    Check(Ind = It.SustainabilityIndicators(0), 'the same view');
+    Check(Ind.Item = It, 'indicator of the item');
+    Check(It.FindSustainabilityIndicator('wert1', Gwp) = gfrNotFound, 'keys are exact');
+    Check(Gwp = nil, 'nothing found');
+    CheckEqualsGaebStr('1.5', Ind.ValueText, 'value text');
+    CheckEqualsStr('1:1.5', IndicatorValue(Ind), 'value');
+    CheckEqualsStr('1:1.5', IndicatorFactor(Ind), 'conversion factor');
+    CheckEqualsGaebStr('Wert1', Ind.UoM, 'unit');
+    CheckEqualsGaebStr('Wert1', Ind.Source, 'source');
+    CheckEqualsGaebStr('Wert1', Ind.Comment, 'comment');
+    CheckEquals(1, Ind.StageCount, 'stages read');
+    Check(Ind.FindStage('Wert1', St) = gfrFound, 'stage found');
+    Check(St.Indicator = Ind, 'stage of the indicator');
+    CheckEqualsStr('1:1.5', StageValue(St), 'stage value');
+    { errors }
+    for I := 0 to 11 do
+      Check(SustRaises(It, Ind, I), 'raises: case ' + IntToStr(I));
+    CheckEqualsGaebStr('1.5', Ind.ValueText, 'value kept after the rejections');
+    CheckEqualsGaebStr('1.5', Ind.ConversionFactorText, 'factor kept after the rejections');
+    { a new indicator }
+    Gwp := It.AddSustainabilityIndicator('GWP');
+    CheckEquals(2, It.SustainabilityIndicatorCount, 'indicator added');
+    CheckEqualsStr('0:-', IndicatorValue(Gwp), 'new indicator without value');
+    CheckEqualsStr('0:-', IndicatorFactor(Gwp), 'new indicator without factor (no implied 1)');
+    Gwp.SetValue(DecTextOf('4.7650'));
+    CheckEqualsGaebStr('4.7650', Gwp.ValueText, 'decimal written as text');
+    Check(Gwp.TrySetValueText('1E3'), 'exponent accepted');
+    CheckEqualsGaebStr('1E3', Gwp.ValueText, 'text kept as given');
+    CheckEqualsStr('1:1000', IndicatorValue(Gwp), 'exact value of the text');
+    Check(not Gwp.TrySetValueText('abc'), 'no number rejected');
+    Check(not Gwp.TrySetValueText('INF'), 'infinity rejected');
+    Check(not Gwp.TrySetValueText(''), 'empty text rejected');
+    CheckEqualsGaebStr('1E3', Gwp.ValueText, 'value kept after the rejections');
+    Check(not Gwp.TrySetConversionFactorText('0'), 'factor zero rejected');
+    Check(not Gwp.TrySetConversionFactorText('-2'), 'negative factor rejected');
+    Check(Gwp.TrySetConversionFactorText('2.5'), 'positive factor accepted');
+    Gwp.UoM := 'kg CO2-Aeq';
+    Gwp.Source := 'EPD';
+    Gwp.Comment := 'test';
+    St := Gwp.AddStage('A1-A3');
+    Check(St.TrySetValueText('-4.765'), 'negative stage value accepted');
+    St2 := Gwp.AddStage('C3');
+    CheckEquals(2, Gwp.StageCount, 'stages added');
+    Gwp.RemoveStage(St2);
+    CheckEquals(1, Gwp.StageCount, 'stage removed');
+    Ind.ClearConversionFactor;
+    CheckEqualsStr('0:-', IndicatorFactor(Ind), 'factor removed');
+    { the catalogue }
+    CheckEquals(1, B.SustainabilityCatalogCount, 'catalogue read');
+    Check(B.FindSustainabilityCatalog('Wert1', Entry) = gfrFound, 'catalogue entry found');
+    CheckEqualsGaebStr('Wert1', Entry.Description, 'catalogue description');
+    B.SetSustainabilityCatalog('GWP', 'Global warming potential');
+    CheckEquals(2, B.SustainabilityCatalogCount, 'catalogue entry added');
+    B.SetSustainabilityCatalog('GWP', '');
+    CheckEquals(2, B.SustainabilityCatalogCount, 'catalogue entry updated');
+    Check(B.FindSustainabilityCatalog('GWP', Entry) = gfrFound, 'new catalogue entry found');
+    CheckEqualsGaebStr('', Entry.Description, 'description removed');
+    B.RemoveSustainabilityCatalog('Wert1');
+    CheckEquals(1, B.SustainabilityCatalogCount, 'catalogue entry removed');
+    { saved and loaded }
+    B.SaveToStream(Stream, Diags);
+    Check(not Diags.HasErrors, 'no errors: ' + Diags.ToText);
+    Stream.Position := 0;
+    B2 := TLandrixGaebBillOfQuantities.LoadFromStream(Stream, Diags, 0);
+    Check(not Diags.HasErrors, 'no errors after loading: ' + Diags.ToText);
+    It := SustItem(B2);
+    CheckEquals(2, It.SustainabilityIndicatorCount, 'indicators saved');
+    Check(It.FindSustainabilityIndicator('GWP', Gwp) = gfrFound, 'new indicator saved');
+    CheckEqualsGaebStr('1E3', Gwp.ValueText, 'value saved as text');
+    CheckEqualsGaebStr('2.5', Gwp.ConversionFactorText, 'factor saved');
+    CheckEqualsGaebStr('kg CO2-Aeq', Gwp.UoM, 'unit saved');
+    CheckEqualsGaebStr('EPD', Gwp.Source, 'source saved');
+    CheckEqualsGaebStr('test', Gwp.Comment, 'comment saved');
+    Check(Gwp.FindStage('A1-A3', St) = gfrFound, 'stage saved');
+    CheckEqualsGaebStr('-4.765', St.ValueText, 'stage value saved');
+    Check(Gwp.FindStage('C3', St) = gfrNotFound, 'removed stage not saved');
+    Check(It.FindSustainabilityIndicator('Wert1', Ind) = gfrFound, 'indicator kept');
+    CheckEqualsGaebStr('', Ind.ConversionFactorText, 'removed factor not saved');
+    CheckEquals(1, B2.SustainabilityCatalogCount, 'catalogue saved');
+    Check(B2.FindSustainabilityCatalog('GWP', Entry) = gfrFound, 'catalogue entry saved');
+    { a key twice (the schema does not forbid it) is ambiguous }
+    (It.SyntaxNode as TLandrixGaebXmlItem).Sustainability.Indicator.Add.Key := 'GWP';
+    B2.Refresh;
+    It := SustItem(B2);
+    CheckEquals(3, It.SustainabilityIndicatorCount, 'indicators after the refresh');
+    Check(It.FindSustainabilityIndicator('GWP', Gwp) = gfrAmbiguous, 'key twice is ambiguous');
+    Check(Gwp = It.SustainabilityIndicators(1), 'the first match when ambiguous');
+    Check(SustRaises(It, It.SustainabilityIndicators(2), 1), 'existing key raises');
+    { removing the last indicator removes Sustainability }
+    while It.SustainabilityIndicatorCount > 0 do
+      It.RemoveSustainabilityIndicator(It.SustainabilityIndicators(0));
+    Check(not (It.SyntaxNode as TLandrixGaebXmlItem).HasSustainability, 'no Sustainability left');
+    Stream.Clear;
+    Diags.Clear;
+    B2.SaveToStream(Stream, Diags);
+    Check(not Diags.HasErrors, 'no errors without indicators: ' + Diags.ToText);
+    Output := StreamText(Stream);
+    Check(Pos(TLandrixXmlUtf8('<Sustainability'), Output) = 0, 'no Sustainability written');
+  finally
+    B2.Free;
+    B.Free;
+    Stream.Free;
+    Diags.Free;
+  end;
+end;
+
+{ An attribute written empty is invalid, not missing. }
+procedure TestSustainabilityEmpty;
+var
+  Source, Old, New: TLandrixXmlUtf8;
+  G: TLandrixGaebXmlGAEB;
+  Det: TLandrixGaebDetection;
+  B: TLandrixGaebBillOfQuantities;
+  Ind: TLandrixGaebSustainabilityIndicator;
+  Output: TLandrixXmlUtf8;
+  P: Integer;
+begin
+  Source := ReadFileBytes(DataDir('coverage') + SustFile);
+  Old := 'Value="1.5" UoM="Wert1" ConversionFactor="1.5"';
+  New := 'Value="" UoM="Wert1" ConversionFactor=""';
+  P := Pos(Old, Source);
+  Check(P > 0, 'indicator in the file');
+  Source := Copy(Source, 1, P - 1) + New + Copy(Source, P + Length(Old), Length(Source));
+  G := LandrixGaebXmlReadBuffer(Pointer(Source), Integer(Length(Source)), nil, Det);
+  B := TLandrixGaebBillOfQuantities.Create(G, Det.Target, True);
+  try
+    Ind := SustItem(B).SustainabilityIndicators(0);
+    CheckEqualsStr('2:-', IndicatorValue(Ind), 'empty value is invalid');
+    CheckEqualsStr('2:-', IndicatorFactor(Ind), 'empty factor is invalid');
+    Check(Ind.TrySetValueText('2'), 'value set');
+    CheckEqualsStr('1:2', IndicatorValue(Ind), 'value valid again');
+    Ind.ClearConversionFactor;
+    CheckEqualsStr('0:-', IndicatorFactor(Ind), 'factor removed, not empty');
+    Output := Written(B);
+    Check(Pos(TLandrixXmlUtf8('Value="2"'), Output) > 0, 'value written');
+    Check(Pos(TLandrixXmlUtf8('ConversionFactor'), Output) = 0, 'factor not written');
+  finally
+    B.Free;
+  end;
+end;
+
 procedure Register;
 begin
   RegisterTest('BoQ.ReadOnly', TestReadOnly);
@@ -1036,6 +1296,8 @@ begin
   RegisterTest('BoQ.LoadSave', TestLoadSave);
   RegisterTest('BoQ.Structure', TestStructure);
   RegisterTest('BoQ.Texts', TestTexts);
+  RegisterTest('BoQ.Sustainability', TestSustainability);
+  RegisterTest('BoQ.SustainabilityEmpty', TestSustainabilityEmpty);
 end;
 
 end.

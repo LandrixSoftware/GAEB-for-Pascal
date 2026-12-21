@@ -164,6 +164,7 @@ type
   TLandrixGaebCategory = class;
   TLandrixGaebNode = class;
   TLandrixGaebItem = class;
+  TLandrixGaebSustainabilityIndicator = class;
 
   { A reference: status, the IDRef as written and the node it resolves to
     (nil unless Status is grsResolved).
@@ -202,6 +203,19 @@ type
     CatalogID: TLandrixGaebString;
     { CtlgCode. DE: CtlgCode. }
     Code: TLandrixGaebString;
+  end;
+
+  { An entry of the catalogue of sustainability indicators in BoQInfo
+    (CtlgSustainability, GAEB DA XML 3.4): the indicator key and its
+    description.
+    DE: Ein Eintrag des Katalogs der Nachhaltigkeitsindikatoren in BoQInfo
+    (CtlgSustainability, GAEB DA XML 3.4): der Indikatorschluessel und
+    seine Beschreibung. }
+  TLandrixGaebSustainabilityCatalogEntry = record
+    { Key. DE: Key. }
+    Key: TLandrixGaebString;
+    { IndicatorInfo/Desc. DE: IndicatorInfo/Desc. }
+    Description: TLandrixGaebString;
   end;
 
   { A VAT part of a totals block (VATPart). DE: Ein Umsatzsteueranteil
@@ -567,6 +581,120 @@ type
     function Complements(AIndex: Integer): TLandrixGaebTextComplement;
   end;
 
+  { A life cycle stage of a sustainability indicator (Stage, GAEB DA XML
+    3.4): key and value. Owned by its indicator. The value is xs:float text,
+    kept as written; see TLandrixGaebSustainabilityIndicator.
+    DE: Eine Lebenszyklusphase eines Nachhaltigkeitsindikators (Stage,
+    GAEB DA XML 3.4): Schluessel und Wert. Im Besitz ihres Indikators. Der
+    Wert ist xs:float-Text, wie geschrieben; siehe
+    TLandrixGaebSustainabilityIndicator. }
+  TLandrixGaebLifeCycleStage = class(TObject)
+  private
+    FIndicator: TLandrixGaebSustainabilityIndicator;
+    FSyntaxNode: TLandrixGaebXmlLifeCycleStage;
+  public
+    { The indicator. DE: Der Indikator. }
+    property Indicator: TLandrixGaebSustainabilityIndicator read FIndicator;
+    { The element of the syntax model. DE: Das Element des Syntaxmodells. }
+    property SyntaxNode: TLandrixGaebXmlLifeCycleStage read FSyntaxNode;
+    { Key of the stage (for example 'A1-A3'). DE: Schluessel der Phase
+      (zum Beispiel 'A1-A3'). }
+    function Key: TLandrixGaebString;
+    { Value as at TLandrixGaebSustainabilityIndicator.Value. DE: Wert wie
+      bei TLandrixGaebSustainabilityIndicator.Value. }
+    function ValueText: TLandrixGaebString;
+    function Value(out AValue: TLandrixGaebDecimalText): TLandrixGaebFloatStatus;
+    procedure SetValue(const AValue: TLandrixGaebDecimalText);
+    function TrySetValueText(const AText: TLandrixGaebString): Boolean;
+    procedure ClearValue;
+  end;
+
+  { A sustainability indicator of an item (Indicator, GAEB DA XML 3.4):
+    key, value, unit, conversion factor, source, comment and life cycle
+    stages. Owned by its item. Value and ConversionFactor are xs:float text
+    and stay as written ('4.7650', '1E3'); Value and ConversionFactor give
+    their status and exact decimal value (LandrixGaebFloatToDecimal), never
+    a binary floating point value. A missing ConversionFactor is gfsAbsent:
+    the facade assumes no value for it (the schema annotation of X84 says 1).
+    SetX writes the text of the decimal and raises ELandrixGaebError for a
+    decimal without value or outside the binary32 range (and for a
+    conversion factor <= 0); TrySetXText keeps the text as given and accepts
+    only a text whose status is gfsOK; ClearX removes the attribute. Keys
+    are compared exactly; the schema does not make them unique, so the
+    find functions report gfrAmbiguous.
+    DE: Ein Nachhaltigkeitsindikator einer Position (Indicator, GAEB DA XML
+    3.4): Schluessel, Wert, Einheit, Umrechnungsfaktor, Quelle, Kommentar
+    und Lebenszyklusphasen. Im Besitz seiner Position. Value und
+    ConversionFactor sind xs:float-Text und bleiben, wie geschrieben
+    ('4.7650', '1E3'); Value und ConversionFactor liefern ihren Zustand
+    und den exakten Dezimalwert (LandrixGaebFloatToDecimal), nie einen
+    binaeren Gleitkommawert. Ein fehlender ConversionFactor ist gfsAbsent:
+    die Fassade nimmt keinen Wert dafuer an (die Schema-Annotation von X84
+    nennt 1). SetX schreibt den Text der Dezimalzahl und loest
+    ELandrixGaebError aus fuer eine Dezimalzahl ohne Wert oder ausserhalb
+    des Bereichs von binary32 (und fuer einen Umrechnungsfaktor <= 0); TrySetXText behaelt
+    den Text, wie angegeben, und nimmt nur einen Text mit dem Zustand gfsOK
+    an; ClearX entfernt das Attribut. Schluessel werden exakt verglichen;
+    das Schema macht sie nicht eindeutig, daher melden die Suchfunktionen
+    gfrAmbiguous. }
+  TLandrixGaebSustainabilityIndicator = class(TObject)
+  private
+    FItem: TLandrixGaebItem;
+    FSyntaxNode: TLandrixGaebXmlSustainabilityIndicator;
+    FStages: TObjectList;
+    function GetText(AIndex: Integer): TLandrixGaebString;
+    procedure SetText(AIndex: Integer; const AValue: TLandrixGaebString);
+  public
+    { Frees the view and its stage views. DE: Gibt die Sicht und ihre
+      Phasensichten frei. }
+    destructor Destroy; override;
+    { The item. DE: Die Position. }
+    property Item: TLandrixGaebItem read FItem;
+    { The element of the syntax model. DE: Das Element des Syntaxmodells. }
+    property SyntaxNode: TLandrixGaebXmlSustainabilityIndicator read FSyntaxNode;
+    { Key of the indicator (for example 'GWP'). DE: Schluessel des
+      Indikators (zum Beispiel 'GWP'). }
+    function Key: TLandrixGaebString;
+    { Unit (UoM), Source and Comment; '' removes them. DE: Einheit (UoM),
+      Source und Comment; '' entfernt sie. }
+    property UoM: TLandrixGaebString index 0 read GetText write SetText;
+    property Source: TLandrixGaebString index 1 read GetText write SetText;
+    property Comment: TLandrixGaebString index 2 read GetText write SetText;
+    { Value: the text as written, its status and exact value, setters.
+      DE: Wert: der Text, wie geschrieben, sein Zustand und exakter Wert,
+      Setter. }
+    function ValueText: TLandrixGaebString;
+    function Value(out AValue: TLandrixGaebDecimalText): TLandrixGaebFloatStatus;
+    procedure SetValue(const AValue: TLandrixGaebDecimalText);
+    function TrySetValueText(const AText: TLandrixGaebString): Boolean;
+    procedure ClearValue;
+    { ConversionFactor (positive): as Value. DE: ConversionFactor
+      (positiv): wie Value. }
+    function ConversionFactorText: TLandrixGaebString;
+    function ConversionFactor(out AValue: TLandrixGaebDecimalText): TLandrixGaebFloatStatus;
+    procedure SetConversionFactor(const AValue: TLandrixGaebDecimalText);
+    function TrySetConversionFactorText(const AText: TLandrixGaebString): Boolean;
+    procedure ClearConversionFactor;
+    { Life cycle stages in document order. DE: Lebenszyklusphasen in
+      Dokumentreihenfolge. }
+    function StageCount: Integer;
+    function Stages(AIndex: Integer): TLandrixGaebLifeCycleStage;
+    { The stage with AKey (exact comparison): gfrAmbiguous if there are
+      several (AStage is the first), gfrNotFound with AStage nil.
+      DE: Die Phase mit AKey (exakter Vergleich): gfrAmbiguous bei mehreren
+      (AStage ist die erste), gfrNotFound mit AStage nil. }
+    function FindStage(const AKey: TLandrixGaebString;
+      out AStage: TLandrixGaebLifeCycleStage): TLandrixGaebFindResult;
+    { Appends a stage with AKey and no value. ELandrixGaebError if AKey is
+      '' or a stage with AKey exists.
+      DE: Haengt eine Phase mit AKey ohne Wert an. ELandrixGaebError, wenn
+      AKey '' ist oder eine Phase mit AKey existiert. }
+    function AddStage(const AKey: TLandrixGaebString): TLandrixGaebLifeCycleStage;
+    { Removes AStage from the document and frees the view.
+      DE: Entfernt AStage aus dem Dokument und gibt die Sicht frei. }
+    procedure RemoveStage(AStage: TLandrixGaebLifeCycleStage);
+  end;
+
   { An item: quantities, prices, kinds and texts. Decimal values are read
     by the functions and written by SetX/ClearX (a value of the function
     is a copy). Values are never rounded.
@@ -576,6 +704,7 @@ type
   TLandrixGaebItem = class(TLandrixGaebNode)
   private
     FSubDescriptions: TObjectList;
+    FIndicators: TObjectList;
     function Item: TLandrixGaebXmlItem;
     function GetQU: TLandrixGaebString;
     procedure SetQU(const AValue: TLandrixGaebString);
@@ -678,6 +807,36 @@ type
       Unterbeschreibungen (SubDescr) in Dokumentreihenfolge. }
     function SubDescriptionCount: Integer;
     function SubDescriptions(AIndex: Integer): TLandrixGaebSubDescription;
+    { Sustainability indicators (Sustainability/Indicator, GAEB DA XML
+      3.4) in document order. The views stay valid until they are removed
+      or the bill is refreshed; after changing the indicators or stages in
+      the syntax model call Refresh of the bill.
+      DE: Nachhaltigkeitsindikatoren (Sustainability/Indicator, GAEB DA XML
+      3.4) in Dokumentreihenfolge. Die Sichten bleiben gueltig, bis sie
+      entfernt werden oder das LV neu aufgebaut wird; nach Aenderungen an
+      Indikatoren oder Phasen im Syntaxmodell Refresh des LV aufrufen. }
+    function SustainabilityIndicatorCount: Integer;
+    function SustainabilityIndicators(AIndex: Integer): TLandrixGaebSustainabilityIndicator;
+    { The indicator with AKey (exact comparison): gfrAmbiguous if there are
+      several (AIndicator is the first), gfrNotFound with AIndicator nil.
+      DE: Der Indikator mit AKey (exakter Vergleich): gfrAmbiguous bei
+      mehreren (AIndicator ist der erste), gfrNotFound mit AIndicator nil. }
+    function FindSustainabilityIndicator(const AKey: TLandrixGaebString;
+      out AIndicator: TLandrixGaebSustainabilityIndicator): TLandrixGaebFindResult;
+    { Appends an indicator with AKey and nothing else (set the values
+      afterwards; X84 requires Value and UoM). ELandrixGaebError if AKey is
+      '' or an indicator with AKey exists. Writing to a target before 3.4
+      reports the indicators as a loss (GAEB-WRT-001).
+      DE: Haengt einen Indikator mit AKey und sonst nichts an (die Werte
+      danach setzen; X84 verlangt Value und UoM). ELandrixGaebError, wenn
+      AKey '' ist oder ein Indikator mit AKey existiert. Schreiben in ein
+      Ziel vor 3.4 meldet die Indikatoren als Verlust (GAEB-WRT-001). }
+    function AddSustainabilityIndicator(const AKey: TLandrixGaebString): TLandrixGaebSustainabilityIndicator;
+    { Removes AIndicator from the document (with the last one the element
+      Sustainability) and frees the view.
+      DE: Entfernt AIndicator aus dem Dokument (mit dem letzten das Element
+      Sustainability) und gibt die Sicht frei. }
+    procedure RemoveSustainabilityIndicator(AIndicator: TLandrixGaebSustainabilityIndicator);
   end;
 
   { A markup item: markup type, markup, base amount and total.
@@ -1152,6 +1311,27 @@ type
       (BoQ/LotGrp) in Dokumentreihenfolge. }
     function LotGroupCount: Integer;
     function LotGroups(AIndex: Integer): TLandrixGaebLotGroup;
+    { Catalogue of the sustainability indicators (BoQInfo/CtlgSustainability,
+      GAEB DA XML 3.4; not in X84) in document order.
+      DE: Katalog der Nachhaltigkeitsindikatoren
+      (BoQInfo/CtlgSustainability, GAEB DA XML 3.4; nicht in X84) in
+      Dokumentreihenfolge. }
+    function SustainabilityCatalogCount: Integer;
+    function SustainabilityCatalog(AIndex: Integer): TLandrixGaebSustainabilityCatalogEntry;
+    { The entry with AKey (exact comparison): gfrAmbiguous if there are
+      several (AEntry is the first), gfrNotFound with an empty AEntry.
+      DE: Der Eintrag mit AKey (exakter Vergleich): gfrAmbiguous bei
+      mehreren (AEntry ist der erste), gfrNotFound mit leerem AEntry. }
+    function FindSustainabilityCatalog(const AKey: TLandrixGaebString;
+      out AEntry: TLandrixGaebSustainabilityCatalogEntry): TLandrixGaebFindResult;
+    { Sets the description of the first entry with AKey, or appends an
+      entry (creates BoQInfo). ELandrixGaebError if AKey is ''.
+      DE: Setzt die Beschreibung des ersten Eintrags mit AKey oder haengt
+      einen Eintrag an (legt BoQInfo an). ELandrixGaebError, wenn AKey ''
+      ist. }
+    procedure SetSustainabilityCatalog(const AKey, ADescription: TLandrixGaebString);
+    { Removes every entry with AKey. DE: Entfernt jeden Eintrag mit AKey. }
+    procedure RemoveSustainabilityCatalog(const AKey: TLandrixGaebString);
   end;
 
 { Visits the text parts of ANode (a text container of the syntax model:
@@ -1254,6 +1434,68 @@ begin
   Result.FItem := AItem;
   Result.FSyntaxNode := ASyntaxNode;
   Result.FPosition := APosition;
+end;
+
+{ ---- sustainability values (GAEB DA XML 3.4) ---- }
+
+{ Status and exact value of the float attribute AName of ANode with the
+  text AText; an attribute written empty is invalid. }
+function FloatStatusOf(ANode: TLandrixGaebXmlNode; const AName: TLandrixXmlUtf8;
+  const AText: TLandrixGaebString; APositive: Boolean;
+  out AValue: TLandrixGaebDecimalText): TLandrixGaebFloatStatus;
+begin
+  if (AText = '') and ANode.IsMarkedEmpty(AName) then
+  begin
+    AValue.Clear;
+    Result := gfsInvalid;
+  end
+  else
+    Result := LandrixGaebFloatToDecimal(AText, APositive, AValue);
+end;
+
+{ The text of AValue for a float attribute; ELandrixGaebError unless it is
+  a computable value of the type. }
+function FloatTextOf(const AValue: TLandrixGaebDecimalText; APositive: Boolean): TLandrixGaebString;
+var
+  Probe: TLandrixGaebDecimalText;
+begin
+  if not AValue.HasValue then
+    raise ELandrixGaebError.Create('decimal without value');
+  Result := LandrixXmlUtf8ToWide(AValue.Text);
+  if LandrixGaebFloatToDecimal(Result, APositive, Probe) <> gfsOK then
+    raise ELandrixGaebError.Create('value outside the range of the float type');
+end;
+
+{ True if AText is a computable value of the type. }
+function FloatTextOk(const AText: TLandrixGaebString; APositive: Boolean): Boolean;
+var
+  Probe: TLandrixGaebDecimalText;
+begin
+  Result := LandrixGaebFloatToDecimal(AText, APositive, Probe) = gfsOK;
+end;
+
+procedure CheckNewKey(const AKey: TLandrixGaebString; AFound: TLandrixGaebFindResult);
+begin
+  if AKey = '' then
+    raise ELandrixGaebError.Create('empty key');
+  if AFound <> gfrNotFound then
+    raise ELandrixGaebError.Create('key exists');
+end;
+
+function NewStage(AIndicator: TLandrixGaebSustainabilityIndicator;
+  ASyntaxNode: TLandrixGaebXmlLifeCycleStage): TLandrixGaebLifeCycleStage;
+begin
+  Result := TLandrixGaebLifeCycleStage.Create;
+  Result.FIndicator := AIndicator;
+  Result.FSyntaxNode := ASyntaxNode;
+end;
+
+function NewIndicator(AItem: TLandrixGaebItem;
+  ASyntaxNode: TLandrixGaebXmlSustainabilityIndicator): TLandrixGaebSustainabilityIndicator;
+begin
+  Result := TLandrixGaebSustainabilityIndicator.Create;
+  Result.FItem := AItem;
+  Result.FSyntaxNode := ASyntaxNode;
 end;
 
 { Connects a new node view (already owned by the bill) to its element. }
@@ -2348,8 +2590,76 @@ end;
 
 destructor TLandrixGaebItem.Destroy;
 begin
+  FIndicators.Free;
   FSubDescriptions.Free;
   inherited Destroy;
+end;
+
+function TLandrixGaebItem.SustainabilityIndicatorCount: Integer;
+var
+  I: Integer;
+begin
+  if FIndicators = nil then
+  begin
+    FIndicators := TObjectList.Create;
+    if Item.HasSustainability and Item.Sustainability.HasIndicator then
+      for I := 0 to Integer(Item.Sustainability.Indicator.Count) - 1 do
+        FIndicators.Add(NewIndicator(Self, Item.Sustainability.Indicator[I]));
+  end;
+  Result := Integer(FIndicators.Count);
+end;
+
+function TLandrixGaebItem.SustainabilityIndicators(AIndex: Integer): TLandrixGaebSustainabilityIndicator;
+begin
+  CheckIndex(AIndex, SustainabilityIndicatorCount);
+  Result := TLandrixGaebSustainabilityIndicator(FIndicators[AIndex]);
+end;
+
+function TLandrixGaebItem.FindSustainabilityIndicator(const AKey: TLandrixGaebString;
+  out AIndicator: TLandrixGaebSustainabilityIndicator): TLandrixGaebFindResult;
+var
+  I: Integer;
+begin
+  AIndicator := nil;
+  Result := gfrNotFound;
+  for I := 0 to SustainabilityIndicatorCount - 1 do
+    if SustainabilityIndicators(I).Key = AKey then
+    begin
+      if Result = gfrFound then
+      begin
+        Result := gfrAmbiguous;
+        Exit;
+      end;
+      AIndicator := SustainabilityIndicators(I);
+      Result := gfrFound;
+    end;
+end;
+
+function TLandrixGaebItem.AddSustainabilityIndicator(const AKey: TLandrixGaebString): TLandrixGaebSustainabilityIndicator;
+var
+  Existing: TLandrixGaebSustainabilityIndicator;
+  Node: TLandrixGaebXmlSustainabilityIndicator;
+begin
+  CheckNewKey(AKey, FindSustainabilityIndicator(AKey, Existing));
+  Node := Item.Sustainability.Indicator.Add;
+  Node.Key := AKey;
+  Result := NewIndicator(Self, Node);
+  FIndicators.Add(Result);
+end;
+
+procedure TLandrixGaebItem.RemoveSustainabilityIndicator(AIndicator: TLandrixGaebSustainabilityIndicator);
+var
+  I: Integer;
+begin
+  SustainabilityIndicatorCount;
+  I := Integer(FIndicators.IndexOf(AIndicator));
+  if I < 0 then
+    raise ELandrixGaebError.Create('indicator not of this item');
+  Item.Sustainability.Indicator.Delete(Item.Sustainability.Indicator.IndexOf(AIndicator.FSyntaxNode));
+  FIndicators.Delete(I);
+  { Sustainability holds at least one indicator }
+  if Item.Sustainability.Indicator.Count = 0 then
+    Item.Sustainability.Clear;
 end;
 
 function TLandrixGaebItem.DescriptionRole: TLandrixGaebDescriptionRole;
@@ -2576,6 +2886,215 @@ end;
 function TLandrixGaebSubDescription.LongText: TLandrixGaebString;
 begin
   Result := PlainOrEmpty(DetailTextNode);
+end;
+
+{ TLandrixGaebLifeCycleStage }
+
+function TLandrixGaebLifeCycleStage.Key: TLandrixGaebString;
+begin
+  Result := FSyntaxNode.Key;
+end;
+
+function TLandrixGaebLifeCycleStage.ValueText: TLandrixGaebString;
+begin
+  Result := FSyntaxNode.Value;
+end;
+
+function TLandrixGaebLifeCycleStage.Value(out AValue: TLandrixGaebDecimalText): TLandrixGaebFloatStatus;
+begin
+  Result := FloatStatusOf(FSyntaxNode, '@Value', FSyntaxNode.Value, False, AValue);
+end;
+
+procedure TLandrixGaebLifeCycleStage.SetValue(const AValue: TLandrixGaebDecimalText);
+begin
+  FSyntaxNode.Value := FloatTextOf(AValue, False);
+  FSyntaxNode.UnmarkEmpty('@Value');
+end;
+
+function TLandrixGaebLifeCycleStage.TrySetValueText(const AText: TLandrixGaebString): Boolean;
+begin
+  Result := FloatTextOk(AText, False);
+  if Result then
+  begin
+    FSyntaxNode.Value := AText;
+    FSyntaxNode.UnmarkEmpty('@Value');
+  end;
+end;
+
+procedure TLandrixGaebLifeCycleStage.ClearValue;
+begin
+  FSyntaxNode.Value := '';
+  FSyntaxNode.UnmarkEmpty('@Value');
+end;
+
+{ TLandrixGaebSustainabilityIndicator }
+
+destructor TLandrixGaebSustainabilityIndicator.Destroy;
+begin
+  FStages.Free;
+  inherited Destroy;
+end;
+
+function TLandrixGaebSustainabilityIndicator.GetText(AIndex: Integer): TLandrixGaebString;
+begin
+  case AIndex of
+    0: Result := FSyntaxNode.UoM;
+    1: Result := FSyntaxNode.Source;
+  else
+    Result := FSyntaxNode.Comment;
+  end;
+end;
+
+procedure TLandrixGaebSustainabilityIndicator.SetText(AIndex: Integer; const AValue: TLandrixGaebString);
+begin
+  case AIndex of
+    0:
+      begin
+        FSyntaxNode.UoM := AValue;
+        FSyntaxNode.UnmarkEmpty('@UoM');
+      end;
+    1:
+      begin
+        FSyntaxNode.Source := AValue;
+        FSyntaxNode.UnmarkEmpty('Source');
+      end;
+  else
+    FSyntaxNode.Comment := AValue;
+    FSyntaxNode.UnmarkEmpty('Comment');
+  end;
+end;
+
+function TLandrixGaebSustainabilityIndicator.Key: TLandrixGaebString;
+begin
+  Result := FSyntaxNode.Key;
+end;
+
+function TLandrixGaebSustainabilityIndicator.ValueText: TLandrixGaebString;
+begin
+  Result := FSyntaxNode.Value;
+end;
+
+function TLandrixGaebSustainabilityIndicator.Value(out AValue: TLandrixGaebDecimalText): TLandrixGaebFloatStatus;
+begin
+  Result := FloatStatusOf(FSyntaxNode, '@Value', FSyntaxNode.Value, False, AValue);
+end;
+
+procedure TLandrixGaebSustainabilityIndicator.SetValue(const AValue: TLandrixGaebDecimalText);
+begin
+  FSyntaxNode.Value := FloatTextOf(AValue, False);
+  FSyntaxNode.UnmarkEmpty('@Value');
+end;
+
+function TLandrixGaebSustainabilityIndicator.TrySetValueText(const AText: TLandrixGaebString): Boolean;
+begin
+  Result := FloatTextOk(AText, False);
+  if Result then
+  begin
+    FSyntaxNode.Value := AText;
+    FSyntaxNode.UnmarkEmpty('@Value');
+  end;
+end;
+
+procedure TLandrixGaebSustainabilityIndicator.ClearValue;
+begin
+  FSyntaxNode.Value := '';
+  FSyntaxNode.UnmarkEmpty('@Value');
+end;
+
+function TLandrixGaebSustainabilityIndicator.ConversionFactorText: TLandrixGaebString;
+begin
+  Result := FSyntaxNode.ConversionFactor;
+end;
+
+function TLandrixGaebSustainabilityIndicator.ConversionFactor(out AValue: TLandrixGaebDecimalText): TLandrixGaebFloatStatus;
+begin
+  Result := FloatStatusOf(FSyntaxNode, '@ConversionFactor', FSyntaxNode.ConversionFactor, True, AValue);
+end;
+
+procedure TLandrixGaebSustainabilityIndicator.SetConversionFactor(const AValue: TLandrixGaebDecimalText);
+begin
+  FSyntaxNode.ConversionFactor := FloatTextOf(AValue, True);
+  FSyntaxNode.UnmarkEmpty('@ConversionFactor');
+end;
+
+function TLandrixGaebSustainabilityIndicator.TrySetConversionFactorText(const AText: TLandrixGaebString): Boolean;
+begin
+  Result := FloatTextOk(AText, True);
+  if Result then
+  begin
+    FSyntaxNode.ConversionFactor := AText;
+    FSyntaxNode.UnmarkEmpty('@ConversionFactor');
+  end;
+end;
+
+procedure TLandrixGaebSustainabilityIndicator.ClearConversionFactor;
+begin
+  FSyntaxNode.ConversionFactor := '';
+  FSyntaxNode.UnmarkEmpty('@ConversionFactor');
+end;
+
+function TLandrixGaebSustainabilityIndicator.StageCount: Integer;
+var
+  I: Integer;
+begin
+  if FStages = nil then
+  begin
+    FStages := TObjectList.Create;
+    if FSyntaxNode.HasStage then
+      for I := 0 to Integer(FSyntaxNode.Stage.Count) - 1 do
+        FStages.Add(NewStage(Self, FSyntaxNode.Stage[I]));
+  end;
+  Result := Integer(FStages.Count);
+end;
+
+function TLandrixGaebSustainabilityIndicator.Stages(AIndex: Integer): TLandrixGaebLifeCycleStage;
+begin
+  CheckIndex(AIndex, StageCount);
+  Result := TLandrixGaebLifeCycleStage(FStages[AIndex]);
+end;
+
+function TLandrixGaebSustainabilityIndicator.FindStage(const AKey: TLandrixGaebString;
+  out AStage: TLandrixGaebLifeCycleStage): TLandrixGaebFindResult;
+var
+  I: Integer;
+begin
+  AStage := nil;
+  Result := gfrNotFound;
+  for I := 0 to StageCount - 1 do
+    if Stages(I).Key = AKey then
+    begin
+      if Result = gfrFound then
+      begin
+        Result := gfrAmbiguous;
+        Exit;
+      end;
+      AStage := Stages(I);
+      Result := gfrFound;
+    end;
+end;
+
+function TLandrixGaebSustainabilityIndicator.AddStage(const AKey: TLandrixGaebString): TLandrixGaebLifeCycleStage;
+var
+  Existing: TLandrixGaebLifeCycleStage;
+  Node: TLandrixGaebXmlLifeCycleStage;
+begin
+  CheckNewKey(AKey, FindStage(AKey, Existing));
+  Node := FSyntaxNode.Stage.Add;
+  Node.Key := AKey;
+  Result := NewStage(Self, Node);
+  FStages.Add(Result);
+end;
+
+procedure TLandrixGaebSustainabilityIndicator.RemoveStage(AStage: TLandrixGaebLifeCycleStage);
+var
+  I: Integer;
+begin
+  StageCount;
+  I := Integer(FStages.IndexOf(AStage));
+  if I < 0 then
+    raise ELandrixGaebError.Create('stage not of this indicator');
+  FSyntaxNode.Stage.Delete(FSyntaxNode.Stage.IndexOf(AStage.FSyntaxNode));
+  FStages.Delete(I);
 end;
 
 { TLandrixGaebMarkupItem }
@@ -3795,6 +4314,85 @@ function TLandrixGaebBillOfQuantities.LotGroups(AIndex: Integer): TLandrixGaebLo
 begin
   CheckIndex(AIndex, LotGroupCount);
   Result := TLandrixGaebLotGroup(FLotGroups[AIndex]);
+end;
+
+function TLandrixGaebBillOfQuantities.SustainabilityCatalogCount: Integer;
+var
+  B: TLandrixGaebXmlBoQInfo;
+begin
+  Result := 0;
+  B := Info;
+  if (B <> nil) and B.HasCtlgSustainability then
+    Result := Integer(B.CtlgSustainability.Count);
+end;
+
+function TLandrixGaebBillOfQuantities.SustainabilityCatalog(AIndex: Integer): TLandrixGaebSustainabilityCatalogEntry;
+var
+  C: TLandrixGaebXmlCtlgSustainability;
+begin
+  CheckIndex(AIndex, SustainabilityCatalogCount);
+  C := Info.CtlgSustainability[AIndex];
+  Result.Key := C.Key;
+  Result.Description := '';
+  if C.HasIndicatorInfo then
+    Result.Description := C.IndicatorInfo.Desc;
+end;
+
+function TLandrixGaebBillOfQuantities.FindSustainabilityCatalog(const AKey: TLandrixGaebString;
+  out AEntry: TLandrixGaebSustainabilityCatalogEntry): TLandrixGaebFindResult;
+var
+  I: Integer;
+begin
+  AEntry.Key := '';
+  AEntry.Description := '';
+  Result := gfrNotFound;
+  for I := 0 to SustainabilityCatalogCount - 1 do
+    if Info.CtlgSustainability[I].Key = AKey then
+    begin
+      if Result = gfrFound then
+      begin
+        Result := gfrAmbiguous;
+        Exit;
+      end;
+      AEntry := SustainabilityCatalog(I);
+      Result := gfrFound;
+    end;
+end;
+
+procedure TLandrixGaebBillOfQuantities.SetSustainabilityCatalog(const AKey, ADescription: TLandrixGaebString);
+var
+  L: TLandrixGaebXmlCtlgSustainabilityList;
+  C: TLandrixGaebXmlCtlgSustainability;
+  I: Integer;
+begin
+  if AKey = '' then
+    raise ELandrixGaebError.Create('empty key');
+  L := FDocument.Award.BoQ.BoQInfo.CtlgSustainability;
+  C := nil;
+  for I := 0 to Integer(L.Count) - 1 do
+    if L[I].Key = AKey then
+    begin
+      C := L[I];
+      Break;
+    end;
+  if C = nil then
+  begin
+    C := L.Add;
+    C.Key := AKey;
+  end;
+  C.IndicatorInfo.Desc := ADescription;
+  C.IndicatorInfo.UnmarkEmpty('Desc');
+  { IndicatorInfo is required, Desc is not }
+  C.IndicatorInfo.Present := True;
+end;
+
+procedure TLandrixGaebBillOfQuantities.RemoveSustainabilityCatalog(const AKey: TLandrixGaebString);
+var
+  I: Integer;
+begin
+  for I := SustainabilityCatalogCount - 1 downto 0 do
+    if Info.CtlgSustainability[I].Key = AKey then
+      Info.CtlgSustainability.Delete(I);
 end;
 
 { Notes that a GAEB DA XML 3.0/3.1 bill will be saved as 3.3/2021-05. }

@@ -273,6 +273,45 @@ Auftraggeber, Auftragnehmer, Bedarfsträger, Vergabedaten, Gliederungsstufen, Lo
 `gcsNotCounted` (Alternative, Bedarfsposition ohne Gesamtbetrag, entfällt) oder `gcsUnknown` (ein
 Angebot X84 trägt die Positionsarten der Anfrage nicht; siehe [Prozess](process.md)).
 
+## Nachhaltigkeitswerte
+
+GAEB DA XML 3.4 gibt Positionen Nachhaltigkeitsindikatoren (`Sustainability/Indicator`) mit
+Wert, Einheit, Umrechnungsfaktor und Werten je Lebenszyklusphase, und dem LV einen Katalog der
+Indikatorschlüssel (`CtlgSustainability`):
+
+```pascal
+for K := 0 to Item.SustainabilityIndicatorCount - 1 do
+begin
+  Indicator := Item.SustainabilityIndicators(K);
+  case Indicator.Value(Value) of
+    gfsOK: WriteLn(string(Indicator.Key), ' = ', LandrixXmlUtf8ToString(Value.Text),
+      ' ', string(Indicator.UoM));
+    gfsAbsent: WriteLn(string(Indicator.Key), ': kein Wert');
+  else
+    WriteLn(string(Indicator.Key), ': unbrauchbarer Wert ', string(Indicator.ValueText));
+  end;
+end;
+```
+
+Die Werte sind im Schema `xs:float`. Die Bibliothek hält sie als Text, genau wie geschrieben
+(`ValueText`, `ConversionFactorText`), und liefert den exakten Dezimalwert des Textes
+(`TLandrixGaebDecimalText`) mit einem Zustand: `gfsOK`, `gfsAbsent` (kein Attribut),
+`gfsInvalid` (keine Zahl, ein leeres Attribut, oder null, negativ bzw. `-INF` beim Umrechnungsfaktor),
+`gfsNonFinite` (`INF`, `-INF`, `NaN`) und `gfsRange` (außerhalb des Bereichs des
+Gleitkommatyps). Ein fehlender Umrechnungsfaktor ist `gfsAbsent`; die Bibliothek nimmt dafür
+keinen Wert an. `LandrixGaebFloatToDecimal` wendet dieselben Regeln auf beliebigen Text an.
+
+Zum Schreiben nimmt `SetValue` eine Dezimalzahl, `TrySetValueText` einen Text, der so bleibt,
+wie er übergeben wird (`'1E3'`); beide nehmen nur Werte mit Zustand `gfsOK` an.
+`AddSustainabilityIndicator` und `AddStage` lösen bei leerem oder vorhandenem Schlüssel eine
+Exception aus; `Find...` meldet einen doppelten Schlüssel als `gfrAmbiguous` (das Schema 3.4
+verbietet ihn nicht). Wird der letzte Indikator entfernt, entfällt `Sustainability`. Der
+Katalog wird mit `SustainabilityCatalogCount`, `SustainabilityCatalog` und
+`FindSustainabilityCatalog` gelesen und mit `SetSustainabilityCatalog` und
+`RemoveSustainabilityCatalog` geändert. GAEB DA XML 3.2 und 3.3 haben keine
+Nachhaltigkeitswerte; wird ein solches Dokument als 3.2 oder 3.3 gespeichert, gibt es eine
+Exception, im Modus `gwmBestEffort` werden sie ausgelassen und gemeldet (`GAEB-WRT-001`).
+
 ## Texte
 
 `ShortText` und `LongText` liefern Klartext zur Anzeige. Für die Struktur (Absätze, Listen,

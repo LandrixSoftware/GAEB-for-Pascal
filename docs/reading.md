@@ -264,6 +264,44 @@ breakdown levels, lots and lot groups.
 `gcsNotCounted` (alternative, eventual item without total, not applicable) or `gcsUnknown`
 (a bid X84 does not carry the kinds of the request; see [Process](process.md)).
 
+## Sustainability values
+
+GAEB DA XML 3.4 gives items sustainability indicators (`Sustainability/Indicator`) with a
+value, a unit, a conversion factor and values per life cycle stage, and the bill a catalogue
+of the indicator keys (`CtlgSustainability`):
+
+```pascal
+for K := 0 to Item.SustainabilityIndicatorCount - 1 do
+begin
+  Indicator := Item.SustainabilityIndicators(K);
+  case Indicator.Value(Value) of
+    gfsOK: WriteLn(string(Indicator.Key), ' = ', LandrixXmlUtf8ToString(Value.Text),
+      ' ', string(Indicator.UoM));
+    gfsAbsent: WriteLn(string(Indicator.Key), ': no value');
+  else
+    WriteLn(string(Indicator.Key), ': unusable value ', string(Indicator.ValueText));
+  end;
+end;
+```
+
+The values are `xs:float` in the schema. The library keeps them as text, exactly as written
+(`ValueText`, `ConversionFactorText`), and gives the exact decimal value of the text
+(`TLandrixGaebDecimalText`) with a status: `gfsOK`, `gfsAbsent` (no attribute), `gfsInvalid`
+(no number, an empty attribute, or zero, negative or `-INF` for the conversion factor),
+`gfsNonFinite` (`INF`, `-INF`, `NaN`) and `gfsRange` (outside the range of the float type).
+A missing conversion factor is `gfsAbsent`; the library assumes no value for it.
+`LandrixGaebFloatToDecimal` applies the same rules to any text.
+
+To write, `SetValue` takes a decimal, `TrySetValueText` a text it keeps as given (`'1E3'`);
+both accept only values with status `gfsOK`. `AddSustainabilityIndicator` and `AddStage`
+raise for an empty or existing key; `Find...` reports a key that occurs twice as
+`gfrAmbiguous` (the 3.4 schema does not forbid it). Removing the last indicator removes
+`Sustainability`. The catalogue is read with `SustainabilityCatalogCount`,
+`SustainabilityCatalog` and `FindSustainabilityCatalog` and changed with
+`SetSustainabilityCatalog` and `RemoveSustainabilityCatalog`. GAEB DA XML 3.2 and 3.3 have
+no sustainability values; saving such a document as 3.2 or 3.3 raises an exception, in mode
+`gwmBestEffort` leaves them out and reports them (`GAEB-WRT-001`).
+
 ## Texts
 
 `ShortText` and `LongText` give plain text for display. For the structure (paragraphs,

@@ -269,6 +269,51 @@ function LandrixGaebRoundHalfAwayFromZero(const A: TLandrixXmlDecimal;
   Precision: Integer): TLandrixXmlDecimal;
 
 type
+  { State of a value of type xs:float (tgFloat and
+    tgPositiveFloatWithoutZero, the sustainability values of GAEB DA XML
+    3.4): gfsAbsent not given; gfsOK the exact decimal value of the text is
+    available; gfsInvalid not a value of the type (also an empty value, and
+    for a positive type zero or a negative value); gfsNonFinite NaN, INF or
+    -INF; gfsRange finite, but outside the binary32 range (above the largest
+    finite value, or below the smallest positive one and not zero) or
+    beyond the computing limits of the library. Only gfsOK is computable;
+    a value that is not computable is never 0. Later releases may add
+    values: handle unknown values in an else branch.
+    DE: Zustand eines Werts vom Typ xs:float (tgFloat und
+    tgPositiveFloatWithoutZero, die Nachhaltigkeitswerte von GAEB DA XML
+    3.4): gfsAbsent nicht angegeben; gfsOK der exakte Dezimalwert des Textes
+    liegt vor; gfsInvalid kein Wert des Typs (auch ein leerer Wert, bei
+    einem positiven Typ auch null oder ein negativer Wert); gfsNonFinite
+    NaN, INF oder -INF; gfsRange endlich, aber ausserhalb des Bereichs von
+    binary32 (ueber dem groessten endlichen Wert oder, ausser null, unter
+    dem kleinsten positiven) oder jenseits der Rechengrenzen der
+    Bibliothek. Nur gfsOK ist berechenbar; ein nicht berechenbarer Wert ist
+    nie 0. Spaetere Versionen ergaenzen Werte: unbekannte Werte in einem
+    else-Zweig behandeln. }
+  TLandrixGaebFloatStatus = (gfsAbsent, gfsOK, gfsInvalid, gfsNonFinite, gfsRange);
+
+{ Classifies the text of an xs:float value and gives its exact decimal value
+  in AValue (cleared unless gfsOK). '' is gfsAbsent. Accepted forms: optional
+  sign, digits with an optional '.', at least one digit, optional exponent
+  ('E' or 'e', optional sign, digits), e.g. '4.7650', '1E3', '-.5e-2';
+  'INF', '-INF' and 'NaN' are gfsNonFinite; surrounding XML white space is
+  ignored. The value is never computed through binary floating point, and a
+  large exponent costs no time. APositive: the type
+  tgPositiveFloatWithoutZero (zero, negative values and -INF are
+  gfsInvalid).
+  DE: Ordnet den Text eines xs:float-Werts ein und liefert seinen exakten
+  Dezimalwert in AValue (geleert, ausser bei gfsOK). '' ist gfsAbsent.
+  Angenommene Formen: optionales Vorzeichen, Ziffern mit optionalem '.',
+  mindestens eine Ziffer, optionaler Exponent ('E' oder 'e', optionales
+  Vorzeichen, Ziffern), z. B. '4.7650', '1E3', '-.5e-2'; 'INF', '-INF' und
+  'NaN' sind gfsNonFinite; umgebender XML-Leerraum wird ignoriert. Der Wert
+  wird nie ueber binaere Gleitkommazahlen berechnet, und ein grosser
+  Exponent kostet keine Zeit. APositive: der Typ tgPositiveFloatWithoutZero
+  (null, negative Werte und -INF sind gfsInvalid). }
+function LandrixGaebFloatToDecimal(const AText: TLandrixGaebString; APositive: Boolean;
+  out AValue: TLandrixGaebDecimalText): TLandrixGaebFloatStatus;
+
+type
   { How strictly the writer reacts to problems.
     DE: Wie streng der Schreiber auf Probleme reagiert. }
   TLandrixGaebXmlWriteMode = (
@@ -696,6 +741,183 @@ begin
       LandrixXmlDecimalAbs(A), Precision, xdrHalfCeiling))
   else
     Result := LandrixXmlDecimalRound(A, Precision, xdrHalfCeiling);
+end;
+
+const
+  { The largest finite binary32 value, (2^24 - 1) * 2^104, and the smallest
+    positive one, 2^-149, both exact. }
+  Binary32Max = '340282346638528859811704183484516925440';
+  Binary32MinPositive = '0.0000000000000000000000000000000000000000000014012984643248170709' +
+    '2372958328991613128026194187651577175706828388979108268586060148663818836212158203125';
+
+function IsXmlSpace(C: WideChar): Boolean;
+begin
+  Result := (C = ' ') or (C = #9) or (C = #10) or (C = #13);
+end;
+
+function IsDigit(C: WideChar): Boolean;
+begin
+  Result := (C >= '0') and (C <= '9');
+end;
+
+function LandrixGaebFloatToDecimal(const AText: TLandrixGaebString; APositive: Boolean;
+  out AValue: TLandrixGaebDecimalText): TLandrixGaebFloatStatus;
+var
+  First, Last, I, MantStart, MantEnd, ExpStart, Digits, Magnitude, Exp, J: Integer;
+  S, ExpText: TLandrixGaebString;
+  SeenPoint, SeenDigit, NegExp, BeforePoint: Boolean;
+  Mantissa: TLandrixXmlUtf8;
+  M, V: TLandrixXmlDecimal;
+begin
+  AValue.Clear;
+  if AText = '' then
+  begin
+    Result := gfsAbsent;
+    Exit;
+  end;
+  Result := gfsInvalid;
+  First := 1;
+  Last := Length(AText);
+  while (First <= Last) and IsXmlSpace(AText[First]) do
+    Inc(First);
+  while (Last >= First) and IsXmlSpace(AText[Last]) do
+    Dec(Last);
+  if First > Last then
+    Exit;
+  S := Copy(AText, First, Last - First + 1);
+  if (S = 'INF') or (S = 'NaN') then
+  begin
+    Result := gfsNonFinite;
+    Exit;
+  end;
+  if S = '-INF' then
+  begin
+    if not APositive then
+      Result := gfsNonFinite;
+    Exit;
+  end;
+  { mantissa: sign, digits with at most one '.', at least one digit }
+  I := 1;
+  if (S[I] = '+') or (S[I] = '-') then
+    Inc(I);
+  MantStart := I;
+  SeenPoint := False;
+  SeenDigit := False;
+  while (I <= Length(S)) and (IsDigit(S[I]) or ((S[I] = '.') and not SeenPoint)) do
+  begin
+    if S[I] = '.' then
+      SeenPoint := True
+    else
+      SeenDigit := True;
+    Inc(I);
+  end;
+  if not SeenDigit then
+    Exit;
+  MantEnd := I - 1;
+  { exponent: 'E' or 'e', sign, at least one digit }
+  NegExp := False;
+  ExpText := '';
+  if I <= Length(S) then
+  begin
+    if (S[I] <> 'E') and (S[I] <> 'e') then
+      Exit;
+    Inc(I);
+    if (I <= Length(S)) and ((S[I] = '+') or (S[I] = '-')) then
+    begin
+      NegExp := S[I] = '-';
+      Inc(I);
+    end;
+    ExpStart := I;
+    while (I <= Length(S)) and IsDigit(S[I]) do
+      Inc(I);
+    if (I = ExpStart) or (I <= Length(S)) then
+      Exit;
+    { leading zeros carry no value }
+    while (ExpStart < I - 1) and (S[ExpStart] = '0') do
+      Inc(ExpStart);
+    ExpText := Copy(S, ExpStart, I - ExpStart);
+  end;
+  { the mantissa in ASCII (only digits, sign and '.' remain) }
+  Mantissa := '';
+  SetLength(Mantissa, MantEnd);
+  for J := 1 to MantEnd do
+    Mantissa[J] := AnsiChar(Ord(S[J]));
+  try
+    if not LandrixXmlTryParseDecimal(Mantissa, M) then
+      Exit;
+  except
+    on ELandrixXmlError do
+    begin
+      Result := gfsRange;
+      Exit;
+    end;
+  end;
+  if LandrixXmlDecimalIsZero(M) then
+  begin
+    if not APositive then
+    begin
+      AValue.SetXmlDecimal(M);
+      Result := gfsOK;
+    end;
+    Exit;
+  end;
+  if APositive and (LandrixXmlDecimalSign(M) < 0) then
+    Exit;
+  { decimal magnitude of the mantissa: 10^(Magnitude - 1) <= |M| < 10^Magnitude }
+  Digits := 0;
+  Magnitude := 0;
+  BeforePoint := True;
+  for J := MantStart to MantEnd do
+    if S[J] = '.' then
+      BeforePoint := False
+    else if BeforePoint then
+    begin
+      if (S[J] <> '0') or (Digits > 0) then
+        Inc(Digits);
+    end
+    else if Digits = 0 then
+    begin
+      if S[J] = '0' then
+        Dec(Magnitude)
+      else
+        Break;
+    end;
+  if Digits > 0 then
+    Magnitude := Digits;
+  { an exponent of more than nine digits is outside any binary32 value }
+  if Length(ExpText) > 9 then
+  begin
+    Result := gfsRange;
+    Exit;
+  end;
+  Exp := 0;
+  for J := 1 to Length(ExpText) do
+    Exp := Exp * 10 + (Ord(ExpText[J]) - Ord('0'));
+  if NegExp then
+    Exp := -Exp;
+  { |value| >= 10^39 is above, |value| < 10^-45 below the binary32 range }
+  if (Magnitude + Exp - 1 >= 39) or (Magnitude + Exp <= -45) then
+  begin
+    Result := gfsRange;
+    Exit;
+  end;
+  try
+    V := LandrixXmlDecimalMultiplyPow10(M, Exp);
+  except
+    on ELandrixXmlError do
+    begin
+      Result := gfsRange;
+      Exit;
+    end;
+  end;
+  if (LandrixXmlDecimalCompare(LandrixXmlDecimalAbs(V), LandrixXmlParseDecimal(Binary32Max)) > 0) or
+    (LandrixXmlDecimalCompare(LandrixXmlDecimalAbs(V), LandrixXmlParseDecimal(Binary32MinPositive)) < 0) then
+  begin
+    Result := gfsRange;
+    Exit;
+  end;
+  AValue.SetXmlDecimal(V);
+  Result := gfsOK;
 end;
 
 function LandrixGaebTarget(AVersion: TLandrixGaebVersion;

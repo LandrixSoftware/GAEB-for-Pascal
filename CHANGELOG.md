@@ -20,6 +20,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `GAEB-WRT-001`, a third fraction digit of `TimeQu` as `GAEB-WRT-002` (unless `PreserveScale`), and the check of the
   output reports `DismantleUseItem` as an invalid value (`GAEB-CHK-006`). The 3.4 beta
   (2026-03) is still detected only.
+- Sustainability values of GAEB DA XML 3.4 in the business model: an item has
+  `SustainabilityIndicatorCount`, `SustainabilityIndicators`, `FindSustainabilityIndicator`,
+  `AddSustainabilityIndicator` and `RemoveSustainabilityIndicator`; an indicator
+  (`TLandrixGaebSustainabilityIndicator`) has its key, value, unit, conversion factor, source,
+  comment and life cycle stages (`TLandrixGaebLifeCycleStage`); the bill reads and changes the
+  catalogue of the indicator keys (`SustainabilityCatalogCount`, `SustainabilityCatalog`,
+  `FindSustainabilityCatalog`, `SetSustainabilityCatalog`, `RemoveSustainabilityCatalog`).
+  The values stay text as written and are read as their exact decimal value with a status
+  (`TLandrixGaebFloatStatus`: absent, ok, invalid, not finite, out of range); a missing
+  conversion factor is reported as absent, not assumed. `LandrixGaebFloatToDecimal` classifies
+  any `xs:float` text the same way and gives its exact decimal value when the status is ok.
+- `TLandrixGaebXmlNode.UnmarkEmpty` removes the mark of an element or attribute written empty.
 - `tools/fetch-gaeb-xsd.ps1` also fetches the schemas of 3.4 (2026-09).
 
 ## Releases
