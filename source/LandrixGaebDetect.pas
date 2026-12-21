@@ -1495,7 +1495,9 @@ begin
   Result := 0;
   while Result < ACount do
   begin
-    Got := AStream.Read(ABuffer[Result + 1], ACount - Result);
+    { TStream.Read returns a LongInt, 64 bits on Delphi for macOS; at most
+      ACount - Result }
+    Got := Integer(AStream.Read(ABuffer[Result + 1], ACount - Result));
     if Got <= 0 then
       Break;
     Inc(Result, Got);

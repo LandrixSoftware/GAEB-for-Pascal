@@ -149,6 +149,12 @@ uses
   LandrixGaebXmlGrammar,
   LandrixGaebXmlWriter;
 
+{$IFDEF FPC}
+  { again for the code below: FPC 3.2.4 on aarch64-darwin reported note
+    6058 (Move not inlined) here although LandrixGaeb.inc switches it off }
+  {$WARN 6058 OFF}
+{$ENDIF}
+
 const
   NamespaceXmlns = 'http://www.w3.org/2000/xmlns/';
   NamespaceXml = 'http://www.w3.org/XML/1998/namespace';

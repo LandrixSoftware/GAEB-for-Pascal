@@ -1375,7 +1375,6 @@ begin
             its Total in an X86 }
           if M.Left is TLandrixGaebCategory then
             OnlyRequest.Add(M.Left);
-      else
       end;
     end;
     for I := 0 to Integer(Recompute.Count) - 1 do
