@@ -70,7 +70,9 @@ WriteLn(S(Item.ShortText));
 WriteLn(S(Item.LongText));   // paragraphs as lines, text complements as [mark: content]
 ```
 
-The formatted text stays in the model (`Item.DetailTextNode`). ([Reading](reading.md#texts))
+An empty paragraph outside a table is an empty line (none at the start or the end of the
+text), so the paragraph spacing of GAEB 90 long texts stays visible. The formatted text
+stays in the model (`Item.DetailTextNode`). ([Reading](reading.md#texts))
 
 ## Totals
 

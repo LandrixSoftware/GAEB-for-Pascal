@@ -1345,12 +1345,16 @@ procedure LandrixGaebVisitText(ANode: TLandrixGaebXmlNode; AVisitor: TLandrixGae
 { Plain text of ANode for display: paragraphs, list entries and table rows
   on lines of their own (LF), cells separated by TAB (paragraphs and line
   breaks inside a cell separated by a space, so that a row stays one
-  line), a complement as '[' MarkLbl ': ' body ']'. Not a format to parse.
+  line), a complement as '[' MarkLbl ': ' body ']'. An empty paragraph
+  outside a table is an empty line (not at the start or end; since 1.6.0).
+  Not a format to parse.
   DE: Klartext von ANode zur Anzeige: Absaetze, Listeneintraege und
   Tabellenzeilen auf eigenen Zeilen (LF), Zellen durch TAB getrennt
   (Absaetze und Zeilenumbrueche in einer Zelle durch ein Leerzeichen,
   damit eine Zeile eine Zeile bleibt), eine Ergaenzung als
-  '[' MarkLbl ': ' Inhalt ']'. Kein Format zum Einlesen. }
+  '[' MarkLbl ': ' Inhalt ']'. Ein leerer Absatz ausserhalb einer Tabelle
+  ist eine Leerzeile (nicht am Anfang oder Ende; seit 1.6.0). Kein Format
+  zum Einlesen. }
 function LandrixGaebPlainText(ANode: TLandrixGaebXmlNode): TLandrixGaebString;
 
 implementation
@@ -1676,6 +1680,8 @@ type
     FCellInRow: Integer;
     { depth of open cells and where the text of the innermost one starts }
     FCellDepth, FCellStart: Integer;
+    { nothing since the last start of a paragraph or block }
+    FEmpty: Boolean;
     procedure NewLine;
     procedure Separate;
   public
@@ -1701,6 +1707,16 @@ var
   C: TLandrixGaebXmlTextComplement;
   Body: TLandrixGaebString;
 begin
+  { an empty paragraph or block outside a table is an empty line (GAEB 90
+    long texts carry their paragraph spacing as empty lines); none at the
+    start, the end is trimmed }
+  if (AEvent.Kind = gteEndParagraph) and FEmpty and (FCellDepth = 0) and (FText <> '') then
+  begin
+    NewLine;
+    FText := FText + #10;
+  end;
+  FEmpty := (AEvent.Kind = gteBeginParagraph) or
+    (FEmpty and (AEvent.Kind = gteText) and (AEvent.Text = ''));
   case AEvent.Kind of
     gteText:
       FText := FText + AEvent.Text;

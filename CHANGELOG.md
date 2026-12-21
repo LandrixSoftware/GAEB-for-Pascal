@@ -34,6 +34,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `TLandrixGaebXmlNode.UnmarkEmpty` removes the mark of an element or attribute written empty.
 - `tools/fetch-gaeb-xsd.ps1` also fetches the schemas of 3.4 (2026-09).
 
+### Changed
+
+- `LandrixGaebPlainText` (and with it `ShortText` and `LongText`) writes an empty paragraph
+  outside a table as an empty line, not at the start or the end of the text. The paragraph
+  spacing of GAEB 90 long texts, which the reader keeps as empty paragraphs, now shows in
+  the plain text.
+
 ## Releases
 
 - [1.5.0](docs/changelog/1.5.0.md) - 2026-12-20

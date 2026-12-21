@@ -585,8 +585,36 @@ begin
     Check((T <> '') and (T[Length(T)] <> #10), 'no trailing line feed');
     Check(Pos(TLandrixGaebString('Spalte'), T) > 1, 'table after text');
     Check(T[Pos(TLandrixGaebString('Spalte'), T) - 1] = #10, 'a table row starts on a new line');
+    Check(Pos(TLandrixGaebString('Zeile 2' + #10 + #10 + 'Block'), T) > 0,
+      'an empty paragraph is an empty line: ' + S(T));
   finally
     B.Free;
+  end;
+  { empty paragraphs before, between and after text }
+  Source := TMemoryStream.Create;
+  Stream := TMemoryStream.Create;
+  B := nil;
+  try
+    Source.LoadFromFile(DataDir('legacy') + '30-format.x83');
+    Xml := '';
+    SetLength(Xml, Integer(Source.Size));
+    Move(Source.Memory^, Pointer(Xml)^, Integer(Source.Size));
+    Cell := '<DetailTxt><Text>';
+    I := Pos(Cell, Xml);
+    Check(I > 0, 'the long text of the file');
+    Xml := Copy(Xml, 1, I - 1) + Cell +
+      '<p/><p><span>X</span></p><p/><p></p><p><span>Y</span></p>' +
+      Copy(Xml, I + Length(Cell), MaxInt);
+    Stream.WriteBuffer(Pointer(Xml)^, Length(Xml));
+    Stream.Position := 0;
+    B := TLandrixGaebBillOfQuantities.LoadFromStream(Stream, nil, 0);
+    T := B.AllItems[0].LongText;
+    Check(Pos(TLandrixGaebString('X' + #10 + #10 + #10 + 'Y' + #10 + 'Zeile 1'), T) = 1,
+      'empty lines between paragraphs, none at the start: ' + S(T));
+  finally
+    B.Free;
+    Stream.Free;
+    Source.Free;
   end;
   { paragraphs and a line break inside cells: the row stays one line }
   Source := TMemoryStream.Create;
@@ -992,7 +1020,7 @@ begin
     Check(Pos(TLandrixXmlUtf8('<p><span>Zeile zwei</span></p>'), Output) > 0, 'paragraph written');
     Check(Pos(TLandrixXmlUtf8('Leistung eins'), Output) = 0, 'old text gone');
     NewIt.SetLongText('eins' + #10 + #10 + 'drei');
-    CheckEqualsStr('eins' + #10 + 'drei', S(NewIt.LongText), 'the plain text skips empty paragraphs');
+    CheckEqualsStr('eins' + #10 + #10 + 'drei', S(NewIt.LongText), 'an empty line round trips as an empty paragraph');
     CheckEquals(0, WriteErrors(B), 'empty paragraph written and checked');
     Check(Pos(TLandrixXmlUtf8('<p/>'), Written(B)) > 0, 'empty paragraph written');
     NewIt.SetLongText('');

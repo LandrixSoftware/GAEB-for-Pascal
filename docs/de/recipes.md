@@ -71,7 +71,9 @@ WriteLn(S(Item.ShortText));
 WriteLn(S(Item.LongText));   // Absätze als Zeilen, Textergänzungen als [Marke: Inhalt]
 ```
 
-Der formatierte Text bleibt im Modell (`Item.DetailTextNode`). ([Lesen](reading.md#texte))
+Ein leerer Absatz außerhalb einer Tabelle ist eine Leerzeile (nicht am Anfang oder Ende des
+Textes); so bleiben die Absatzabstände von GAEB-90-Langtexten sichtbar. Der formatierte
+Text bleibt im Modell (`Item.DetailTextNode`). ([Lesen](reading.md#texte))
 
 ## Summen
 
