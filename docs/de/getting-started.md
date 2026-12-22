@@ -74,7 +74,11 @@ Inhaltsmodelle werden nicht geprüft: die Datei gegen ihr eigenes XSD prüfen
 (`GAEB-XML-009`); `Communication` in den Projektangaben hat in späteren Versionen kein Gegenstück
 (`GAEB-XML-010`).
 
-Andere Phasen (etwa Zeitverträge, Mengenermittlung X31, Rechnungen X89), DP 88 und die
+Die Mengenermittlung (X31) von 3.2 (2013-10), 3.3 (2019-11 nur lesen, 2021-05, 2023-01) und 3.4
+(2026-09) wird seit 1.7 über ein eigenes Syntaxmodell gelesen, geprüft und geschrieben
+([Lesen](reading.md#mengenermittlung-x31)), nicht über die Fassade.
+
+Andere Phasen (etwa Zeitverträge, Rechnungen X89), DP 88 und die
 Handelsphasen von 3.1, die Beta 3.4 (2026-03) sowie GAEB DA 2000 und GAEB 90 außerhalb der Phasen 81 bis
 86 werden erkannt (`LandrixGaebDetectFile`), nicht gelesen. GAEB-DA-2000-Dateien der Phasen 81
 bis 86 werden seit 1.3 in das Modell 3.3 gelesen ([Lesen](reading.md#gaeb-da-2000)),

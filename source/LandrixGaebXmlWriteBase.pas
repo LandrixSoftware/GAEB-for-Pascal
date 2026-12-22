@@ -126,6 +126,10 @@ type
     { Simple element with text. DE: Einfaches Element mit Text. }
     procedure ValueText(ASlot: Integer; const AName: TLandrixXmlUtf8;
       const AValue: TLandrixGaebString);
+    { Simple element whose text is kept as UTF-8 bytes (Base64 data).
+      DE: Einfaches Element, dessen Text als UTF-8-Bytes gehalten wird
+      (Base64-Daten). }
+    procedure ValueUtf8(ASlot: Integer; const AName, AValue: TLandrixXmlUtf8);
     { Simple element with a bounded decimal. DE: Einfaches Element mit
       begrenzter Dezimalzahl. }
     procedure ValueDecimal(ASlot: Integer; const AName: TLandrixXmlUtf8;
@@ -342,6 +346,12 @@ procedure TLandrixGaebXmlWriteContext.ValueText(ASlot: Integer; const AName: TLa
 begin
   if Allowed(ASlot, AName, False) then
     FWriter.ElementW(AName, AValue);
+end;
+
+procedure TLandrixGaebXmlWriteContext.ValueUtf8(ASlot: Integer; const AName, AValue: TLandrixXmlUtf8);
+begin
+  if Allowed(ASlot, AName, False) then
+    FWriter.ElementUtf8(AName, AValue);
 end;
 
 procedure TLandrixGaebXmlWriteContext.ValueDecimal(ASlot: Integer; const AName: TLandrixXmlUtf8;

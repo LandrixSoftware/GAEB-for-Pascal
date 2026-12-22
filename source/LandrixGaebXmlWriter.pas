@@ -91,6 +91,52 @@ procedure LandrixGaebXmlWriteFile(ADocument: TLandrixGaebXmlGAEB; const ATarget:
   const AFileName: string; const AOptions: TLandrixGaebXmlWriteOptions;
   ADiagnostics: TLandrixGaebDiagnostics);
 
+{ Quantity determination (X31, root type tgGAEBQD): the same four entry
+  points for a document whose root holds QtyDeterm instead of Award. A
+  target of another phase raises ELandrixGaebError here, an X31 target
+  raises it in LandrixGaebXmlWriteUtf8.
+  DE: Mengenermittlung (X31, Wurzeltyp tgGAEBQD): dieselben vier Einstiege
+  fuer ein Dokument, dessen Wurzel QtyDeterm statt Award enthaelt. Ein Ziel
+  einer anderen Phase loest hier ELandrixGaebError aus, ein X31-Ziel in
+  LandrixGaebXmlWriteUtf8. }
+
+{ The document as UTF-8 for ATarget. Raises ELandrixGaebError if the target
+  is not supported for writing or if the mode aborts (see
+  TLandrixGaebXmlWriteMode), ELandrixXmlError if a value holds characters
+  XML cannot carry. ADiagnostics may be nil.
+  DE: Das Dokument als UTF-8 fuer ATarget. Loest ELandrixGaebError aus, wenn
+  das Ziel nicht geschrieben werden kann oder der Modus abbricht (siehe
+  TLandrixGaebXmlWriteMode), ELandrixXmlError, wenn ein Wert Zeichen
+  enthaelt, die XML nicht tragen kann. ADiagnostics darf nil sein. }
+function LandrixGaebXmlWriteQDUtf8(ADocument: TLandrixGaebXmlGAEBQD; const ATarget: TLandrixGaebTarget;
+  const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics): TLandrixXmlUtf8;
+
+{ Writes like LandrixGaebXmlWriteQDUtf8, but never aborts for the mode:
+  problems are only reported and counted (AErrors, AWarnings; with
+  AOptions.Check including the errors of the check of the output). Raises
+  only for targets that cannot be written and values XML cannot carry.
+  DE: Schreibt wie LandrixGaebXmlWriteQDUtf8, bricht aber nie wegen des
+  Modus ab: Probleme werden nur gemeldet und gezaehlt (AErrors, AWarnings;
+  mit AOptions.Check einschliesslich der Fehler der Pruefung der Ausgabe).
+  Loest nur fuer Ziele aus, die nicht geschrieben werden koennen, und fuer
+  Werte, die XML nicht tragen kann. }
+function LandrixGaebXmlWriteQDCollect(ADocument: TLandrixGaebXmlGAEBQD; const ATarget: TLandrixGaebTarget;
+  const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics;
+  out AErrors, AWarnings: Integer): TLandrixXmlUtf8;
+
+{ Writes the document to a stream (at its position).
+  DE: Schreibt das Dokument in einen Stream (an seiner Position). }
+procedure LandrixGaebXmlWriteQDStream(ADocument: TLandrixGaebXmlGAEBQD; const ATarget: TLandrixGaebTarget;
+  AStream: TStream; const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics);
+
+{ Writes the document to a file; the file is only created when writing
+  succeeds.
+  DE: Schreibt das Dokument in eine Datei; die Datei wird nur angelegt,
+  wenn das Schreiben gelingt. }
+procedure LandrixGaebXmlWriteQDFile(ADocument: TLandrixGaebXmlGAEBQD; const ATarget: TLandrixGaebTarget;
+  const AFileName: string; const AOptions: TLandrixGaebXmlWriteOptions;
+  ADiagnostics: TLandrixGaebDiagnostics);
+
 implementation
 
 uses
@@ -119,9 +165,19 @@ procedure WriteBoQBkdn(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQBkdn
   ARow: Integer); forward;
 procedure WriteBoQBody(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQBody; const AName: TLandrixXmlUtf8;
   ARow: Integer); forward;
+procedure WriteBoQBodyQD(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQBodyQD; const AName: TLandrixXmlUtf8;
+  ARow: Integer); forward;
 procedure WriteBoQCtgy(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQCtgy; const AName: TLandrixXmlUtf8;
   ARow: Integer); forward;
+procedure WriteBoQCtgyQD(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQCtgyQD; const AName: TLandrixXmlUtf8;
+  ARow: Integer); forward;
 procedure WriteBoQInfo(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQInfo; const AName: TLandrixXmlUtf8;
+  ARow: Integer); forward;
+procedure WriteBoQQD(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQQD; const AName: TLandrixXmlUtf8;
+  ARow: Integer); forward;
+procedure WriteBoQQDAttachment(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQQDAttachment; const AName: TLandrixXmlUtf8;
+  ARow: Integer); forward;
+procedure WriteBoQQDCtlgAttachment(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQQDCtlgAttachment; const AName: TLandrixXmlUtf8;
   ARow: Integer); forward;
 procedure WriteBoQText(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQText; const AName: TLandrixXmlUtf8;
   ARow: Integer); forward;
@@ -171,6 +227,8 @@ procedure WriteGAEB(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlGAEB; cons
   ARow: Integer); forward;
 procedure WriteGAEBInfo(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlGAEBInfo; const AName: TLandrixXmlUtf8;
   ARow: Integer); forward;
+procedure WriteGAEBQD(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlGAEBQD; const AName: TLandrixXmlUtf8;
+  ARow: Integer); forward;
 procedure WriteImage(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlImage; const AName: TLandrixXmlUtf8;
   ARow: Integer); forward;
 procedure WriteIndivAgrInfo(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlIndivAgrInfo; const AName: TLandrixXmlUtf8;
@@ -180,6 +238,10 @@ procedure WriteInsAs(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlInsAs; co
 procedure WriteItem(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlItem; const AName: TLandrixXmlUtf8;
   ARow: Integer); forward;
 procedure WriteItemlist(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlItemlist; const AName: TLandrixXmlUtf8;
+  ARow: Integer); forward;
+procedure WriteItemlistQD(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlItemlistQD; const AName: TLandrixXmlUtf8;
+  ARow: Integer); forward;
+procedure WriteItemQD(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlItemQD; const AName: TLandrixXmlUtf8;
   ARow: Integer); forward;
 procedure WriteLblUpComp(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlLblUpComp; const AName: TLandrixXmlUtf8;
   ARow: Integer); forward;
@@ -223,6 +285,8 @@ procedure WritePMLText(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlPMLText
   ARow: Integer); forward;
 procedure WritePrjInfo(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlPrjInfo; const AName: TLandrixXmlUtf8;
   ARow: Integer); forward;
+procedure WritePrjInfoQD(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlPrjInfoQD; const AName: TLandrixXmlUtf8;
+  ARow: Integer); forward;
 procedure WriteProduct(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlProduct; const AName: TLandrixXmlUtf8;
   ARow: Integer); forward;
 procedure WritePTC(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlPTC; const AName: TLandrixXmlUtf8;
@@ -232,6 +296,8 @@ procedure WriteQDetermItem(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlQDe
 procedure WriteQDetermItemQTakeoff(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlQDetermItemQTakeoff; const AName: TLandrixXmlUtf8;
   ARow: Integer); forward;
 procedure WriteQtyDeterm(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlQtyDeterm; const AName: TLandrixXmlUtf8;
+  ARow: Integer); forward;
+procedure WriteQtyDetermination(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlQtyDetermination; const AName: TLandrixXmlUtf8;
   ARow: Integer); forward;
 procedure WriteQtyDetermInfo(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlQtyDetermInfo; const AName: TLandrixXmlUtf8;
   ARow: Integer); forward;
@@ -670,6 +736,21 @@ begin
   W.EndElement;
 end;
 
+procedure WriteBoQBodyQD(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQBodyQD; const AName: TLandrixXmlUtf8;
+  ARow: Integer);
+var
+  I: TLandrixGaebListIndex;
+begin
+  W.StartElement(AName, False);
+  if O.HasBoQCtgy then
+    for I := 0 to O.BoQCtgy.Count - 1 do
+      if O.BoQCtgy[I].IsPresent and W.Allowed(ARow + 0, 'BoQCtgy', False) then
+        WriteBoQCtgyQD(W, O.BoQCtgy[I], 'BoQCtgy', W.ChildRow(ARow + 0));
+  if O.HasItemlist and W.Allowed(ARow + 1, 'Itemlist', False) then
+    WriteItemlistQD(W, O.Itemlist, 'Itemlist', W.ChildRow(ARow + 1));
+  W.EndElement;
+end;
+
 procedure WriteBoQCtgy(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQCtgy; const AName: TLandrixXmlUtf8;
   ARow: Integer);
 var
@@ -726,6 +807,29 @@ begin
     W.ValueText(ARow + 13, 'AlterBidStatus', O.AlterBidStatus)
   else if O.IsMarkedEmpty('AlterBidStatus') then
     W.ValueText(ARow + 13, 'AlterBidStatus', '');
+  W.EndElement;
+end;
+
+procedure WriteBoQCtgyQD(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQCtgyQD; const AName: TLandrixXmlUtf8;
+  ARow: Integer);
+var
+  I: TLandrixGaebListIndex;
+begin
+  W.StartElement(AName, False);
+  if O.ID <> '' then
+    W.AttrText(ARow + 0, 'ID', O.ID)
+  else if O.IsMarkedEmpty('@ID') then
+    W.AttrText(ARow + 0, 'ID', '');
+  if O.RNoPart <> '' then
+    W.AttrText(ARow + 1, 'RNoPart', O.RNoPart)
+  else if O.IsMarkedEmpty('@RNoPart') then
+    W.AttrText(ARow + 1, 'RNoPart', '');
+  if O.HasCtlgAssign then
+    for I := 0 to O.CtlgAssign.Count - 1 do
+      if O.CtlgAssign[I].IsPresent and W.Allowed(ARow + 2, 'CtlgAssign', False) then
+        WriteCtlgAssign(W, O.CtlgAssign[I], 'CtlgAssign', W.ChildRow(ARow + 2));
+  if O.HasBoQBody and W.Allowed(ARow + 3, 'BoQBody', False) then
+    WriteBoQBodyQD(W, O.BoQBody, 'BoQBody', W.ChildRow(ARow + 3));
   W.EndElement;
 end;
 
@@ -807,6 +911,83 @@ begin
         WriteCostType(W, O.CostType[I], 'CostType', W.ChildRow(ARow + 20));
   if O.HasQtyDetermInfo and W.Allowed(ARow + 21, 'QtyDetermInfo', False) then
     WriteQtyDetermInfo(W, O.QtyDetermInfo, 'QtyDetermInfo', W.ChildRow(ARow + 21));
+  W.EndElement;
+end;
+
+procedure WriteBoQQD(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQQD; const AName: TLandrixXmlUtf8;
+  ARow: Integer);
+var
+  I: TLandrixGaebListIndex;
+begin
+  W.StartElement(AName, False);
+  if O.ID <> '' then
+    W.AttrText(ARow + 0, 'ID', O.ID)
+  else if O.IsMarkedEmpty('@ID') then
+    W.AttrText(ARow + 0, 'ID', '');
+  if O.RefBoQName <> '' then
+    W.ValueText(ARow + 1, 'RefBoQName', O.RefBoQName)
+  else if O.IsMarkedEmpty('RefBoQName') then
+    W.ValueText(ARow + 1, 'RefBoQName', '');
+  if O.RefBoQID <> '' then
+    W.ValueText(ARow + 2, 'RefBoQID', O.RefBoQID)
+  else if O.IsMarkedEmpty('RefBoQID') then
+    W.ValueText(ARow + 2, 'RefBoQID', '');
+  if O.HasBoQBkdn then
+    for I := 0 to O.BoQBkdn.Count - 1 do
+      if O.BoQBkdn[I].IsPresent and W.Allowed(ARow + 3, 'BoQBkdn', False) then
+        WriteBoQBkdn(W, O.BoQBkdn[I], 'BoQBkdn', W.ChildRow(ARow + 3));
+  if O.HasCtlg then
+    for I := 0 to O.Ctlg.Count - 1 do
+      if O.Ctlg[I].IsPresent and W.Allowed(ARow + 4, 'Ctlg', False) then
+        WriteCtlg(W, O.Ctlg[I], 'Ctlg', W.ChildRow(ARow + 4));
+  if O.HasBoQBody and W.Allowed(ARow + 5, 'BoQBody', False) then
+    WriteBoQBodyQD(W, O.BoQBody, 'BoQBody', W.ChildRow(ARow + 5));
+  if O.HasCtlgAssign then
+    for I := 0 to O.CtlgAssign.Count - 1 do
+      if O.CtlgAssign[I].IsPresent and W.Allowed(ARow + 6, 'CtlgAssign', False) then
+        WriteCtlgAssign(W, O.CtlgAssign[I], 'CtlgAssign', W.ChildRow(ARow + 6));
+  if O.HasCtlgAttachment and W.Allowed(ARow + 7, 'CtlgAttachment', False) then
+    WriteBoQQDCtlgAttachment(W, O.CtlgAttachment, 'CtlgAttachment', W.ChildRow(ARow + 7));
+  W.EndElement;
+end;
+
+procedure WriteBoQQDAttachment(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQQDAttachment; const AName: TLandrixXmlUtf8;
+  ARow: Integer);
+begin
+  W.StartElement(AName, False);
+  if O.Name <> '' then
+    W.ValueText(ARow + 0, 'Name', O.Name)
+  else if O.IsMarkedEmpty('Name') then
+    W.ValueText(ARow + 0, 'Name', '');
+  if O.Text <> '' then
+    W.ValueText(ARow + 1, 'Text', O.Text)
+  else if O.IsMarkedEmpty('Text') then
+    W.ValueText(ARow + 1, 'Text', '');
+  if O.Descrip <> '' then
+    W.ValueText(ARow + 2, 'Descrip', O.Descrip)
+  else if O.IsMarkedEmpty('Descrip') then
+    W.ValueText(ARow + 2, 'Descrip', '');
+  if O.TypeElement <> '' then
+    W.ValueText(ARow + 3, 'Type', O.TypeElement)
+  else if O.IsMarkedEmpty('Type') then
+    W.ValueText(ARow + 3, 'Type', '');
+  if O.Data <> '' then
+    W.ValueUtf8(ARow + 4, 'Data', O.Data)
+  else if O.IsMarkedEmpty('Data') then
+    W.ValueUtf8(ARow + 4, 'Data', '');
+  W.EndElement;
+end;
+
+procedure WriteBoQQDCtlgAttachment(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlBoQQDCtlgAttachment; const AName: TLandrixXmlUtf8;
+  ARow: Integer);
+var
+  I: TLandrixGaebListIndex;
+begin
+  W.StartElement(AName, False);
+  if O.HasAttachment then
+    for I := 0 to O.Attachment.Count - 1 do
+      if O.Attachment[I].IsPresent and W.Allowed(ARow + 0, 'Attachment', False) then
+        WriteBoQQDAttachment(W, O.Attachment[I], 'Attachment', W.ChildRow(ARow + 0));
   W.EndElement;
 end;
 
@@ -1443,6 +1624,17 @@ begin
   W.EndElement;
 end;
 
+procedure WriteGAEBQD(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlGAEBQD; const AName: TLandrixXmlUtf8;
+  ARow: Integer);
+begin
+  W.StartRoot(AName);
+  if O.HasGAEBInfo and W.Allowed(ARow + 0, 'GAEBInfo', False) then
+    WriteGAEBInfo(W, O.GAEBInfo, 'GAEBInfo', W.ChildRow(ARow + 0));
+  if O.HasQtyDeterm and W.Allowed(ARow + 1, 'QtyDeterm', False) then
+    WriteQtyDetermination(W, O.QtyDeterm, 'QtyDeterm', W.ChildRow(ARow + 1));
+  W.EndElement;
+end;
+
 procedure WriteImage(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlImage; const AName: TLandrixXmlUtf8;
   ARow: Integer);
 begin
@@ -1744,6 +1936,46 @@ begin
       else
         W.BadChild(N.ElementName);
     end;
+  W.EndElement;
+end;
+
+procedure WriteItemlistQD(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlItemlistQD; const AName: TLandrixXmlUtf8;
+  ARow: Integer);
+var
+  I: TLandrixGaebListIndex;
+begin
+  W.StartElement(AName, False);
+  if O.HasItem then
+    for I := 0 to O.Item.Count - 1 do
+      if O.Item[I].IsPresent and W.Allowed(ARow + 0, 'Item', False) then
+        WriteItemQD(W, O.Item[I], 'Item', W.ChildRow(ARow + 0));
+  W.EndElement;
+end;
+
+procedure WriteItemQD(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlItemQD; const AName: TLandrixXmlUtf8;
+  ARow: Integer);
+var
+  I: TLandrixGaebListIndex;
+begin
+  W.StartElement(AName, False);
+  if O.ID <> '' then
+    W.AttrText(ARow + 0, 'ID', O.ID)
+  else if O.IsMarkedEmpty('@ID') then
+    W.AttrText(ARow + 0, 'ID', '');
+  if O.RNoPart <> '' then
+    W.AttrText(ARow + 1, 'RNoPart', O.RNoPart)
+  else if O.IsMarkedEmpty('@RNoPart') then
+    W.AttrText(ARow + 1, 'RNoPart', '');
+  if O.RNoIndex <> '' then
+    W.AttrText(ARow + 2, 'RNoIndex', O.RNoIndex)
+  else if O.IsMarkedEmpty('@RNoIndex') then
+    W.AttrText(ARow + 2, 'RNoIndex', '');
+  if O.HasQtyDeterm and W.Allowed(ARow + 3, 'QtyDeterm', False) then
+    WriteQtyDeterm(W, O.QtyDeterm, 'QtyDeterm', W.ChildRow(ARow + 3));
+  if O.HasCtlgAssign then
+    for I := 0 to O.CtlgAssign.Count - 1 do
+      if O.CtlgAssign[I].IsPresent and W.Allowed(ARow + 4, 'CtlgAssign', False) then
+        WriteCtlgAssign(W, O.CtlgAssign[I], 'CtlgAssign', W.ChildRow(ARow + 4));
   W.EndElement;
 end;
 
@@ -2496,6 +2728,21 @@ begin
   W.EndElement;
 end;
 
+procedure WritePrjInfoQD(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlPrjInfoQD; const AName: TLandrixXmlUtf8;
+  ARow: Integer);
+begin
+  W.StartElement(AName, False);
+  if O.RefPrjName <> '' then
+    W.ValueText(ARow + 0, 'RefPrjName', O.RefPrjName)
+  else if O.IsMarkedEmpty('RefPrjName') then
+    W.ValueText(ARow + 0, 'RefPrjName', '');
+  if O.RefPrjID <> '' then
+    W.ValueText(ARow + 1, 'RefPrjID', O.RefPrjID)
+  else if O.IsMarkedEmpty('RefPrjID') then
+    W.ValueText(ARow + 1, 'RefPrjID', '');
+  W.EndElement;
+end;
+
 procedure WriteProduct(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlProduct; const AName: TLandrixXmlUtf8;
   ARow: Integer);
 var
@@ -2597,6 +2844,24 @@ begin
     for I := 0 to O.QDetermItem.Count - 1 do
       if O.QDetermItem[I].IsPresent and W.Allowed(ARow + 1, 'QDetermItem', False) then
         WriteQDetermItem(W, O.QDetermItem[I], 'QDetermItem', W.ChildRow(ARow + 1));
+  W.EndElement;
+end;
+
+procedure WriteQtyDetermination(W: TLandrixGaebXmlWriteContext; O: TLandrixGaebXmlQtyDetermination; const AName: TLandrixXmlUtf8;
+  ARow: Integer);
+begin
+  W.StartElement(AName, False);
+  if O.HasPrjInfo and W.Allowed(ARow + 0, 'PrjInfo', False) then
+    WritePrjInfoQD(W, O.PrjInfo, 'PrjInfo', W.ChildRow(ARow + 0));
+  if O.HasQtyDetermInfo and W.Allowed(ARow + 1, 'QtyDetermInfo', False) then
+    WriteQtyDetermInfo(W, O.QtyDetermInfo, 'QtyDetermInfo', W.ChildRow(ARow + 1));
+  W.ValueText(ARow + 2, 'DP', W.TargetDP(O.DP, O.IsMarkedEmpty('DP')));
+  if O.HasOWN and W.Allowed(ARow + 3, 'OWN', False) then
+    WriteOWN(W, O.OWN, 'OWN', W.ChildRow(ARow + 3));
+  if O.HasCTR and W.Allowed(ARow + 4, 'CTR', False) then
+    WriteCTR(W, O.CTR, 'CTR', W.ChildRow(ARow + 4));
+  if O.HasBoQ and W.Allowed(ARow + 5, 'BoQ', False) then
+    WriteBoQQD(W, O.BoQ, 'BoQ', W.ChildRow(ARow + 5));
   W.EndElement;
 end;
 
@@ -3615,6 +3880,43 @@ begin
   end;
 end;
 
+{ True if the class tree of tgGAEB was built from the schema of ATarget. }
+function ModelCoversTarget(const ATarget: TLandrixGaebTarget): Boolean;
+begin
+  Result := ((ATarget.Version = gv32) and (ATarget.Edition = ge2013_10) and (ATarget.Phase = gp80)) or
+    ((ATarget.Version = gv32) and (ATarget.Edition = ge2013_10) and (ATarget.Phase = gp81)) or
+    ((ATarget.Version = gv32) and (ATarget.Edition = ge2013_10) and (ATarget.Phase = gp82)) or
+    ((ATarget.Version = gv32) and (ATarget.Edition = ge2013_10) and (ATarget.Phase = gp83)) or
+    ((ATarget.Version = gv32) and (ATarget.Edition = ge2013_10) and (ATarget.Phase = gp84)) or
+    ((ATarget.Version = gv32) and (ATarget.Edition = ge2013_10) and (ATarget.Phase = gp85)) or
+    ((ATarget.Version = gv32) and (ATarget.Edition = ge2013_10) and (ATarget.Phase = gp86)) or
+    ((ATarget.Version = gv32) and (ATarget.Edition = ge2013_10) and (ATarget.Phase = gp87)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2019_11) and (ATarget.Phase = gp80)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2019_11) and (ATarget.Phase = gp81)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2019_11) and (ATarget.Phase = gp82)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2019_11) and (ATarget.Phase = gp83)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2019_11) and (ATarget.Phase = gp84)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2019_11) and (ATarget.Phase = gp85)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2019_11) and (ATarget.Phase = gp86)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2019_11) and (ATarget.Phase = gp87)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2021_05) and (ATarget.Phase = gp80)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2021_05) and (ATarget.Phase = gp81)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2021_05) and (ATarget.Phase = gp82)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2021_05) and (ATarget.Phase = gp83)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2021_05) and (ATarget.Phase = gp84)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2021_05) and (ATarget.Phase = gp85)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2021_05) and (ATarget.Phase = gp86)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2021_05) and (ATarget.Phase = gp87)) or
+    ((ATarget.Version = gv34) and (ATarget.Edition = ge2026_09) and (ATarget.Phase = gp80)) or
+    ((ATarget.Version = gv34) and (ATarget.Edition = ge2026_09) and (ATarget.Phase = gp81)) or
+    ((ATarget.Version = gv34) and (ATarget.Edition = ge2026_09) and (ATarget.Phase = gp82)) or
+    ((ATarget.Version = gv34) and (ATarget.Edition = ge2026_09) and (ATarget.Phase = gp83)) or
+    ((ATarget.Version = gv34) and (ATarget.Edition = ge2026_09) and (ATarget.Phase = gp84)) or
+    ((ATarget.Version = gv34) and (ATarget.Edition = ge2026_09) and (ATarget.Phase = gp85)) or
+    ((ATarget.Version = gv34) and (ATarget.Edition = ge2026_09) and (ATarget.Phase = gp86)) or
+    ((ATarget.Version = gv34) and (ATarget.Edition = ge2026_09) and (ATarget.Phase = gp87));
+end;
+
 function LandrixGaebXmlWriteCollect(ADocument: TLandrixGaebXmlGAEB; const ATarget: TLandrixGaebTarget;
   const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics;
   out AErrors, AWarnings: Integer): TLandrixXmlUtf8;
@@ -3624,7 +3926,8 @@ var
   Context: TLandrixGaebXmlWriteContext;
 begin
   Row := LandrixGaebXmlTargetRow(ATarget);
-  if (Row < 0) or not LandrixGaebTargetIsSupported(ATarget, True) then
+  if (Row < 0) or not ModelCoversTarget(ATarget) or
+    not LandrixGaebTargetIsSupported(ATarget, True) then
     raise ELandrixGaebError.Create('GAEB DA XML ' +
       LandrixXmlUtf8ToString(LandrixGaebVersionToText(ATarget.Version)) + ' ' +
       LandrixXmlUtf8ToString(LandrixGaebEditionToText(ATarget.Edition)) + ' DA' +
@@ -3696,6 +3999,107 @@ var
   Stream: TFileStream;
 begin
   S := LandrixGaebXmlWriteUtf8(ADocument, ATarget, AOptions, ADiagnostics);
+  Stream := TFileStream.Create(AFileName, fmCreate);
+  try
+    if S <> '' then
+      Stream.WriteBuffer(S[1], Length(S));
+  finally
+    Stream.Free;
+  end;
+end;
+
+{ True if the class tree of tgGAEBQD was built from the schema of ATarget. }
+function ModelQDCoversTarget(const ATarget: TLandrixGaebTarget): Boolean;
+begin
+  Result := ((ATarget.Version = gv32) and (ATarget.Edition = ge2013_10) and (ATarget.Phase = gp31)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2019_11) and (ATarget.Phase = gp31)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2021_05) and (ATarget.Phase = gp31)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2023_01) and (ATarget.Phase = gp31)) or
+    ((ATarget.Version = gv34) and (ATarget.Edition = ge2026_09) and (ATarget.Phase = gp31));
+end;
+
+function LandrixGaebXmlWriteQDCollect(ADocument: TLandrixGaebXmlGAEBQD; const ATarget: TLandrixGaebTarget;
+  const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics;
+  out AErrors, AWarnings: Integer): TLandrixXmlUtf8;
+var
+  Row: Integer;
+  Writer: TLandrixXmlWriter;
+  Context: TLandrixGaebXmlWriteContext;
+begin
+  Row := LandrixGaebXmlTargetRow(ATarget);
+  if (Row < 0) or not ModelQDCoversTarget(ATarget) or
+    not LandrixGaebTargetIsSupportedQD(ATarget, True) then
+    raise ELandrixGaebError.Create('GAEB DA XML ' +
+      LandrixXmlUtf8ToString(LandrixGaebVersionToText(ATarget.Version)) + ' ' +
+      LandrixXmlUtf8ToString(LandrixGaebEditionToText(ATarget.Edition)) + ' DA' +
+      LandrixXmlUtf8ToString(LandrixGaebPhaseToDP(ATarget.Phase)) +
+      ' is not supported for writing');
+  Writer := TLandrixXmlWriter.Create;
+  try
+    Writer.WriteBom := AOptions.WriteBom;
+    Writer.Indent := AOptions.Indent;
+    if AOptions.CrLf then
+      Writer.LineBreak := xlbCRLF
+    else
+      Writer.LineBreak := xlbLF;
+    Context := TLandrixGaebXmlWriteContext.Create(Writer, AOptions, ATarget, ADiagnostics);
+    try
+      WriteGAEBQD(Context, ADocument, 'GAEB', Row);
+      Writer.EndDocument;
+      AErrors := Context.Errors;
+      AWarnings := Context.Warnings;
+    finally
+      Context.Free;
+    end;
+    Result := Writer.AsUtf8;
+  finally
+    Writer.Free;
+  end;
+  if AOptions.Check then
+    Inc(AErrors, CheckErrors(Result, ATarget, ADiagnostics));
+end;
+
+function LandrixGaebXmlWriteQDUtf8(ADocument: TLandrixGaebXmlGAEBQD; const ATarget: TLandrixGaebTarget;
+  const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics): TLandrixXmlUtf8;
+var
+  Errors, Warnings: Integer;
+  Failed: Boolean;
+begin
+  Result := LandrixGaebXmlWriteQDCollect(ADocument, ATarget, AOptions, ADiagnostics, Errors, Warnings);
+  case AOptions.Mode of
+    gwmStrict:
+      Failed := (Errors > 0) or (Warnings > 0);
+    gwmNormal:
+      Failed := Errors > 0;
+  else
+    Failed := False;
+  end;
+  if Failed then
+  begin
+    Result := '';
+    raise ELandrixGaebError.Create('document not written: ' + IntToStr(Errors) +
+      ' error(s), ' + IntToStr(Warnings) + ' warning(s) (see diagnostics)');
+  end;
+end;
+
+procedure LandrixGaebXmlWriteQDStream(ADocument: TLandrixGaebXmlGAEBQD; const ATarget: TLandrixGaebTarget;
+  AStream: TStream; const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics);
+var
+  S: TLandrixXmlUtf8;
+begin
+  S := LandrixGaebXmlWriteQDUtf8(ADocument, ATarget, AOptions, ADiagnostics);
+  if S <> '' then
+    AStream.WriteBuffer(S[1], Length(S));
+end;
+
+procedure LandrixGaebXmlWriteQDFile(ADocument: TLandrixGaebXmlGAEBQD; const ATarget: TLandrixGaebTarget;
+  const AFileName: string; const AOptions: TLandrixGaebXmlWriteOptions;
+  ADiagnostics: TLandrixGaebDiagnostics);
+var
+  S: TLandrixXmlUtf8;
+  Stream: TFileStream;
+begin
+  S := LandrixGaebXmlWriteQDUtf8(ADocument, ATarget, AOptions, ADiagnostics);
   Stream := TFileStream.Create(AFileName, fmCreate);
   try
     if S <> '' then

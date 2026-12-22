@@ -417,6 +417,71 @@
     "GAEB_DA_XML_87_3.4_2026-09.xsd": "4f45709a208ae99867e485a9f3526b9734e0df55d2677cd977e09d470d2f70e1",
     "GAEB_DA_XML_Lib_3.4_2026-09.xsd": "e3105fc1b931ecd603a7758c5b66eb376082bdeed373201930694cfdd446509b"
    }
+  },
+  {
+   "id": "3.2-2013-10-31",
+   "version": "3.2",
+   "edition": "2013-10",
+   "phase": "31",
+   "publish": true,
+   "folder": "XML-3.2/Schema",
+   "main": "GAEB_DA_XML_31_3.2_2013-10.xsd",
+   "files": {
+    "GAEB_DA_XML_31_3.2_2013-10.xsd": "5d9030525bdd99b33be43b6664566e0da01d48f502c1b3af6b8fef4dd0defbba",
+    "GAEB_DA_XML_Lib_3.2_2013-10.xsd": "f8d736e96f3f2e1ba6e97aa0492dedad1c2064fafc502a7f70466b34b67d1f77"
+   }
+  },
+  {
+   "id": "3.3-2019-11-31",
+   "version": "3.3",
+   "edition": "2019-11",
+   "phase": "31",
+   "publish": true,
+   "folder": "XML-3.3/Schema",
+   "main": "GAEB_DA_XML_31_3.3_2019-11.xsd",
+   "files": {
+    "GAEB_DA_XML_31_3.3_2019-11.xsd": "133ff88e6a7c1ab27041e03f7067f8b7c80ae338a81114ca66107a49cba5e104",
+    "GAEB_DA_XML_Lib_3.3_2019-11.xsd": "733d1765d220259c371b1ca3ae449ce6227596d845fe1eb28d7f0feafec0ff1e"
+   }
+  },
+  {
+   "id": "3.3-2021-05-31",
+   "version": "3.3",
+   "edition": "2021-05",
+   "phase": "31",
+   "publish": true,
+   "folder": "XML-3.3/Schema",
+   "main": "GAEB_DA_XML_31_3.3_2021-05.xsd",
+   "files": {
+    "GAEB_DA_XML_31_3.3_2021-05.xsd": "bbe4c1a21b22ff99b23ee0190a44b89fb1c5f29f7f04f0fe637091ebaa59fda5",
+    "GAEB_DA_XML_Lib_3.3_2021-05.xsd": "a00cad3a5bfaf079de936393c0827c2387d4b9407c113359cca4b493903388ec"
+   }
+  },
+  {
+   "id": "3.3-2023-01-31",
+   "version": "3.3",
+   "edition": "2023-01",
+   "phase": "31",
+   "publish": true,
+   "folder": "XML-3.3/Schema",
+   "main": "GAEB_DA_XML_31_3.3_2023-01.xsd",
+   "files": {
+    "GAEB_DA_XML_31_3.3_2023-01.xsd": "179b9d8c9a93145af63298270e44c2d1ae820bb850edd0ba284d5b7cbef01b56",
+    "GAEB_DA_XML_Lib_3.3_2021-05.xsd": "a00cad3a5bfaf079de936393c0827c2387d4b9407c113359cca4b493903388ec"
+   }
+  },
+  {
+   "id": "3.4-2026-09-31",
+   "version": "3.4",
+   "edition": "2026-09",
+   "phase": "31",
+   "publish": true,
+   "folder": "XML-3.4/Schema",
+   "main": "GAEB_DA_XML_31_3.4_2026-09.xsd",
+   "files": {
+    "GAEB_DA_XML_31_3.4_2026-09.xsd": "00dab2605d7accad816a4c9001044c7af53a4150532511fd3556e858fa5481fc",
+    "GAEB_DA_XML_Lib_3.4_2026-09.xsd": "e3105fc1b931ecd603a7758c5b66eb376082bdeed373201930694cfdd446509b"
+   }
   }
  ],
  "validationSets": [

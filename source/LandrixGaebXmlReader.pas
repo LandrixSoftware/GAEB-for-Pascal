@@ -83,6 +83,38 @@ function LandrixGaebXmlReadStream(AStream: TStream; ADiagnostics: TLandrixGaebDi
 function LandrixGaebXmlReadFile(const AFileName: string; ADiagnostics: TLandrixGaebDiagnostics;
   AMaxSize: Int64; out ADetection: TLandrixGaebDetection): TLandrixGaebXmlGAEB;
 
+{ Quantity determination (X31, root type tgGAEBQD): the same three entry
+  points for a document whose root holds QtyDeterm instead of Award. A
+  document of another phase raises ELandrixGaebError here, an X31 document
+  raises it in LandrixGaebXmlReadBuffer.
+  DE: Mengenermittlung (X31, Wurzeltyp tgGAEBQD): dieselben drei Einstiege
+  fuer ein Dokument, dessen Wurzel QtyDeterm statt Award enthaelt. Ein
+  Dokument einer anderen Phase loest hier ELandrixGaebError aus, ein
+  X31-Dokument in LandrixGaebXmlReadBuffer. }
+
+{ Reads a GAEB DA XML document from a buffer that holds the whole input.
+  Targets outside the schemas of the model raise ELandrixGaebError.
+  ADiagnostics may be nil; ADetection returns format and target.
+  DE: Liest ein GAEB-DA-XML-Dokument aus einem Puffer mit der ganzen
+  Eingabe. Ziele ausserhalb der Schemas des Modells loesen
+  ELandrixGaebError aus. ADiagnostics darf nil sein; ADetection liefert
+  Format und Ziel. }
+function LandrixGaebXmlReadQDBuffer(Buffer: Pointer; Size: Integer;
+  ADiagnostics: TLandrixGaebDiagnostics; out ADetection: TLandrixGaebDetection): TLandrixGaebXmlGAEBQD;
+
+{ Reads from a stream (current position to the end). AMaxSize <= 0 means
+  LandrixGaebDefaultMaxSize; larger input raises ELandrixGaebError before
+  anything is read.
+  DE: Liest aus einem Stream (aktuelle Position bis zum Ende).
+  AMaxSize <= 0 bedeutet LandrixGaebDefaultMaxSize; groessere Eingaben
+  loesen ELandrixGaebError aus, bevor etwas gelesen wird. }
+function LandrixGaebXmlReadQDStream(AStream: TStream; ADiagnostics: TLandrixGaebDiagnostics;
+  AMaxSize: Int64; out ADetection: TLandrixGaebDetection): TLandrixGaebXmlGAEBQD;
+
+{ Reads a file. DE: Liest eine Datei. }
+function LandrixGaebXmlReadQDFile(const AFileName: string; ADiagnostics: TLandrixGaebDiagnostics;
+  AMaxSize: Int64; out ADetection: TLandrixGaebDetection): TLandrixGaebXmlGAEBQD;
+
 implementation
 
 uses
@@ -100,8 +132,13 @@ procedure ReadBank(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBank); forwa
 procedure ReadBoQ(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQ); forward;
 procedure ReadBoQBkdn(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQBkdn); forward;
 procedure ReadBoQBody(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQBody); forward;
+procedure ReadBoQBodyQD(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQBodyQD); forward;
 procedure ReadBoQCtgy(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQCtgy); forward;
+procedure ReadBoQCtgyQD(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQCtgyQD); forward;
 procedure ReadBoQInfo(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQInfo); forward;
+procedure ReadBoQQD(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQQD); forward;
+procedure ReadBoQQDAttachment(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQQDAttachment); forward;
+procedure ReadBoQQDCtlgAttachment(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQQDCtlgAttachment); forward;
 procedure ReadBoQText(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQText); forward;
 procedure ReadCashDiscount(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlCashDiscount); forward;
 procedure ReadCashDiscountCashDiscDays(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlCashDiscountCashDiscDays); forward;
@@ -126,11 +163,14 @@ procedure ReadFText(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlFText); for
 procedure ReadFTextTC(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlFTextTC); forward;
 procedure ReadGAEB(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlGAEB); forward;
 procedure ReadGAEBInfo(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlGAEBInfo); forward;
+procedure ReadGAEBQD(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlGAEBQD); forward;
 procedure ReadImage(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlImage); forward;
 procedure ReadIndivAgrInfo(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlIndivAgrInfo); forward;
 procedure ReadInsAs(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlInsAs); forward;
 procedure ReadItem(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlItem); forward;
 procedure ReadItemlist(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlItemlist); forward;
+procedure ReadItemlistQD(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlItemlistQD); forward;
+procedure ReadItemQD(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlItemQD); forward;
 procedure ReadLblUpComp(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlLblUpComp); forward;
 procedure ReadLi(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlLi); forward;
 procedure ReadLifeCycleStage(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlLifeCycleStage); forward;
@@ -152,11 +192,13 @@ procedure ReadPerfDescr(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlPerfDes
 procedure ReadPerfDescription(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlPerfDescription); forward;
 procedure ReadPMLText(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlPMLText); forward;
 procedure ReadPrjInfo(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlPrjInfo); forward;
+procedure ReadPrjInfoQD(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlPrjInfoQD); forward;
 procedure ReadProduct(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlProduct); forward;
 procedure ReadPTC(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlPTC); forward;
 procedure ReadQDetermItem(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlQDetermItem); forward;
 procedure ReadQDetermItemQTakeoff(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlQDetermItemQTakeoff); forward;
 procedure ReadQtyDeterm(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlQtyDeterm); forward;
+procedure ReadQtyDetermination(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlQtyDetermination); forward;
 procedure ReadQtyDetermInfo(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlQtyDetermInfo); forward;
 procedure ReadQtySplit(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlQtySplit); forward;
 procedure ReadRefBoQ(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlRefBoQ); forward;
@@ -1080,6 +1122,44 @@ begin
     end;
 end;
 
+procedure ReadBoQBodyQD(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQBodyQD);
+var
+  I, D, Last: Integer;
+begin
+  C.Enter(O);
+  for I := 0 to C.Reader.AttributeCount - 1 do
+    if C.IsPlainAttribute(I) then
+      C.UnknownAttribute(I);
+  D := C.Reader.Depth;
+  Last := -1;
+  while C.Next(D) do
+    case C.Reader.TokenType of
+      xttStartElement:
+        if C.IsGaeb then
+          if C.NameIs('BoQCtgy') then
+          begin
+            if C.Order(Last, 0, False, False) then
+            begin
+              ReadBoQCtgyQD(C, O.BoQCtgy.Add);
+            end;
+          end
+          else if C.NameIs('Itemlist') then
+          begin
+            if C.Order(Last, 1, True, O.HasItemlist) then
+            begin
+              ReadItemlistQD(C, O.Itemlist);
+            end;
+          end
+          else
+            C.UnknownElement;
+      xttText, xttCData:
+        if not C.TextIsBlank then
+          C.TextInElementContent(nil);
+    else
+      ;
+    end;
+end;
+
 procedure ReadBoQCtgy(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQCtgy);
 var
   I, D, Last: Integer;
@@ -1202,6 +1282,56 @@ begin
               O.AlterBidStatus := C.ElementText;
               if O.AlterBidStatus = '' then
                 O.MarkEmpty('AlterBidStatus');
+            end;
+          end
+          else
+            C.UnknownElement;
+      xttText, xttCData:
+        if not C.TextIsBlank then
+          C.TextInElementContent(nil);
+    else
+      ;
+    end;
+end;
+
+procedure ReadBoQCtgyQD(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQCtgyQD);
+var
+  I, D, Last: Integer;
+begin
+  C.Enter(O);
+  for I := 0 to C.Reader.AttributeCount - 1 do
+    if C.IsPlainAttribute(I) then
+      if C.AttributeIs(I, 'ID') then
+      begin
+        O.ID := C.AttributeText(I);
+        if O.ID = '' then
+          O.MarkEmpty('@ID');
+      end
+      else if C.AttributeIs(I, 'RNoPart') then
+      begin
+        O.RNoPart := C.AttributeText(I);
+        if O.RNoPart = '' then
+          O.MarkEmpty('@RNoPart');
+      end
+      else C.UnknownAttribute(I);
+  D := C.Reader.Depth;
+  Last := -1;
+  while C.Next(D) do
+    case C.Reader.TokenType of
+      xttStartElement:
+        if C.IsGaeb then
+          if C.NameIs('CtlgAssign') then
+          begin
+            if C.Order(Last, 0, False, False) then
+            begin
+              ReadCtlgAssign(C, O.CtlgAssign.Add);
+            end;
+          end
+          else if C.NameIs('BoQBody') then
+          begin
+            if C.Order(Last, 1, True, O.HasBoQBody) then
+            begin
+              ReadBoQBodyQD(C, O.BoQBody);
             end;
           end
           else
@@ -1396,6 +1526,189 @@ begin
             if C.Order(Last, 21, True, O.HasQtyDetermInfo) then
             begin
               ReadQtyDetermInfo(C, O.QtyDetermInfo);
+            end;
+          end
+          else
+            C.UnknownElement;
+      xttText, xttCData:
+        if not C.TextIsBlank then
+          C.TextInElementContent(nil);
+    else
+      ;
+    end;
+end;
+
+procedure ReadBoQQD(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQQD);
+var
+  I, D, Last: Integer;
+begin
+  C.Enter(O);
+  for I := 0 to C.Reader.AttributeCount - 1 do
+    if C.IsPlainAttribute(I) then
+      if C.AttributeIs(I, 'ID') then
+      begin
+        O.ID := C.AttributeText(I);
+        if O.ID = '' then
+          O.MarkEmpty('@ID');
+      end
+      else C.UnknownAttribute(I);
+  D := C.Reader.Depth;
+  Last := -1;
+  while C.Next(D) do
+    case C.Reader.TokenType of
+      xttStartElement:
+        if C.IsGaeb then
+          if C.NameIs('RefBoQName') then
+          begin
+            if C.Order(Last, 0, True, ((O.RefBoQName <> '') or O.IsMarkedEmpty('RefBoQName'))) then
+            begin
+              O.RefBoQName := C.ElementText;
+              if O.RefBoQName = '' then
+                O.MarkEmpty('RefBoQName');
+            end;
+          end
+          else if C.NameIs('RefBoQID') then
+          begin
+            if C.Order(Last, 1, True, ((O.RefBoQID <> '') or O.IsMarkedEmpty('RefBoQID'))) then
+            begin
+              O.RefBoQID := C.ElementText;
+              if O.RefBoQID = '' then
+                O.MarkEmpty('RefBoQID');
+            end;
+          end
+          else if C.NameIs('BoQBkdn') then
+          begin
+            if C.Order(Last, 2, False, False) then
+            begin
+              ReadBoQBkdn(C, O.BoQBkdn.Add);
+            end;
+          end
+          else if C.NameIs('Ctlg') then
+          begin
+            if C.Order(Last, 3, False, False) then
+            begin
+              ReadCtlg(C, O.Ctlg.Add);
+            end;
+          end
+          else if C.NameIs('BoQBody') then
+          begin
+            if C.Order(Last, 4, True, O.HasBoQBody) then
+            begin
+              ReadBoQBodyQD(C, O.BoQBody);
+            end;
+          end
+          else if C.NameIs('CtlgAssign') then
+          begin
+            if C.Order(Last, 5, False, False) then
+            begin
+              ReadCtlgAssign(C, O.CtlgAssign.Add);
+            end;
+          end
+          else if C.NameIs('CtlgAttachment') then
+          begin
+            if C.Order(Last, 6, True, O.HasCtlgAttachment) then
+            begin
+              ReadBoQQDCtlgAttachment(C, O.CtlgAttachment);
+            end;
+          end
+          else
+            C.UnknownElement;
+      xttText, xttCData:
+        if not C.TextIsBlank then
+          C.TextInElementContent(nil);
+    else
+      ;
+    end;
+end;
+
+procedure ReadBoQQDAttachment(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQQDAttachment);
+var
+  I, D, Last: Integer;
+begin
+  C.Enter(O);
+  for I := 0 to C.Reader.AttributeCount - 1 do
+    if C.IsPlainAttribute(I) then
+      C.UnknownAttribute(I);
+  D := C.Reader.Depth;
+  Last := -1;
+  while C.Next(D) do
+    case C.Reader.TokenType of
+      xttStartElement:
+        if C.IsGaeb then
+          if C.NameIs('Name') then
+          begin
+            if C.Order(Last, 0, True, ((O.Name <> '') or O.IsMarkedEmpty('Name'))) then
+            begin
+              O.Name := C.ElementText;
+              if O.Name = '' then
+                O.MarkEmpty('Name');
+            end;
+          end
+          else if C.NameIs('Text') then
+          begin
+            if C.Order(Last, 1, True, ((O.Text <> '') or O.IsMarkedEmpty('Text'))) then
+            begin
+              O.Text := C.ElementText;
+              if O.Text = '' then
+                O.MarkEmpty('Text');
+            end;
+          end
+          else if C.NameIs('Descrip') then
+          begin
+            if C.Order(Last, 2, True, ((O.Descrip <> '') or O.IsMarkedEmpty('Descrip'))) then
+            begin
+              O.Descrip := C.ElementText;
+              if O.Descrip = '' then
+                O.MarkEmpty('Descrip');
+            end;
+          end
+          else if C.NameIs('Type') then
+          begin
+            if C.Order(Last, 3, True, ((O.TypeElement <> '') or O.IsMarkedEmpty('Type'))) then
+            begin
+              O.TypeElement := C.ElementText;
+              if O.TypeElement = '' then
+                O.MarkEmpty('Type');
+            end;
+          end
+          else if C.NameIs('Data') then
+          begin
+            if C.Order(Last, 4, True, ((O.Data <> '') or O.IsMarkedEmpty('Data'))) then
+            begin
+              O.Data := C.ElementTextUtf8;
+              if O.Data = '' then
+                O.MarkEmpty('Data');
+            end;
+          end
+          else
+            C.UnknownElement;
+      xttText, xttCData:
+        if not C.TextIsBlank then
+          C.TextInElementContent(nil);
+    else
+      ;
+    end;
+end;
+
+procedure ReadBoQQDCtlgAttachment(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlBoQQDCtlgAttachment);
+var
+  I, D, Last: Integer;
+begin
+  C.Enter(O);
+  for I := 0 to C.Reader.AttributeCount - 1 do
+    if C.IsPlainAttribute(I) then
+      C.UnknownAttribute(I);
+  D := C.Reader.Depth;
+  Last := -1;
+  while C.Next(D) do
+    case C.Reader.TokenType of
+      xttStartElement:
+        if C.IsGaeb then
+          if C.NameIs('Attachment') then
+          begin
+            if C.Order(Last, 0, False, False) then
+            begin
+              ReadBoQQDAttachment(C, O.Attachment.Add);
             end;
           end
           else
@@ -2817,6 +3130,44 @@ begin
     end;
 end;
 
+procedure ReadGAEBQD(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlGAEBQD);
+var
+  I, D, Last: Integer;
+begin
+  C.Enter(O);
+  for I := 0 to C.Reader.AttributeCount - 1 do
+    if C.IsPlainAttribute(I) then
+      C.UnknownAttribute(I);
+  D := C.Reader.Depth;
+  Last := -1;
+  while C.Next(D) do
+    case C.Reader.TokenType of
+      xttStartElement:
+        if C.IsGaeb then
+          if C.NameIs('GAEBInfo') then
+          begin
+            if C.Order(Last, 0, True, O.HasGAEBInfo) then
+            begin
+              ReadGAEBInfo(C, O.GAEBInfo);
+            end;
+          end
+          else if C.NameIs('QtyDeterm') then
+          begin
+            if C.Order(Last, 1, True, O.HasQtyDeterm) then
+            begin
+              ReadQtyDetermination(C, O.QtyDeterm);
+            end;
+          end
+          else
+            C.UnknownElement;
+      xttText, xttCData:
+        if not C.TextIsBlank then
+          C.TextInElementContent(nil);
+    else
+      ;
+    end;
+end;
+
 procedure ReadImage(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlImage);
 var
   I: Integer;
@@ -3545,6 +3896,93 @@ begin
       xttText, xttCData:
         if not C.TextIsBlank then
           C.TextInElementContent(O.Children);
+    else
+      ;
+    end;
+end;
+
+procedure ReadItemlistQD(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlItemlistQD);
+var
+  I, D, Last: Integer;
+begin
+  C.Enter(O);
+  for I := 0 to C.Reader.AttributeCount - 1 do
+    if C.IsPlainAttribute(I) then
+      C.UnknownAttribute(I);
+  D := C.Reader.Depth;
+  Last := -1;
+  while C.Next(D) do
+    case C.Reader.TokenType of
+      xttStartElement:
+        if C.IsGaeb then
+          if C.NameIs('Item') then
+          begin
+            if C.Order(Last, 0, False, False) then
+            begin
+              ReadItemQD(C, O.Item.Add);
+            end;
+          end
+          else
+            C.UnknownElement;
+      xttText, xttCData:
+        if not C.TextIsBlank then
+          C.TextInElementContent(nil);
+    else
+      ;
+    end;
+end;
+
+procedure ReadItemQD(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlItemQD);
+var
+  I, D, Last: Integer;
+begin
+  C.Enter(O);
+  for I := 0 to C.Reader.AttributeCount - 1 do
+    if C.IsPlainAttribute(I) then
+      if C.AttributeIs(I, 'ID') then
+      begin
+        O.ID := C.AttributeText(I);
+        if O.ID = '' then
+          O.MarkEmpty('@ID');
+      end
+      else if C.AttributeIs(I, 'RNoPart') then
+      begin
+        O.RNoPart := C.AttributeText(I);
+        if O.RNoPart = '' then
+          O.MarkEmpty('@RNoPart');
+      end
+      else if C.AttributeIs(I, 'RNoIndex') then
+      begin
+        O.RNoIndex := C.AttributeText(I);
+        if O.RNoIndex = '' then
+          O.MarkEmpty('@RNoIndex');
+      end
+      else C.UnknownAttribute(I);
+  D := C.Reader.Depth;
+  Last := -1;
+  while C.Next(D) do
+    case C.Reader.TokenType of
+      xttStartElement:
+        if C.IsGaeb then
+          if C.NameIs('QtyDeterm') then
+          begin
+            if C.Order(Last, 0, True, O.HasQtyDeterm) then
+            begin
+              ReadQtyDeterm(C, O.QtyDeterm);
+            end;
+          end
+          else if C.NameIs('CtlgAssign') then
+          begin
+            if C.Order(Last, 1, False, False) then
+            begin
+              ReadCtlgAssign(C, O.CtlgAssign.Add);
+            end;
+          end
+          else
+            C.UnknownElement;
+      xttText, xttCData:
+        if not C.TextIsBlank then
+          C.TextInElementContent(nil);
     else
       ;
     end;
@@ -5150,6 +5588,48 @@ begin
     end;
 end;
 
+procedure ReadPrjInfoQD(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlPrjInfoQD);
+var
+  I, D, Last: Integer;
+begin
+  C.Enter(O);
+  for I := 0 to C.Reader.AttributeCount - 1 do
+    if C.IsPlainAttribute(I) then
+      C.UnknownAttribute(I);
+  D := C.Reader.Depth;
+  Last := -1;
+  while C.Next(D) do
+    case C.Reader.TokenType of
+      xttStartElement:
+        if C.IsGaeb then
+          if C.NameIs('RefPrjName') then
+          begin
+            if C.Order(Last, 0, True, ((O.RefPrjName <> '') or O.IsMarkedEmpty('RefPrjName'))) then
+            begin
+              O.RefPrjName := C.ElementText;
+              if O.RefPrjName = '' then
+                O.MarkEmpty('RefPrjName');
+            end;
+          end
+          else if C.NameIs('RefPrjID') then
+          begin
+            if C.Order(Last, 1, True, ((O.RefPrjID <> '') or O.IsMarkedEmpty('RefPrjID'))) then
+            begin
+              O.RefPrjID := C.ElementText;
+              if O.RefPrjID = '' then
+                O.MarkEmpty('RefPrjID');
+            end;
+          end
+          else
+            C.UnknownElement;
+      xttText, xttCData:
+        if not C.TextIsBlank then
+          C.TextInElementContent(nil);
+    else
+      ;
+    end;
+end;
+
 procedure ReadProduct(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlProduct);
 var
   I, D, Last: Integer;
@@ -5353,6 +5833,74 @@ begin
             if C.Order(Last, 1, False, False) then
             begin
               ReadQDetermItem(C, O.QDetermItem.Add);
+            end;
+          end
+          else
+            C.UnknownElement;
+      xttText, xttCData:
+        if not C.TextIsBlank then
+          C.TextInElementContent(nil);
+    else
+      ;
+    end;
+end;
+
+procedure ReadQtyDetermination(C: TLandrixGaebXmlReadContext; O: TLandrixGaebXmlQtyDetermination);
+var
+  I, D, Last: Integer;
+begin
+  C.Enter(O);
+  for I := 0 to C.Reader.AttributeCount - 1 do
+    if C.IsPlainAttribute(I) then
+      C.UnknownAttribute(I);
+  D := C.Reader.Depth;
+  Last := -1;
+  while C.Next(D) do
+    case C.Reader.TokenType of
+      xttStartElement:
+        if C.IsGaeb then
+          if C.NameIs('PrjInfo') then
+          begin
+            if C.Order(Last, 0, True, O.HasPrjInfo) then
+            begin
+              ReadPrjInfoQD(C, O.PrjInfo);
+            end;
+          end
+          else if C.NameIs('QtyDetermInfo') then
+          begin
+            if C.Order(Last, 1, True, O.HasQtyDetermInfo) then
+            begin
+              ReadQtyDetermInfo(C, O.QtyDetermInfo);
+            end;
+          end
+          else if C.NameIs('DP') then
+          begin
+            if C.Order(Last, 2, True, ((O.DP <> '') or O.IsMarkedEmpty('DP'))) then
+            begin
+              O.DP := C.ElementText;
+              if O.DP = '' then
+                O.MarkEmpty('DP');
+            end;
+          end
+          else if C.NameIs('OWN') then
+          begin
+            if C.Order(Last, 3, True, O.HasOWN) then
+            begin
+              ReadOWN(C, O.OWN);
+            end;
+          end
+          else if C.NameIs('CTR') then
+          begin
+            if C.Order(Last, 4, True, O.HasCTR) then
+            begin
+              ReadCTR(C, O.CTR);
+            end;
+          end
+          else if C.NameIs('BoQ') then
+          begin
+            if C.Order(Last, 5, True, O.HasBoQ) then
+            begin
+              ReadBoQQD(C, O.BoQ);
             end;
           end
           else
@@ -7516,6 +8064,13 @@ begin
     end;
 end;
 
+function TargetText(const ATarget: TLandrixGaebTarget): string;
+begin
+  Result := 'GAEB DA XML ' + LandrixXmlUtf8ToString(LandrixGaebVersionToText(ATarget.Version)) + ' ' +
+    LandrixXmlUtf8ToString(LandrixGaebEditionToText(ATarget.Edition)) + ' DA' +
+    LandrixXmlUtf8ToString(LandrixGaebPhaseToDP(ATarget.Phase));
+end;
+
 function LandrixGaebXmlReadBuffer(Buffer: Pointer; Size: Integer;
   ADiagnostics: TLandrixGaebDiagnostics; out ADetection: TLandrixGaebDetection): TLandrixGaebXmlGAEB;
 var
@@ -7532,13 +8087,12 @@ begin
     ADetection := LandrixGaebDetectBuffer(Buffer, Size, False, Diags);
     if not ADetection.Accepted or (ADetection.Format <> gfXml) then
       raise ELandrixGaebError.Create(RejectMessage(Diags, First));
+    if LandrixGaebTargetIsSupportedQD(ADetection.Target, False) then
+      raise ELandrixGaebError.Create(TargetText(ADetection.Target) + ' is a quantity determination: read it with ' +
+        'LandrixGaebXmlReadQDBuffer, LandrixGaebXmlReadQDStream or LandrixGaebXmlReadQDFile');
     if not LandrixGaebTargetIsSupported(ADetection.Target, False) or
       not ModelCoversTarget(ADetection.Target) then
-      raise ELandrixGaebError.Create('GAEB DA XML ' +
-        LandrixXmlUtf8ToString(LandrixGaebVersionToText(ADetection.Target.Version)) + ' ' +
-        LandrixXmlUtf8ToString(LandrixGaebEditionToText(ADetection.Target.Edition)) + ' DA' +
-        LandrixXmlUtf8ToString(LandrixGaebPhaseToDP(ADetection.Target.Phase)) +
-        ' is not supported for reading');
+      raise ELandrixGaebError.Create(TargetText(ADetection.Target) + ' is not supported for reading');
   finally
     if ADiagnostics = nil then
       Diags.Free;
@@ -7599,6 +8153,103 @@ begin
   Stream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
   try
     Result := LandrixGaebXmlReadStream(Stream, ADiagnostics, AMaxSize, ADetection);
+  finally
+    Stream.Free;
+  end;
+end;
+
+{ True if the class tree of tgGAEBQD was built from the schema of ATarget. }
+function ModelQDCoversTarget(const ATarget: TLandrixGaebTarget): Boolean;
+begin
+  Result := ((ATarget.Version = gv32) and (ATarget.Edition = ge2013_10) and (ATarget.Phase = gp31)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2019_11) and (ATarget.Phase = gp31)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2021_05) and (ATarget.Phase = gp31)) or
+    ((ATarget.Version = gv33) and (ATarget.Edition = ge2023_01) and (ATarget.Phase = gp31)) or
+    ((ATarget.Version = gv34) and (ATarget.Edition = ge2026_09) and (ATarget.Phase = gp31));
+end;
+
+function LandrixGaebXmlReadQDBuffer(Buffer: Pointer; Size: Integer;
+  ADiagnostics: TLandrixGaebDiagnostics; out ADetection: TLandrixGaebDetection): TLandrixGaebXmlGAEBQD;
+var
+  Diags: TLandrixGaebDiagnostics;
+  First: Integer;
+  Reader: TLandrixXmlReader;
+  Context: TLandrixGaebXmlReadContext;
+begin
+  Diags := ADiagnostics;
+  if Diags = nil then
+    Diags := TLandrixGaebDiagnostics.Create;
+  try
+    First := Integer(Diags.Count);
+    ADetection := LandrixGaebDetectBuffer(Buffer, Size, False, Diags);
+    if not ADetection.Accepted or (ADetection.Format <> gfXml) then
+      raise ELandrixGaebError.Create(RejectMessage(Diags, First));
+    if LandrixGaebTargetIsSupported(ADetection.Target, False) then
+      raise ELandrixGaebError.Create(TargetText(ADetection.Target) + ' is a bill of quantities document: read it with ' +
+        'LandrixGaebXmlReadBuffer, LandrixGaebXmlReadStream or LandrixGaebXmlReadFile');
+    if not LandrixGaebTargetIsSupportedQD(ADetection.Target, False) or
+      not ModelQDCoversTarget(ADetection.Target) then
+      raise ELandrixGaebError.Create(TargetText(ADetection.Target) + ' is not supported for reading');
+  finally
+    if ADiagnostics = nil then
+      Diags.Free;
+  end;
+  Reader := TLandrixXmlReader.Create;
+  try
+    Reader.LoadFromBuffer(PAnsiChar(Buffer)^, Size);
+    Context := TLandrixGaebXmlReadContext.Create(Reader, ADetection.Namespace, ADiagnostics);
+    try
+      Context.MixedParagraphs := ADetection.Target.Version = gv30;
+      Result := TLandrixGaebXmlGAEBQD.Create;
+      try
+        if Context.MoveToRoot then
+          ReadGAEBQD(Context, Result);
+        while Reader.Read do
+          ;
+        Context.Finish;
+      except
+        Result.Free;
+        raise;
+      end;
+    finally
+      Context.Free;
+    end;
+  finally
+    Reader.Free;
+  end;
+end;
+
+function LandrixGaebXmlReadQDStream(AStream: TStream; ADiagnostics: TLandrixGaebDiagnostics;
+  AMaxSize: Int64; out ADetection: TLandrixGaebDetection): TLandrixGaebXmlGAEBQD;
+var
+  Remaining: Int64;
+  Buffer: AnsiString;
+  Count: Integer;
+begin
+  if AMaxSize <= 0 then
+    AMaxSize := LandrixGaebDefaultMaxSize;
+  if AMaxSize > MaxInt then
+    AMaxSize := MaxInt;
+  Remaining := AStream.Size - AStream.Position;
+  if Remaining > AMaxSize then
+    raise ELandrixGaebError.Create('input of ' + IntToStr(Remaining) +
+      ' bytes exceeds the size limit of ' + IntToStr(AMaxSize) + ' bytes');
+  Count := Integer(Remaining);
+  Buffer := '';
+  SetLength(Buffer, Count);
+  if Count > 0 then
+    AStream.ReadBuffer(Buffer[1], Count);
+  Result := LandrixGaebXmlReadQDBuffer(Pointer(Buffer), Count, ADiagnostics, ADetection);
+end;
+
+function LandrixGaebXmlReadQDFile(const AFileName: string; ADiagnostics: TLandrixGaebDiagnostics;
+  AMaxSize: Int64; out ADetection: TLandrixGaebDetection): TLandrixGaebXmlGAEBQD;
+var
+  Stream: TFileStream;
+begin
+  Stream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
+  try
+    Result := LandrixGaebXmlReadQDStream(Stream, ADiagnostics, AMaxSize, ADetection);
   finally
     Stream.Free;
   end;

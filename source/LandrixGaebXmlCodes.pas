@@ -84,6 +84,11 @@ type
   TLandrixGaebXmlBoQBkdnType = (gxbqbtNone, gxbqbtUnrecognized, gxbqbtLot, gxbqbtBoQLevel,
     gxbqbtItem, gxbqbtIndex);
 
+  { Codes of tgBoQQD/CtlgAttachment/Attachment/Type. DE: Codes von
+    tgBoQQD/CtlgAttachment/Attachment/Type. }
+  TLandrixGaebXmlBoQQDAttachmentType = (gxqdatNone, gxqdatUnrecognized, gxqdatjpeg, gxqdatgif,
+    gxqdatpng, gxqdatjpg, gxqdatbmp, gxqdatpdf);
+
   { Codes of tgCOInfo/COInit. DE: Codes von tgCOInfo/COInit. }
   TLandrixGaebXmlCOInfoCOInit = (gxcoicoiNone, gxcoicoiUnrecognized, gxcoicoiOwner,
     gxcoicoiContractor);
@@ -293,6 +298,15 @@ function LandrixGaebXmlBoQBkdnTypeFromText(const AText: TLandrixGaebString): TLa
 { Code text of a tgBoQBkdnType value ('' for the first two members). DE: Codetext eines
   tgBoQBkdnType-Werts ('' fuer die ersten beiden Elemente). }
 function LandrixGaebXmlBoQBkdnTypeToText(AValue: TLandrixGaebXmlBoQBkdnType): TLandrixGaebString;
+
+{ Enumeration value of a tgBoQQD/CtlgAttachment/Attachment/Type code ('' -> first member, unknown
+  code -> second). DE: Aufzaehlungswert eines tgBoQQD/CtlgAttachment/Attachment/Type-Codes ('' ->
+  erstes Element, unbekannter Code -> zweites). }
+function LandrixGaebXmlBoQQDAttachmentTypeFromText(const AText: TLandrixGaebString): TLandrixGaebXmlBoQQDAttachmentType;
+{ Code text of a tgBoQQD/CtlgAttachment/Attachment/Type value ('' for the first two members). DE:
+  Codetext eines tgBoQQD/CtlgAttachment/Attachment/Type-Werts ('' fuer die ersten beiden Elemente).
+  }
+function LandrixGaebXmlBoQQDAttachmentTypeToText(AValue: TLandrixGaebXmlBoQQDAttachmentType): TLandrixGaebString;
 
 { Enumeration value of a tgCOInfo/COInit code ('' -> first member, unknown code -> second). DE:
   Aufzaehlungswert eines tgCOInfo/COInit-Codes ('' -> erstes Element, unbekannter Code -> zweites).
@@ -617,6 +631,8 @@ const
     'top');
   BoQBkdnTypeCodes: array[TLandrixGaebXmlBoQBkdnType] of TLandrixXmlUtf8 = ('', '', 'Lot',
     'BoQLevel', 'Item', 'Index');
+  BoQQDAttachmentTypeCodes: array[TLandrixGaebXmlBoQQDAttachmentType] of TLandrixXmlUtf8 = ('', '',
+    'jpeg', 'gif', 'png', 'jpg', 'bmp', 'pdf');
   COInfoCOInitCodes: array[TLandrixGaebXmlCOInfoCOInit] of TLandrixXmlUtf8 = ('', '', 'Owner',
     'Contractor');
   COPhaseCodes: array[TLandrixGaebXmlCOPhase] of TLandrixXmlUtf8 = ('', '', 'CallChangOrder',
@@ -775,6 +791,16 @@ end;
 function LandrixGaebXmlBoQBkdnTypeToText(AValue: TLandrixGaebXmlBoQBkdnType): TLandrixGaebString;
 begin
   Result := LandrixXmlUtf8ToWide(BoQBkdnTypeCodes[AValue]);
+end;
+
+function LandrixGaebXmlBoQQDAttachmentTypeFromText(const AText: TLandrixGaebString): TLandrixGaebXmlBoQQDAttachmentType;
+begin
+  Result := TLandrixGaebXmlBoQQDAttachmentType(CodeIndex(AText, BoQQDAttachmentTypeCodes));
+end;
+
+function LandrixGaebXmlBoQQDAttachmentTypeToText(AValue: TLandrixGaebXmlBoQQDAttachmentType): TLandrixGaebString;
+begin
+  Result := LandrixXmlUtf8ToWide(BoQQDAttachmentTypeCodes[AValue]);
 end;
 
 function LandrixGaebXmlCOInfoCOInitFromText(const AText: TLandrixGaebString): TLandrixGaebXmlCOInfoCOInit;

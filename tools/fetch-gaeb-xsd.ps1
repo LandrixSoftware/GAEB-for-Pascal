@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
   Downloads the official GAEB DA XML schemas for the bill of quantities
-  phases (DA 80 to 87) from gaeb.de into a folder of your choice, for
+  phases (DA 80 to 87) and the quantity determination (DA 31) from gaeb.de
+  into a folder of your choice, for
   LandrixGaebXmlXsd (TLandrixGaebXmlXsdSchemas.Create(Folder)).
 
 .DESCRIPTION
@@ -16,12 +17,15 @@
     3.2 (2013-10)  Leistungsverzeichnis.zip
     3.3 (2021-05)  2021-05_Leistungsverzeichnis.zip
     3.4 (2026-09)  2026-09_Leistungsverzeichnis.zip
+    DA 31          Mengenermittlung_3.2_2013-10.zip, 2021-05_Mengenermittlung.zip,
+                   2023-01_Mengenermittlung.zip (into XML-3.3-2023-01/) and
+                   2026-09_Mengenermittlung.zip
     3.1 (2007-11)  the packages X81-X83/X85-X88 and X84, both into
                    XML-3.1-2007-11/ (the X84 package has no xml.xsd and
                    xmldsig-core-schema.xsd of its own)
     3.1 (2009-12)  the packages X81-X83/X85-X87 and X84, both into
                    XML-3.1-2009-12/
-  GAEB no longer offers 3.3 edition 2019-11 and 3.0 (2004-07); copy those
+  GAEB no longer offers 3.3 edition 2019-11 (DA 31 included) and 3.0 (2004-07); copy those
   schemas into the folder yourself if you need them (3.0: GAEB_DA_XML.xsd
   with its xml.xsd and xmldsig-core-schema.xsd in a folder of its own).
 
@@ -41,6 +45,15 @@ $Packages = @(
      Url = 'https://www.gaeb.de/wp-content/uploads/2021/06/2021-05_Leistungsverzeichnis.zip' },
   @{ Name = 'XML-3.4-2026-09'; Edition = '3.4_2026-09'
      Url = 'https://www.gaeb.de/wp-content/uploads/2026/12/2026-09_Leistungsverzeichnis.zip' },
+  # DA 31: the files of one context of tools/schema/manifest.json
+  @{ Name = 'XML-3.2-2013-10'; Context = '3.2-2013-10-31'
+     Url = 'https://www.gaeb.de/wp-content/uploads/2019/04/Mengenermittlung_3.2_2013-10.zip' },
+  @{ Name = 'XML-3.3-2021-05'; Context = '3.3-2021-05-31'
+     Url = 'https://www.gaeb.de/wp-content/uploads/2021/06/2021-05_Mengenermittlung.zip' },
+  @{ Name = 'XML-3.3-2023-01'; Context = '3.3-2023-01-31'
+     Url = 'https://www.gaeb.de/wp-content/uploads/2023/09/2023-01_Mengenermittlung.zip' },
+  @{ Name = 'XML-3.4-2026-09'; Context = '3.4-2026-09-31'
+     Url = 'https://www.gaeb.de/wp-content/uploads/2026/12/2026-09_Mengenermittlung.zip' },
   # 3.1: schema sets of tools/schema/manifest.json (validationSets); Next =
   # the package also holds xml.xsd and xmldsig-core-schema.xsd
   @{ Name = 'XML-3.1-2007-11'; Set = '3.1-2007-11'; Next = $true
@@ -56,8 +69,12 @@ $Packages = @(
 # the official checksums of the published targets
 $manifest = Get-Content -Raw -Encoding utf8 (Join-Path $Root 'tools/schema/manifest.json') | ConvertFrom-Json
 $official = @{}
+$contexts = @{}
 foreach ($ctx in $manifest.contexts) {
   if (-not $ctx.publish) { continue }
+  $contexts[$ctx.id] = $ctx
+  # DA 31 comes in packages of its own
+  if ($ctx.phase -eq '31') { continue }
   foreach ($p in $ctx.files.PSObject.Properties) { $official[$p.Name] = $p.Value }
 }
 $sets = @{}
@@ -113,6 +130,23 @@ try {
           continue
         }
         Copy-Checked $found[0].FullName (Join-Path $target $n)
+      }
+      continue
+    }
+    if ($pkg.Context) {
+      # the quantity determination: its schema and the library schema
+      $ctx = $contexts[$pkg.Context]
+      if (-not $ctx) { throw "context $($pkg.Context) not in tools/schema/manifest.json" }
+      foreach ($p in $ctx.files.PSObject.Properties) {
+        $found = @(Get-ChildItem -Recurse -File $unpacked | Where-Object { $_.Name -eq $p.Name })
+        if ($found.Count -ne 1) { throw "$($pkg.Url) holds $($p.Name) $($found.Count) time(s)" }
+        $hash = (Get-FileHash -Algorithm SHA256 $found[0].FullName).Hash.ToLower()
+        if ($hash -ne $p.Value) {
+          Write-Host "DIFFERS  $($p.Name) ($($pkg.Context))" -ForegroundColor Red
+          $bad++
+          continue
+        }
+        Copy-Checked $found[0].FullName (Join-Path $target $p.Name)
       }
       continue
     }

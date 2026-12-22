@@ -3,8 +3,8 @@
 target (plan, phase 1 step 9), derived from the context descriptions of
 extract-gaeb-xsd.py (tools/schema/out/<context>.json):
 
-  tests/data/coverage/<context>-minimal.x8n   only what the schema requires
-  tests/data/coverage/<context>-full-<k>.x8n  every optional element and
+  tests/data/coverage/<context>-minimal.x<dp>  only what the schema requires
+  tests/data/coverage/<context>-full-<k>.x<dp> every optional element and
                                               attribute; document k starts
                                               every choice at alternative k
                                               (each further visit takes the
@@ -41,6 +41,8 @@ OUT = os.path.join(ROOT, "tests", "data", "coverage")
 
 CONTEXTS = ["%s-%s" % (e, p) for e in ("3.2-2013-10", "3.3-2019-11", "3.3-2021-05", "3.4-2026-09")
             for p in ("80", "81", "82", "83", "84", "85", "86", "87")]
+# the quantity determination X31 (root type tgGAEBQD)
+CONTEXTS += ["%s-31" % e for e in ("3.2-2013-10", "3.3-2019-11", "3.3-2021-05", "3.3-2023-01", "3.4-2026-09")]
 
 # deepest nesting of elements; below it only required content
 MAX_DEPTH = 24
@@ -48,7 +50,7 @@ MAX_DEPTH = 24
 # grow too fast); the structure of the bill of quantities twice, so that a
 # category holds items
 MAX_NESTING = 1
-NESTING = {"tgBoQBody": 2, "tgBoQCtgy": 2}
+NESTING = {"tgBoQBody": 2, "tgBoQCtgy": 2, "tgBoQBodyQD": 2, "tgBoQCtgyQD": 2}
 # repeated particles are written twice down to this depth, else once
 REPEAT_DEPTH = 0
 # full documents per context: document k starts every choice at

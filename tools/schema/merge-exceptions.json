@@ -5,6 +5,16 @@
    "decision": "widen",
    "elements": {"Description": "tgPerfDescription"},
    "reason": "3.2 uses tgDescription; from 3.3 on tgPerfDescription, which is tgDescription plus CtlgAssign."
+  },
+  "tgGAEBQD": {
+   "decision": "widen",
+   "elements": {"GAEBInfo": "tgGAEBInfo"},
+   "reason": "X31 uses tgGAEBInfo up to 3.3 2021-05; from 3.3 2023-01 on tgGAEBInfoQD, the same elements with an own type for VersDate."
+  },
+  "tgQtyDetermination": {
+   "decision": "widen",
+   "elements": {"QtyDetermInfo": "tgQtyDetermInfo"},
+   "reason": "X31 3.2 uses tgQtyDetermInfo; from 3.3 on an anonymous extension of it that adds nothing."
   }
  }
 }

@@ -26,7 +26,8 @@ Write(Diags.ToText);
 
 Die Stufen 2 und 3 decken GAEB DA XML 3.2, 3.3 und 3.4 ab; für eine Datei in 3.0 oder 3.1 lösen sie
 `ELandrixGaebError` aus, statt `False` zu liefern: die Datei gegen ihr eigenes XSD prüfen oder die
-Konvertierung prüfen.
+Konvertierung prüfen. Für eine Mengenermittlung (X31, seit 1.7) gibt es Stufe 2 und die Prüfung
+gegen die Originalschemas; Fachregeln und Paarregeln gibt es dafür nicht.
 
 Das Beispiel [CheckGaeb](../../examples/CheckGaeb/CheckGaeb.dpr) führt alle Stufen aus und mit
 einer zweiten Datei die Paarregeln; mit `-xsd=<Ordner>` auch die Prüfung gegen die
@@ -46,7 +47,8 @@ pwsh tools/fetch-gaeb-xsd.ps1 -Folder C:\GAEB\Schemas
 ```
 
 Das Skript holt die Pakete für GAEB DA XML 3.2 (2013-10), 3.3 (2021-05), 3.4 (2026-09) und 3.1
-(2007-11 und 2009-12) und prüft jede Datei gegen die SHA-256, die die Bibliothek kennt. Die Ausgabe 2019-11 von
+(2007-11 und 2009-12), dazu die Pakete der Mengenermittlung (X31: 3.2, 3.3 2021-05 und 2023-01,
+3.4), und prüft jede Datei gegen die SHA-256, die die Bibliothek kennt. Die Ausgabe 2019-11 von
 3.3 und 3.0 (2004-07) bietet der GAEB nicht mehr an; wer sie braucht, legt die Schemas selbst in
 den Ordner (3.0: `GAEB_DA_XML.xsd` mit seiner `xml.xsd` und `xmldsig-core-schema.xsd` in einem
 eigenen Ordner).

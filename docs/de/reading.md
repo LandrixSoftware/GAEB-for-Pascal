@@ -354,3 +354,49 @@ GAEB DA 2000 meldet sie zusätzlich den Kopf wie gefunden: `SourceVersion` (1.0,
 `SourcePhase` (DP, auch für Phasen ohne XML-Gegenstück) und `SourceCharset` (`Zeichensatz`), für
 GAEB 90 `SourceVersion` (`VERSDTA`) und `SourcePhase` (`DP`) des Satzes `00`. `Target` bleibt
 leer, es beschreibt nur GAEB DA XML. GAEB DA 2000 und GAEB 90 lesen: siehe oben.
+
+## Mengenermittlung (X31)
+
+Seit 1.7 wird die Mengenermittlung (Austauschphase 31, Dateien `.x31`) in ein eigenes
+Syntaxmodell gelesen: `LandrixGaebXmlReadQDFile`, `LandrixGaebXmlReadQDStream` und
+`LandrixGaebXmlReadQDBuffer` (Unit `LandrixGaebXmlReader`) liefern ein `TLandrixGaebXmlGAEBQD`.
+Gelesen werden GAEB DA XML 3.2 (2013-10), 3.3 (2019-11, 2021-05, 2023-01) und 3.4 (2026-09);
+`LandrixGaebTargetIsSupportedQD` beantwortet das für ein Ziel.
+
+```pascal
+procedure Rows(ABody: TLandrixGaebXmlBoQBodyQD);
+var
+  I, J: Integer;
+  Item: TLandrixGaebXmlItemQD;
+begin
+  { ein Bereich enthält Bereiche oder eine Positionsliste }
+  for I := 0 to ABody.BoQCtgy.Count - 1 do
+    Rows(ABody.BoQCtgy[I].BoQBody);
+  if ABody.HasItemlist then
+    for I := 0 to ABody.Itemlist.Item.Count - 1 do
+    begin
+      Item := ABody.Itemlist.Item[I];
+      for J := 0 to Item.QtyDeterm.QDetermItem.Count - 1 do
+        WriteLn(string(Item.RNoPart), ': ', string(Item.QtyDeterm.QDetermItem[J].QTakeoff.Row));
+    end;
+end;
+
+Doc := LandrixGaebXmlReadQDFile('aufmass.x31', Diags, 0, Det);
+try
+  { Doc.QtyDeterm.QtyDetermInfo.MethodDescription: REB23003-1979 oder REB23003-2009 }
+  Rows(Doc.QtyDeterm.BoQ.BoQBody);
+finally
+  Doc.Free;
+end;
+```
+
+Das Dokument verweist auf ein Leistungsverzeichnis und enthält es nicht: `QtyDeterm.BoQ`
+wiederholt die Gliederung (`BoQBkdn`), die Bereiche und die Positionen mit ihrem `RNoPart`, und
+eine Position trägt ihre Aufmaßzeilen, sofern sie welche hat (`QTakeoff/@Row`, 80 Zeichen im Aufbau der REB-VB 23.003).
+Die Zeilen bleiben Text; die Bibliothek rechnet sie nicht aus. `CtlgAttachment/Attachment/Data`
+bleibt, wie es in der Datei steht (`TLandrixXmlUtf8`), und wird nicht dekodiert.
+
+Das Modell des Leistungsverzeichnisses und die Fassade lesen diese Dateien nicht:
+`LandrixGaebXmlReadFile` und `TLandrixGaebBillOfQuantities.LoadFromFile` lösen
+`ELandrixGaebError` aus und nennen die Funktionen oben; ebenso weist `LandrixGaebXmlReadQDFile`
+ein Leistungsverzeichnis ab.

@@ -345,3 +345,49 @@ For GAEB DA 2000 it also reports the header as found: `SourceVersion` (1.0, 1.1,
 (`Zeichensatz`); for GAEB 90 `SourceVersion` (`VERSDTA`) and `SourcePhase` (`DP`) of record
 `00`. `Target` stays empty, it describes GAEB DA XML only. Reading GAEB DA 2000 and GAEB 90:
 see above.
+
+## Quantity determination (X31)
+
+From 1.7 the quantity determination (exchange phase 31, files `.x31`) is read into a syntax
+model of its own: `LandrixGaebXmlReadQDFile`, `LandrixGaebXmlReadQDStream` and
+`LandrixGaebXmlReadQDBuffer` (unit `LandrixGaebXmlReader`) return a `TLandrixGaebXmlGAEBQD`.
+Read are GAEB DA XML 3.2 (2013-10), 3.3 (2019-11, 2021-05, 2023-01) and 3.4 (2026-09);
+`LandrixGaebTargetIsSupportedQD` answers for a target.
+
+```pascal
+procedure Rows(ABody: TLandrixGaebXmlBoQBodyQD);
+var
+  I, J: Integer;
+  Item: TLandrixGaebXmlItemQD;
+begin
+  { a body holds categories or an item list }
+  for I := 0 to ABody.BoQCtgy.Count - 1 do
+    Rows(ABody.BoQCtgy[I].BoQBody);
+  if ABody.HasItemlist then
+    for I := 0 to ABody.Itemlist.Item.Count - 1 do
+    begin
+      Item := ABody.Itemlist.Item[I];
+      for J := 0 to Item.QtyDeterm.QDetermItem.Count - 1 do
+        WriteLn(string(Item.RNoPart), ': ', string(Item.QtyDeterm.QDetermItem[J].QTakeoff.Row));
+    end;
+end;
+
+Doc := LandrixGaebXmlReadQDFile('takeoff.x31', Diags, 0, Det);
+try
+  { Doc.QtyDeterm.QtyDetermInfo.MethodDescription: REB23003-1979 or REB23003-2009 }
+  Rows(Doc.QtyDeterm.BoQ.BoQBody);
+finally
+  Doc.Free;
+end;
+```
+
+The document refers to a bill of quantities and does not contain it: `QtyDeterm.BoQ` repeats
+the breakdown (`BoQBkdn`), the categories and the items with their `RNoPart`, and an item
+holds its take-off rows, if it has any (`QTakeoff/@Row`, 80 characters in the layout of REB-VB 23.003). The
+rows are kept as text; the library does not evaluate them. `CtlgAttachment/Attachment/Data` is
+kept as it stands in the file (`TLandrixXmlUtf8`), not decoded.
+
+The model of the bill of quantities and the facade do not read these files:
+`LandrixGaebXmlReadFile` and `TLandrixGaebBillOfQuantities.LoadFromFile` raise
+`ELandrixGaebError` and name the functions above; in the same way `LandrixGaebXmlReadQDFile`
+rejects a bill of quantities.

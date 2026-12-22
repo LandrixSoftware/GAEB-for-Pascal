@@ -124,6 +124,49 @@ begin
   Result := (A.Version = B.Version) and (A.Edition = B.Edition) and (A.Phase = B.Phase);
 end;
 
+{ RoundTrip for a quantity determination (X31), which has a model of its
+  own. }
+procedure RoundTripQD(const ASource: TLandrixXmlUtf8; ADiffs: TStrings; out AReadLosses, AWriteLosses,
+  AKeptTexts, ADroppedTexts, ASkippedTexts: Integer);
+var
+  A, B: TLandrixGaebXmlGAEBQD;
+  Det, Det2: TLandrixGaebDetection;
+  W: TLandrixGaebTarget;
+  Options: TLandrixGaebXmlWriteOptions;
+  Output: TLandrixXmlUtf8;
+  Diags: TLandrixGaebDiagnostics;
+begin
+  Options := LandrixGaebXmlDefaultWriteOptions;
+  Options.Mode := gwmBestEffort;
+  Options.Check := False;
+  Diags := TLandrixGaebDiagnostics.Create;
+  A := nil;
+  B := nil;
+  try
+    A := LandrixGaebXmlReadQDBuffer(Pointer(ASource), Integer(Length(ASource)), Diags, Det);
+    AReadLosses := Problems(Diags);
+    AKeptTexts := KeptTexts(Diags);
+    Diags.Clear;
+    W := Det.Target;
+    if not LandrixGaebTargetIsSupportedQD(W, True) then
+      W := LandrixGaebTarget(gv33, ge2021_05, gp31);
+    Output := LandrixGaebXmlWriteQDUtf8(A, W, Options, Diags);
+    ADroppedTexts := DroppedTexts(Diags);
+    AWriteLosses := Problems(Diags) - ADroppedTexts;
+    B := LandrixGaebXmlReadQDBuffer(Pointer(Output), Integer(Length(Output)), nil, Det2);
+    if not SameTarget(Det2.Target, W) then
+      ADiffs.Add('/GAEB (target of the output)')
+    else if not SameTarget(W, Det.Target) then
+      { 3.3/2019-11 written as 2021-05: VersDate is the one of the target }
+      B.GAEBInfo.VersDate := A.GAEBInfo.VersDate;
+    CompareGaebModelsQDSkipText(A, B, ADiffs, ASkippedTexts);
+  finally
+    B.Free;
+    A.Free;
+    Diags.Free;
+  end;
+end;
+
 { Reads ASource, writes it (best effort, without the check: also invalid
   files go through), reads the output again and compares both models.
   Model equality alone does not show that the input was kept: AReadLosses
@@ -139,7 +182,14 @@ var
   Options: TLandrixGaebXmlWriteOptions;
   Output: TLandrixXmlUtf8;
   Diags: TLandrixGaebDiagnostics;
+  Det: TLandrixGaebDetection;
 begin
+  Det := LandrixGaebDetectBuffer(Pointer(ASource), Integer(Length(ASource)), False, nil);
+  if Det.Accepted and (Det.Format = gfXml) and (Det.Target.Phase = gp31) then
+  begin
+    RoundTripQD(ASource, ADiffs, AReadLosses, AWriteLosses, AKeptTexts, ADroppedTexts, ASkippedTexts);
+    Exit;
+  end;
   Options := LandrixGaebXmlDefaultWriteOptions;
   Options.Mode := gwmBestEffort;
   Options.Check := False;
@@ -373,8 +423,10 @@ begin
         Continue;
       Source := ReadFileBytes(Files[I]);
       Det := LandrixGaebDetectBuffer(Pointer(Source), Integer(Length(Source)), False, nil);
-      if not Det.Accepted or (Det.Format <> gfXml) or not LandrixGaebTargetIsSupported(Det.Target, False) or
-        not (Det.Target.Phase in [gp80, gp81, gp82, gp83, gp84, gp85, gp86, gp87]) or not (Det.Target.Version in [gv32, gv33]) then
+      if not Det.Accepted or (Det.Format <> gfXml) or
+        not (LandrixGaebTargetIsSupported(Det.Target, False) or LandrixGaebTargetIsSupportedQD(Det.Target, False)) or
+        not (Det.Target.Phase in [gp31, gp80, gp81, gp82, gp83, gp84, gp85, gp86, gp87]) or
+        not (Det.Target.Version in [gv32, gv33]) then
         Continue;
       Inc(Compared);
       Diffs.Clear;

@@ -66,8 +66,11 @@ uses
   LandrixGaebTestFramework;
 
 const
-  { the published targets of the model: four editions, eight phases (80 to 87) }
-  TargetCount = 32;
+  { the published targets of the model: four editions with eight phases
+    (80 to 87) for the bill of quantities, then five editions of the
+    quantity determination (31) }
+  BillTargetCount = 32;
+  TargetCount = BillTargetCount + 5;
 
 var
   Schemas: array[0..TargetCount - 1] of TLandrixXmlXsdSchemaSet;
@@ -84,6 +87,18 @@ function TargetOf(AIndex: Integer): TLandrixGaebTarget;
 const
   Phases: array[0..7] of TLandrixGaebPhase = (gp80, gp81, gp82, gp83, gp84, gp85, gp86, gp87);
 begin
+  if AIndex >= BillTargetCount then
+  begin
+    case AIndex - BillTargetCount of
+      0: Result := LandrixGaebTarget(gv32, ge2013_10, gp31);
+      1: Result := LandrixGaebTarget(gv33, ge2019_11, gp31);
+      2: Result := LandrixGaebTarget(gv33, ge2021_05, gp31);
+      3: Result := LandrixGaebTarget(gv33, ge2023_01, gp31);
+    else
+      Result := LandrixGaebTarget(gv34, ge2026_09, gp31);
+    end;
+    Exit;
+  end;
   case AIndex div 8 of
     0: Result := LandrixGaebTarget(gv32, ge2013_10, Phases[AIndex mod 8]);
     1: Result := LandrixGaebTarget(gv33, ge2019_11, Phases[AIndex mod 8]);
@@ -359,6 +374,52 @@ begin
   end;
 end;
 
+{ True if the target is written by the model of its root. }
+function Writable(AIndex: Integer): Boolean;
+begin
+  if AIndex >= BillTargetCount then
+    Result := LandrixGaebTargetIsSupportedQD(TargetOf(AIndex), True)
+  else
+    Result := LandrixGaebTargetIsSupported(TargetOf(AIndex), True);
+end;
+
+{ The target of 3.3/2021-05 with the phase of target AIndex. }
+function As2021(AIndex: Integer): Integer;
+begin
+  if AIndex >= BillTargetCount then
+    Result := BillTargetCount + 2
+  else
+    Result := 16 + AIndex mod 8;
+end;
+
+{ Reads ASource with the model of the root of target AIndex and writes it
+  for that target. }
+function Rewrite(const ASource: TLandrixXmlUtf8; AIndex: Integer): TLandrixXmlUtf8;
+var
+  G: TLandrixGaebXmlGAEB;
+  Q: TLandrixGaebXmlGAEBQD;
+  Det: TLandrixGaebDetection;
+begin
+  if AIndex >= BillTargetCount then
+  begin
+    Q := LandrixGaebXmlReadQDBuffer(Pointer(ASource), Integer(Length(ASource)), nil, Det);
+    try
+      Result := LandrixGaebXmlWriteQDUtf8(Q, TargetOf(AIndex), LandrixGaebXmlDefaultWriteOptions, nil);
+    finally
+      Q.Free;
+    end;
+  end
+  else
+  begin
+    G := LandrixGaebXmlReadBuffer(Pointer(ASource), Integer(Length(ASource)), nil, Det);
+    try
+      Result := LandrixGaebXmlWriteUtf8(G, TargetOf(AIndex), LandrixGaebXmlDefaultWriteOptions, nil);
+    finally
+      G.Free;
+    end;
+  end;
+end;
+
 function TargetOfSource(const ASource: TLandrixXmlUtf8): Integer;
 var
   Det: TLandrixGaebDetection;
@@ -483,8 +544,6 @@ var
   Files: TStringList;
   I, T, W: Integer;
   Source, Output: TLandrixXmlUtf8;
-  G: TLandrixGaebXmlGAEB;
-  Det: TLandrixGaebDetection;
   Name, XsdError: string;
 begin
   if not HaveSchemas then
@@ -497,17 +556,12 @@ begin
     begin
       Name := ExtractFileName(Files[I]);
       Source := ReadFileBytes(Files[I]);
-      G := LandrixGaebXmlReadBuffer(Pointer(Source), Integer(Length(Source)), nil, Det);
-      try
-        T := TargetIndex(Det.Target);
-        W := T;
-        if not LandrixGaebTargetIsSupported(Det.Target, True) then
-          W := TargetIndex(LandrixGaebTarget(gv33, ge2021_05, Det.Target.Phase));
-        Output := LandrixGaebXmlWriteUtf8(G, TargetOf(W), LandrixGaebXmlDefaultWriteOptions, nil);
-        Check(XsdValid(Output, W, XsdError), Name + ' written for ' + TargetName(W) + ': XSD ' + XsdError);
-      finally
-        G.Free;
-      end;
+      T := TargetOfSource(Source);
+      W := T;
+      if not Writable(T) then
+        W := As2021(T);
+      Output := Rewrite(Source, W);
+      Check(XsdValid(Output, W, XsdError), Name + ' written for ' + TargetName(W) + ': XSD ' + XsdError);
     end;
   finally
     Files.Free;
@@ -757,8 +811,6 @@ var
   Source, Output: TLandrixXmlUtf8;
   XsdError, FirstFailure: string;
   XsdOk, CheckOk: Boolean;
-  G: TLandrixGaebXmlGAEB;
-  Det: TLandrixGaebDetection;
 begin
   if not HaveSchemas then
     Exit;
@@ -809,24 +861,14 @@ begin
       { a valid 3.2 file converted to 3.3/2021-05 stays valid }
       if XsdOk and (TargetOf(T).Version = gv32) then
       begin
-        G := LandrixGaebXmlReadBuffer(Pointer(Source), Integer(Length(Source)), nil, Det);
-        try
-          Output := LandrixGaebXmlWriteUtf8(G, TargetOf(T + 16), LandrixGaebXmlDefaultWriteOptions, nil);
-        finally
-          G.Free;
-        end;
+        Output := Rewrite(Source, As2021(T));
         Inc(Converted);
-        if XsdValid(Output, T + 16, XsdError) then
+        if XsdValid(Output, As2021(T), XsdError) then
           Inc(ConvertedValid);
       end;
-      if XsdOk and LandrixGaebTargetIsSupported(TargetOf(T), True) then
+      if XsdOk and Writable(T) then
       begin
-        G := LandrixGaebXmlReadBuffer(Pointer(Source), Integer(Length(Source)), nil, Det);
-        try
-          Output := LandrixGaebXmlWriteUtf8(G, TargetOf(T), LandrixGaebXmlDefaultWriteOptions, nil);
-        finally
-          G.Free;
-        end;
+        Output := Rewrite(Source, T);
         Inc(Written);
         if XsdValid(Output, T, XsdError) then
           Inc(WrittenValid);
@@ -886,6 +928,7 @@ procedure TestApiModel;
 var
   Source: TLandrixXmlUtf8;
   G: TLandrixGaebXmlGAEB;
+  Q: TLandrixGaebXmlGAEBQD;
   Det: TLandrixGaebDetection;
   Diags: TLandrixGaebDiagnostics;
   Bill: TLandrixGaebBillOfQuantities;
@@ -914,6 +957,34 @@ begin
         Diags.ToText);
     finally
       Bill.Free;
+    end;
+    Source := ReadFileBytes(DataDir('coverage') + '3.3-2021-05-31-full-01.x31');
+    Q := LandrixGaebXmlReadQDBuffer(Pointer(Source), Integer(Length(Source)), nil, Det);
+    try
+      Diags.Clear;
+      Check(LandrixGaebXmlXsdValidateModelQD(ApiSchemasOf, Q, Det.Target, Diags),
+        'the model of a quantity determination written again is valid: ' + Diags.ToText);
+      Diags.Clear;
+      Check(LandrixGaebXmlXsdValidateModelQD(ApiSchemasOf, Q, LandrixGaebTarget(gv34, ge2026_09, gp31), Diags),
+        'the same model written for 3.4 is valid: ' + Diags.ToText);
+      Raised := False;
+      try
+        LandrixGaebXmlXsdValidateModelQD(ApiSchemasOf, Q, LandrixGaebTarget(gv33, ge2021_05, gp83), nil);
+      except
+        on ELandrixGaebError do
+          Raised := True;
+      end;
+      Check(Raised, 'ValidateModelQD rejects a bill of quantities target');
+      Raised := False;
+      try
+        LandrixGaebXmlXsdValidateModelQD(ApiSchemasOf, Q, LandrixGaebTarget(gv33, ge2019_11, gp31), nil);
+      except
+        on ELandrixGaebError do
+          Raised := True;
+      end;
+      Check(Raised, 'ValidateModelQD rejects 3.3/2019-11, which is not written');
+    finally
+      Q.Free;
     end;
     Check(RaisesGaebError(ApiSchemasOf, LandrixGaebTarget(gv31, ge2009_12, gp88), ''),
       'a target without XSD validation raises');

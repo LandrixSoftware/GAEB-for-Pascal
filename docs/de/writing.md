@@ -98,3 +98,8 @@ Variable ändern, zurückzuweisen.
 `LandrixGaebXmlWriter`) schreiben ein `TLandrixGaebXmlGAEB` für ein Ziel;
 `LandrixGaebXmlWriteCollect` liefert die Ausgabe mit der Zahl der Fehler und Warnungen, statt für
 Befunde eine Ausnahme auszulösen.
+
+Eine Mengenermittlung (`TLandrixGaebXmlGAEBQD`, seit 1.7) schreiben
+`LandrixGaebXmlWriteQDFile`, `LandrixGaebXmlWriteQDStream`, `LandrixGaebXmlWriteQDUtf8` und
+`LandrixGaebXmlWriteQDCollect` für ein X31-Ziel: 3.2 (2013-10), 3.3 (2021-05 oder 2023-01) oder
+3.4 (2026-09). `LandrixGaebTargetIsSupportedQD(Target, True)` beantwortet das für ein Ziel.

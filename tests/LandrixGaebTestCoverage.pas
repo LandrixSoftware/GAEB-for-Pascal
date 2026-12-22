@@ -281,6 +281,51 @@ begin
   Differ('<a x="1"/>', '<a x="2"/>', 'attribute values');
 end;
 
+{ The same for a quantity determination (X31): check, read into
+  TLandrixGaebXmlGAEBQD, write. No business rules exist for X31. }
+procedure CheckDocumentQD(const AName: string);
+var
+  Source, Output: TLandrixXmlUtf8;
+  Diags: TLandrixGaebDiagnostics;
+  Det: TLandrixGaebDetection;
+  G: TLandrixGaebXmlGAEBQD;
+  Target: TLandrixGaebTarget;
+  Expected: TLandrixXmlUtf8;
+  Ok: Boolean;
+begin
+  Source := ReadFileBytes(CoverageDir + AName);
+  Diags := TLandrixGaebDiagnostics.Create;
+  G := nil;
+  try
+    Ok := LandrixGaebXmlCheckBuffer(Pointer(Source), Integer(Length(Source)), Diags, Det);
+    Check(Ok, AName + ' passes the check: ' + Diags.ToText);
+    Check(Det.Target.Phase = gp31, AName + ': detected as X31');
+    Check(LandrixGaebTargetIsSupportedQD(Det.Target, False), AName + ': target read');
+    Check(not LandrixGaebTargetIsSupported(Det.Target, False), AName + ': no bill of quantities target');
+    Diags.Clear;
+    G := LandrixGaebXmlReadQDBuffer(Pointer(Source), Integer(Length(Source)), Diags, Det);
+    CheckEquals(0, Integer(Diags.Count), AName + ': every element and attribute is in the model: ' + Diags.ToText);
+    { 3.3/2019-11 is read, not written: it goes to 2021-05 (same namespace) }
+    Target := Det.Target;
+    Expected := CanonicalXml(Source);
+    if not LandrixGaebTargetIsSupportedQD(Target, True) then
+    begin
+      Target := LandrixGaebTarget(gv33, ge2021_05, gp31);
+      Expected := ReplaceFirst(Expected, 'T 2019-11' + #10, 'T 2021-05' + #10);
+    end;
+    Diags.Clear;
+    Output := LandrixGaebXmlWriteQDUtf8(G, Target, LandrixGaebXmlDefaultWriteOptions, Diags);
+    CheckEquals(0, Problems(Diags), AName + ': written without warnings or errors: ' + Diags.ToText);
+    CheckEqualsStr('', FirstDifference(Expected, CanonicalXml(Output)),
+      AName + ': written unchanged');
+    Diags.Clear;
+    Check(LandrixGaebXmlCheckModelQD(G, Target, Diags), AName + ': model passes the check: ' + Diags.ToText);
+  finally
+    G.Free;
+    Diags.Free;
+  end;
+end;
+
 procedure TestDocuments;
 var
   SR: TSearchRec;
@@ -306,10 +351,111 @@ begin
   end;
 end;
 
+procedure TestDocumentsQD;
+var
+  SR: TSearchRec;
+  Names: TStringList;
+  I: Integer;
+begin
+  Names := TStringList.Create;
+  try
+    if FindFirst(CoverageDir + '*.x31', faAnyFile, SR) = 0 then
+    try
+      repeat
+        Names.Add(SR.Name);
+      until FindNext(SR) <> 0;
+    finally
+      FindClose(SR);
+    end;
+    Names.Sort;
+    CheckEquals(15, Names.Count, 'five X31 targets, one minimal and two full documents each');
+    for I := 0 to Names.Count - 1 do
+      CheckDocumentQD(Names[I]);
+  finally
+    Names.Free;
+  end;
+end;
+
+{ The entry points of one root reject the documents and targets of the
+  other with ELandrixGaebError. }
+procedure TestRootsApart;
+var
+  Source: TLandrixXmlUtf8;
+  Det: TLandrixGaebDetection;
+  G: TLandrixGaebXmlGAEB;
+  Q: TLandrixGaebXmlGAEBQD;
+  Raised: Boolean;
+begin
+  Source := ReadFileBytes(CoverageDir + '3.3-2021-05-31-minimal.x31');
+  Raised := False;
+  G := nil;
+  try
+    try
+      G := LandrixGaebXmlReadBuffer(Pointer(Source), Integer(Length(Source)), nil, Det);
+    except
+      on E: ELandrixGaebError do
+        Raised := True;
+    end;
+  finally
+    G.Free;
+  end;
+  Check(Raised, 'X31 is not read as a bill of quantities');
+  Source := ReadFileBytes(CoverageDir + '3.3-2021-05-83-minimal.x83');
+  Raised := False;
+  Q := nil;
+  try
+    try
+      Q := LandrixGaebXmlReadQDBuffer(Pointer(Source), Integer(Length(Source)), nil, Det);
+    except
+      on E: ELandrixGaebError do
+        Raised := True;
+    end;
+  finally
+    Q.Free;
+  end;
+  Check(Raised, 'X83 is not read as a quantity determination');
+  G := TLandrixGaebXmlGAEB.Create;
+  try
+    Raised := False;
+    try
+      LandrixGaebXmlWriteUtf8(G, LandrixGaebTarget(gv33, ge2021_05, gp31), LandrixGaebXmlDefaultWriteOptions, nil);
+    except
+      on E: ELandrixGaebError do
+        Raised := True;
+    end;
+    Check(Raised, 'a bill of quantities is not written as X31');
+  finally
+    G.Free;
+  end;
+  Q := TLandrixGaebXmlGAEBQD.Create;
+  try
+    Raised := False;
+    try
+      LandrixGaebXmlWriteQDUtf8(Q, LandrixGaebTarget(gv33, ge2021_05, gp83), LandrixGaebXmlDefaultWriteOptions, nil);
+    except
+      on E: ELandrixGaebError do
+        Raised := True;
+    end;
+    Check(Raised, 'a quantity determination is not written as X83');
+    Raised := False;
+    try
+      LandrixGaebXmlWriteQDUtf8(Q, LandrixGaebTarget(gv33, ge2019_11, gp31), LandrixGaebXmlDefaultWriteOptions, nil);
+    except
+      on E: ELandrixGaebError do
+        Raised := True;
+    end;
+    Check(Raised, 'X31 of 3.3/2019-11 is not written');
+  finally
+    Q.Free;
+  end;
+end;
+
 procedure Register;
 begin
   RegisterTest('Coverage.Canonical', TestCanonical);
   RegisterTest('Coverage.Documents', TestDocuments);
+  RegisterTest('Coverage.DocumentsQD', TestDocumentsQD);
+  RegisterTest('Coverage.RootsApart', TestRootsApart);
 end;
 
 end.

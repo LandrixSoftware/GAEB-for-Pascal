@@ -40,10 +40,15 @@ interface
 
 const
   { Number of entries. DE: Anzahl der Eintraege. }
-  LandrixGaebXsdSumCount = 36;
+  LandrixGaebXsdSumCount = 41;
 
   { File names, sorted. DE: Dateinamen, sortiert. }
-  LandrixGaebXsdSumNames: array[0..35] of string = (
+  LandrixGaebXsdSumNames: array[0..40] of string = (
+    'GAEB_DA_XML_31_3.2_2013-10.xsd',
+    'GAEB_DA_XML_31_3.3_2019-11.xsd',
+    'GAEB_DA_XML_31_3.3_2021-05.xsd',
+    'GAEB_DA_XML_31_3.3_2023-01.xsd',
+    'GAEB_DA_XML_31_3.4_2026-09.xsd',
     'GAEB_DA_XML_80_3.2_2013-10.xsd',
     'GAEB_DA_XML_80_3.3_2019-11.xsd',
     'GAEB_DA_XML_80_3.3_2021-05.xsd',
@@ -84,7 +89,12 @@ const
 
   { SHA-256 in lower case hex, same order. DE: SHA-256 als Hex in
     Kleinbuchstaben, gleiche Reihenfolge. }
-  LandrixGaebXsdSumValues: array[0..35] of string = (
+  LandrixGaebXsdSumValues: array[0..40] of string = (
+    '5d9030525bdd99b33be43b6664566e0da01d48f502c1b3af6b8fef4dd0defbba',
+    '133ff88e6a7c1ab27041e03f7067f8b7c80ae338a81114ca66107a49cba5e104',
+    'bbe4c1a21b22ff99b23ee0190a44b89fb1c5f29f7f04f0fe637091ebaa59fda5',
+    '179b9d8c9a93145af63298270e44c2d1ae820bb850edd0ba284d5b7cbef01b56',
+    '00dab2605d7accad816a4c9001044c7af53a4150532511fd3556e858fa5481fc',
     '8a18d58d77cae60b1fcf04c2c0045cf05d1d132f039d369c70d40a2b07728559',
     'daf5500a018b530001e9966b57914f99e711c93da60091ffedc9c9378b9a6e28',
     'd8b1bda0a48725838aabae34333a2dfcf48edf3c05c764575e32622416bd2ff4',

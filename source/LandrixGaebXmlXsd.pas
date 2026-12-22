@@ -17,7 +17,9 @@
   TLandrixGaebXmlXsdSchemas takes them from a folder of the user (the
   official packages from gaeb.de unpacked into it; tools/fetch-gaeb-xsd.ps1
   downloads and verifies them). Targets: GAEB DA XML 3.2 (2013-10), 3.3
-  (2019-11, 2021-05) and 3.4 (2026-09), phases 80 to 87; for documents as they are read
+  (2019-11, 2021-05) and 3.4 (2026-09), phases 80 to 87, and the quantity
+  determination (phase 31) of 3.2 (2013-10), 3.3 (2019-11, 2021-05, 2023-01)
+  and 3.4 (2026-09); for documents as they are read
   (ValidateBuffer, ValidateStream, ValidateFile, ValidateTarget) also
   GAEB DA XML 3.0 (2004-07) and 3.1 (2007-11, 2009-12) in the phases the
   library reads. GAEB offers the 3.1 schemas on gaeb.de, not those of 3.0:
@@ -50,7 +52,9 @@
   Bibliothek: TLandrixGaebXmlXsdSchemas nimmt sie aus einem Ordner des
   Nutzers (die offiziellen Pakete von gaeb.de darin entpackt;
   tools/fetch-gaeb-xsd.ps1 laedt und prueft sie). Ziele: GAEB DA XML 3.2
-  (2013-10), 3.3 (2019-11, 2021-05) und 3.4 (2026-09), Phasen 80 bis 87; fuer Dokumente,
+  (2013-10), 3.3 (2019-11, 2021-05) und 3.4 (2026-09), Phasen 80 bis 87,
+  und die Mengenermittlung (Phase 31) von 3.2 (2013-10), 3.3 (2019-11,
+  2021-05, 2023-01) und 3.4 (2026-09); fuer Dokumente,
   wie sie gelesen werden (ValidateBuffer, ValidateStream, ValidateFile,
   ValidateTarget), auch GAEB DA XML 3.0 (2004-07) und 3.1 (2007-11,
   2009-12) in den Phasen, die die Bibliothek liest. Das GAEB bietet die
@@ -226,6 +230,12 @@ function LandrixGaebXmlXsdValidateTarget(ASchemas: TLandrixGaebXmlXsdSchemas; Bu
 function LandrixGaebXmlXsdValidateModel(ASchemas: TLandrixGaebXmlXsdSchemas; ADocument: TLandrixGaebXmlGAEB;
   const ATarget: TLandrixGaebTarget; ADiagnostics: TLandrixGaebDiagnostics): Boolean;
 
+{ As LandrixGaebXmlXsdValidateModel for a quantity determination (X31).
+  DE: Wie LandrixGaebXmlXsdValidateModel fuer eine Mengenermittlung (X31). }
+function LandrixGaebXmlXsdValidateModelQD(ASchemas: TLandrixGaebXmlXsdSchemas;
+  ADocument: TLandrixGaebXmlGAEBQD; const ATarget: TLandrixGaebTarget;
+  ADiagnostics: TLandrixGaebDiagnostics): Boolean;
+
 { Validates the bill as SaveToFile would write it (OutputTarget,
   WriteOptions without Check), before saving; it does not save. True if
   the output is valid and the writer would not abort in the mode of
@@ -254,9 +264,12 @@ uses
   LandrixGaebXmlXsdSums;
 
 const
-  { the published targets: four editions, eight phases; then one slot per
-    schema set of 3.0/3.1 (one schema for several phases) }
-  TargetSlots = 32;
+  { published targets of the bill of quantities (four editions with eight
+    phases each), then the quantity determination X31 (five editions), then
+    one slot per schema set of 3.0/3.1 (one schema for several phases) }
+  BillSlots = 32;
+  QDSlots = 5;
+  TargetSlots = BillSlots + QDSlots;
   SlotCount = TargetSlots + LandrixGaebXsdSetCount;
   MaxScanDepth = 8;
   { the attribute of links, skipped by the scan: a reparse point (junction,
@@ -345,7 +358,8 @@ begin
     end;
 end;
 
-{ 0..31 for the published targets, TargetSlots + set for 3.0/3.1, -1
+{ 0..31 for the published targets of the bill of quantities, 32..36 for
+  the quantity determination X31, TargetSlots + set for 3.0/3.1, -1
   otherwise. }
 function TargetSlot(const ATarget: TLandrixGaebTarget): Integer;
 var
@@ -357,6 +371,20 @@ begin
     E := SetOf(ATarget);
     if E >= 0 then
       Result := TargetSlots + E;
+    Exit;
+  end;
+  if ATarget.Phase = gp31 then
+  begin
+    if (ATarget.Version = gv32) and (ATarget.Edition = ge2013_10) then
+      Result := BillSlots
+    else if (ATarget.Version = gv33) and (ATarget.Edition = ge2019_11) then
+      Result := BillSlots + 1
+    else if (ATarget.Version = gv33) and (ATarget.Edition = ge2021_05) then
+      Result := BillSlots + 2
+    else if (ATarget.Version = gv33) and (ATarget.Edition = ge2023_01) then
+      Result := BillSlots + 3
+    else if (ATarget.Version = gv34) and (ATarget.Edition = ge2026_09) then
+      Result := BillSlots + 4;
     Exit;
   end;
   if (ATarget.Version = gv32) and (ATarget.Edition = ge2013_10) then
@@ -388,6 +416,18 @@ function SlotTarget(ASlot: Integer): TLandrixGaebTarget;
 const
   Phases: array[0..7] of TLandrixGaebPhase = (gp80, gp81, gp82, gp83, gp84, gp85, gp86, gp87);
 begin
+  if ASlot >= BillSlots then
+  begin
+    case ASlot - BillSlots of
+      0: Result := LandrixGaebTarget(gv32, ge2013_10, gp31);
+      1: Result := LandrixGaebTarget(gv33, ge2019_11, gp31);
+      2: Result := LandrixGaebTarget(gv33, ge2021_05, gp31);
+      3: Result := LandrixGaebTarget(gv33, ge2023_01, gp31);
+    else
+      Result := LandrixGaebTarget(gv34, ge2026_09, gp31);
+    end;
+    Exit;
+  end;
   case ASlot div 8 of
     0: Result := LandrixGaebTarget(gv32, ge2013_10, Phases[ASlot mod 8]);
     1: Result := LandrixGaebTarget(gv33, ge2019_11, Phases[ASlot mod 8]);
@@ -419,9 +459,15 @@ begin
     VersionText(ATarget) + '_' + EditionText(ATarget) + '.xsd';
 end;
 
+{ The Lib file the main schema of a target redefines. The X31 schema of
+  3.3, edition 2023-01, redefines the Lib of edition 2021-05 (its
+  xs:redefine names that file; there is no Lib of 2023-01). }
 function LibFileName(const ATarget: TLandrixGaebTarget): string;
 begin
-  Result := 'GAEB_DA_XML_Lib_' + VersionText(ATarget) + '_' + EditionText(ATarget) + '.xsd';
+  if (ATarget.Version = gv33) and (ATarget.Edition = ge2023_01) then
+    Result := 'GAEB_DA_XML_Lib_' + VersionText(ATarget) + '_2021-05.xsd'
+  else
+    Result := 'GAEB_DA_XML_Lib_' + VersionText(ATarget) + '_' + EditionText(ATarget) + '.xsd';
 end;
 
 { The main schema of a slot. }
@@ -1024,6 +1070,13 @@ begin
     raise ELandrixGaebError.Create(TargetText(ATarget) + ' is not supported for writing');
 end;
 
+{ The same for a quantity determination (X31). }
+procedure RejectUnwritableQD(const ATarget: TLandrixGaebTarget);
+begin
+  if not LandrixGaebTargetIsSupportedQD(ATarget, True) then
+    raise ELandrixGaebError.Create(TargetText(ATarget) + ' is not supported for writing');
+end;
+
 function LandrixGaebXmlXsdValidateModel(ASchemas: TLandrixGaebXmlXsdSchemas; ADocument: TLandrixGaebXmlGAEB;
   const ATarget: TLandrixGaebTarget; ADiagnostics: TLandrixGaebDiagnostics): Boolean;
 var
@@ -1043,6 +1096,30 @@ begin
   Options.Mode := gwmNormal;
   Options.Check := False;
   Output := LandrixGaebXmlWriteCollect(ADocument, ATarget, Options, ADiagnostics, Errors, Warnings);
+  Valid := ValidateLoaded(ASchemas, Pointer(Output), Length(Output), ATarget, ADiagnostics);
+  Result := Valid and (Errors = 0);
+end;
+
+function LandrixGaebXmlXsdValidateModelQD(ASchemas: TLandrixGaebXmlXsdSchemas;
+  ADocument: TLandrixGaebXmlGAEBQD; const ATarget: TLandrixGaebTarget;
+  ADiagnostics: TLandrixGaebDiagnostics): Boolean;
+var
+  Options: TLandrixGaebXmlWriteOptions;
+  Output: TLandrixXmlUtf8;
+  Errors, Warnings: Integer;
+  Valid: Boolean;
+begin
+  if ASchemas = nil then
+    raise ELandrixGaebError.Create('no schemas given');
+  if ADocument = nil then
+    raise ELandrixGaebError.Create('no document given');
+  RejectUnwritableQD(ATarget);
+  { load the schema first: a missing schema raises before any writing }
+  ASchemas.Schema(ATarget);
+  Options := LandrixGaebXmlDefaultWriteOptions;
+  Options.Mode := gwmNormal;
+  Options.Check := False;
+  Output := LandrixGaebXmlWriteQDCollect(ADocument, ATarget, Options, ADiagnostics, Errors, Warnings);
   Valid := ValidateLoaded(ASchemas, Pointer(Output), Length(Output), ATarget, ADiagnostics);
   Result := Valid and (Errors = 0);
 end;

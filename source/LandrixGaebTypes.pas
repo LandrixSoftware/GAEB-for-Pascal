@@ -428,18 +428,35 @@ function LandrixGaebTargetVersDate(const ATarget: TLandrixGaebTarget): TLandrixX
   phases 80 to 87; reading only, without content model check: 3.0 (2004-07)
   and 3.1 (2007-11, 2009-12), phases 81 to 86 (3.1/2009-12 also 87), into
   the same model. Writing: 3.2/2013-10, 3.3/2021-05 and 3.4/2026-09, phases
-  80 to 87. Other phases (time contracts, X31, invoices, beta phases),
-  DP 88, the trade phases of 3.1 and the 3.4 beta (2026-03) are detected
-  only.
+  80 to 87. The quantity determination X31 has its own model and its own
+  query (LandrixGaebTargetIsSupportedQD): this function stays False for
+  it. Other phases (time contracts, invoices, beta phases), DP 88, the
+  trade phases of 3.1 and the 3.4 beta (2026-03) are detected only.
   DE: True, wenn die Bibliothek das Ziel liest bzw. schreibt. Lesen (und
   Pruefung der Inhaltsmodelle): 3.2/2013-10, 3.3 (2019-11, 2021-05) und
   3.4/2026-09, Phasen 80 bis 87; nur Lesen, ohne Pruefung der
   Inhaltsmodelle: 3.0 (2004-07) und 3.1 (2007-11, 2009-12), Phasen 81 bis
   86 (3.1/2009-12 auch 87), in dasselbe Modell. Schreiben: 3.2/2013-10,
-  3.3/2021-05 und 3.4/2026-09, Phasen 80 bis 87. Andere Phasen
-  (Zeitvertraege, X31, Rechnungen, Beta-Phasen), DP 88, die Handelsphasen
-  von 3.1 und die Beta 3.4 (2026-03) werden nur erkannt. }
+  3.3/2021-05 und 3.4/2026-09, Phasen 80 bis 87. Die Mengenermittlung X31
+  hat ein eigenes Modell und eine eigene Abfrage
+  (LandrixGaebTargetIsSupportedQD): diese Funktion bleibt fuer sie False.
+  Andere Phasen (Zeitvertraege, Rechnungen, Beta-Phasen), DP 88, die
+  Handelsphasen von 3.1 und die Beta 3.4 (2026-03) werden nur erkannt. }
 function LandrixGaebTargetIsSupported(const ATarget: TLandrixGaebTarget;
+  AForWriting: Boolean): Boolean;
+{ True if the library reads or writes the target as a quantity
+  determination (X31, class TLandrixGaebXmlGAEBQD, entry points
+  LandrixGaebXmlReadQD... and LandrixGaebXmlWriteQD...). Reading and the
+  content model check: 3.2/2013-10, 3.3 (2019-11, 2021-05, 2023-01) and
+  3.4/2026-09. Writing: the same without 3.3/2019-11. False for every other
+  phase.
+  DE: True, wenn die Bibliothek das Ziel als Mengenermittlung liest bzw.
+  schreibt (X31, Klasse TLandrixGaebXmlGAEBQD, Einstiege
+  LandrixGaebXmlReadQD... und LandrixGaebXmlWriteQD...). Lesen und Pruefung
+  der Inhaltsmodelle: 3.2/2013-10, 3.3 (2019-11, 2021-05, 2023-01) und
+  3.4/2026-09. Schreiben: dieselben ohne 3.3/2019-11. False fuer jede
+  andere Phase. }
+function LandrixGaebTargetIsSupportedQD(const ATarget: TLandrixGaebTarget;
   AForWriting: Boolean): Boolean;
 
 implementation
@@ -1062,6 +1079,31 @@ begin
       else
         Result := False;
       end;
+  else
+    Result := False;
+  end;
+end;
+
+function LandrixGaebTargetIsSupportedQD(const ATarget: TLandrixGaebTarget;
+  AForWriting: Boolean): Boolean;
+begin
+  Result := False;
+  if ATarget.Phase <> gp31 then
+    Exit;
+  case ATarget.Version of
+    gv32:
+      Result := ATarget.Edition = ge2013_10;
+    gv33:
+      case ATarget.Edition of
+        ge2019_11:
+          Result := not AForWriting;
+        ge2021_05, ge2023_01:
+          Result := True;
+      else
+        Result := False;
+      end;
+    gv34:
+      Result := ATarget.Edition = ge2026_09;
   else
     Result := False;
   end;

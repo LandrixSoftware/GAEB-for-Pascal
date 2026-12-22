@@ -20,6 +20,12 @@ Only published contexts (3.2, 3.3, 3.4) make it into the units; members that
 exist only in unpublished contexts are left out (plan, decisions of
 21.10.2026).
 
+The contexts have one of two root types: tgGAEB (bill of quantities, DA 80
+to 87) and tgGAEBQD (quantity determination, DA 31). Each root gets a class
+tree of its own; types both use (addresses, catalogues, take-off rows) are
+one class. Reader, writer and comparison have entry points per root
+(ROOT_SUFFIX), and only classes a root reaches are written.
+
 Mapping (plan 7.1 to 7.4, decisions of 21.10.2026):
 - complex type          -> class TLandrixGaebXml<Name> (TLandrixGaebXmlNode);
                            single complex children are created on first
@@ -86,6 +92,17 @@ sizeof str val delete insert concat succ pred odd new dispose break continue hal
 elementname present isempty ispresent clear children items count add
 freeandnil hasvalue addvalue addnode getchildren fchildren haschildren
 """.split())
+
+# root types of the contexts and the suffix of their entry points
+# (LandrixGaebXmlRead<suffix>Buffer, LandrixGaebXmlWrite<suffix>Utf8, ...)
+ROOT_SUFFIX = {"tgGAEB": "", "tgGAEBQD": "QD"}
+# the query of LandrixGaebTypes that says whether a target of the root is
+# read or written
+ROOT_SUPPORTED = {"tgGAEB": "LandrixGaebTargetIsSupported", "tgGAEBQD": "LandrixGaebTargetIsSupportedQD"}
+
+# simple elements that hold Base64 data and are kept as UTF-8 bytes, never
+# as UTF-16 text: (class schema name, element name)
+BYTES_ELEMENTS = {("tgBoQQD/CtlgAttachment/Attachment", "Data")}
 
 # attribute names that get the suffix Attr in every class (decision 21.10.2026)
 ATTR_SUFFIX_ALWAYS = {"class", "style", "type"}
@@ -205,6 +222,10 @@ class Model(object):
     def __init__(self, merged, names):
         self.classes = merged["classes"]
         self.contexts = merged["contexts"]
+        self.roots = list(merged["roots"])
+        for r in self.roots:
+            if r not in ROOT_SUFFIX:
+                fail("root type %s has no entry in ROOT_SUFFIX" % r)
         self.names = names
         self.emit = {}       # schema type -> class info for emitted classes
         self.enums = []      # enum infos
@@ -235,9 +256,42 @@ class Model(object):
             return "TLandrixGaebString"
         fail("%s: unsupported value family %s" % (where, fam))
 
+    def root_of(self, ctx):
+        """Root type of a context (from its description of extract-gaeb-xsd.py)."""
+        if "root" not in ctx:
+            path = os.path.join(HERE, "out", ctx["id"] + ".json")
+            ctx["root"] = json.load(io.open(path, encoding="utf-8"))["root"]["type"]
+        return ctx["root"]
+
+    def root_contexts(self, root):
+        return [c for c in self.contexts if c["publish"] and self.root_of(c) == root]
+
+    def reachable(self):
+        """Types reachable from the roots through published members: a type
+        that only a widen decision replaced everywhere gets no class."""
+        seen = set()
+        todo = list(self.roots)
+        while todo:
+            n = todo.pop()
+            if n in seen or n.startswith("xs:"):
+                continue
+            seen.add(n)
+            c = self.classes[n]
+            for f in c.get("fields", []):
+                if f["name"] == "#children":
+                    continue
+                if f.get("published"):
+                    todo.append(f["type"])
+            for ch in c.get("children", []):
+                if ch["published"]:
+                    todo.append(ch["type"])
+        return seen
+
     def build(self):
+        reachable = self.reachable()
         complex_types = [n for n, c in sorted(self.classes.items())
-                         if c["kind"] in ("complex", "simplecontent", "group") and c["published"]]
+                         if c["kind"] in ("complex", "simplecontent", "group") and c["published"]
+                         and n in reachable]
         # class names
         for n in complex_types:
             c = self.classes[n]
@@ -308,8 +362,13 @@ class Model(object):
             if self.simple(f["type"]):
                 if f["list"]:
                     fail("%s: repeated simple element %s outside an ordered region" % (n, f["name"]))
+                vtype = self.value_type(f["type"], n + "/" + f["name"])
+                if (n, f["name"]) in BYTES_ELEMENTS:
+                    if vtype != "TLandrixGaebString":
+                        fail("%s: bytes element %s is not text" % (n, f["name"]))
+                    vtype = "TLandrixXmlUtf8"
                 members.append({"kind": "value", "schema": f["name"], "name": pname, "type": f["type"],
-                                "vtype": self.value_type(f["type"], n + "/" + f["name"])})
+                                "vtype": vtype})
             else:
                 kind = "list" if f["list"] else "object"
                 members.append({"kind": kind, "schema": f["name"], "name": pname, "type": f["type"],
@@ -415,13 +474,13 @@ def wrap_comment(lines_en, lines_de, indent):
 
 
 def value_clear(m):
-    if m["vtype"] == "TLandrixGaebString":
+    if m["vtype"] in ("TLandrixGaebString", "TLandrixXmlUtf8"):
         return "%s := '';" % m["name"]
     return "%s.Clear;" % m["name"]
 
 
 def value_empty(m):
-    if m["vtype"] == "TLandrixGaebString":
+    if m["vtype"] in ("TLandrixGaebString", "TLandrixXmlUtf8"):
         return "(%s = '')" % m["name"]
     return "not %s.HasValue" % m["name"]
 
@@ -563,7 +622,10 @@ def gen_class_decl(info, w):
     w("  public")
     for m in info["members"]:
         if m["kind"] == "value":
-            if m["schema"]:
+            if m["schema"] and m["vtype"] == "TLandrixXmlUtf8":
+                en = "Element %s (%s): Base64 data as UTF-8 bytes, never UTF-16." % (m["schema"], m["type"])
+                de = "Element %s (%s): Base64-Daten als UTF-8-Bytes, nie UTF-16." % (m["schema"], m["type"])
+            elif m["schema"]:
                 en = "Element %s (%s)." % (m["schema"], m["type"])
                 de = "Element %s (%s)." % (m["schema"], m["type"])
             else:
@@ -879,7 +941,7 @@ def have_expr(m, target):
     if m["kind"] == "object":
         return "%s.Has%s" % (target, m["name"])
     if m["kind"] == "value":
-        if m["vtype"] == "TLandrixGaebString":
+        if m["vtype"] in ("TLandrixGaebString", "TLandrixXmlUtf8"):
             # an empty element was read as well: it is marked empty
             return "((%s.%s <> '') or %s.IsMarkedEmpty('%s'))" % (
                 target, m["name"], target, m["schema"])
@@ -902,7 +964,8 @@ def read_member(m, target, ind):
             return [ind + "C.%s(%s.%s);" % (call, target, m["name"]),
                     ind + "if not %s.%s.HasValue then" % (target, m["name"]),
                     ind + "  %s.MarkEmpty('%s');" % (target, m["schema"])]
-        return [ind + "%s.%s := C.ElementText;" % (target, m["name"]),
+        call = "ElementTextUtf8" if m["vtype"] == "TLandrixXmlUtf8" else "ElementText"
+        return [ind + "%s.%s := C.%s;" % (target, m["name"], call),
                 ind + "if %s.%s = '' then" % (target, m["name"]),
                 ind + "  %s.MarkEmpty('%s');" % (target, m["schema"])]
     reader = "Read" + m["cls"][len(CLASS_PREFIX):]
@@ -1067,6 +1130,208 @@ def gen_read_proc(model, info, w):
     w("")
 
 
+
+READ_DECL = """{ Reads a GAEB DA XML document from a buffer that holds the whole input.
+  Targets outside the schemas of the model raise ELandrixGaebError.
+  ADiagnostics may be nil; ADetection returns format and target.
+  DE: Liest ein GAEB-DA-XML-Dokument aus einem Puffer mit der ganzen
+  Eingabe. Ziele ausserhalb der Schemas des Modells loesen
+  ELandrixGaebError aus. ADiagnostics darf nil sein; ADetection liefert
+  Format und Ziel. }
+function LandrixGaebXmlRead@SFX@Buffer(Buffer: Pointer; Size: Integer;
+  ADiagnostics: TLandrixGaebDiagnostics; out ADetection: TLandrixGaebDetection): @CLS@;
+
+{ Reads from a stream (current position to the end). AMaxSize <= 0 means
+  LandrixGaebDefaultMaxSize; larger input raises ELandrixGaebError before
+  anything is read.
+  DE: Liest aus einem Stream (aktuelle Position bis zum Ende).
+  AMaxSize <= 0 bedeutet LandrixGaebDefaultMaxSize; groessere Eingaben
+  loesen ELandrixGaebError aus, bevor etwas gelesen wird. }
+function LandrixGaebXmlRead@SFX@Stream(AStream: TStream; ADiagnostics: TLandrixGaebDiagnostics;
+  AMaxSize: Int64; out ADetection: TLandrixGaebDetection): @CLS@;
+
+{ Reads a file. DE: Liest eine Datei. }
+function LandrixGaebXmlRead@SFX@File(const AFileName: string; ADiagnostics: TLandrixGaebDiagnostics;
+  AMaxSize: Int64; out ADetection: TLandrixGaebDetection): @CLS@;
+
+"""
+
+# comment in front of the entry points of a root other than tgGAEB
+READ_DECL_NOTE = {
+    "tgGAEBQD": """{ Quantity determination (X31, root type tgGAEBQD): the same three entry
+  points for a document whose root holds QtyDeterm instead of Award. A
+  document of another phase raises ELandrixGaebError here, an X31 document
+  raises it in LandrixGaebXmlReadBuffer.
+  DE: Mengenermittlung (X31, Wurzeltyp tgGAEBQD): dieselben drei Einstiege
+  fuer ein Dokument, dessen Wurzel QtyDeterm statt Award enthaelt. Ein
+  Dokument einer anderen Phase loest hier ELandrixGaebError aus, ein
+  X31-Dokument in LandrixGaebXmlReadBuffer. }
+
+""",
+}
+
+READ_REJECT = """function RejectMessage(ADiagnostics: TLandrixGaebDiagnostics; AFirst: Integer): string;
+var
+  I: TLandrixGaebListIndex;
+begin
+  Result := 'input is not a readable GAEB DA XML document';
+  for I := AFirst to ADiagnostics.Count - 1 do
+    if ADiagnostics[I].Severity >= gsError then
+    begin
+      Result := Result + ': [' + ADiagnostics[I].RuleId + '] ' + ADiagnostics[I].Message;
+      Exit;
+    end;
+end;
+
+function TargetText(const ATarget: TLandrixGaebTarget): string;
+begin
+  Result := 'GAEB DA XML ' + LandrixXmlUtf8ToString(LandrixGaebVersionToText(ATarget.Version)) + ' ' +
+    LandrixXmlUtf8ToString(LandrixGaebEditionToText(ATarget.Edition)) + ' DA' +
+    LandrixXmlUtf8ToString(LandrixGaebPhaseToDP(ATarget.Phase));
+end;
+
+"""
+
+# what the documents of a root are called in messages
+ROOT_KIND = {"tgGAEB": "a bill of quantities document", "tgGAEBQD": "a quantity determination"}
+
+READ_ENTRY = """function LandrixGaebXmlRead@SFX@Buffer(Buffer: Pointer; Size: Integer;
+  ADiagnostics: TLandrixGaebDiagnostics; out ADetection: TLandrixGaebDetection): @CLS@;
+var
+  Diags: TLandrixGaebDiagnostics;
+  First: Integer;
+  Reader: TLandrixXmlReader;
+  Context: TLandrixGaebXmlReadContext;
+begin
+  Diags := ADiagnostics;
+  if Diags = nil then
+    Diags := TLandrixGaebDiagnostics.Create;
+  try
+    First := Integer(Diags.Count);
+    ADetection := LandrixGaebDetectBuffer(Buffer, Size, False, Diags);
+    if not ADetection.Accepted or (ADetection.Format <> gfXml) then
+      raise ELandrixGaebError.Create(RejectMessage(Diags, First));
+@OTHER@    if not @SUPPORTED@(ADetection.Target, False) or
+      not @COVERS@(ADetection.Target) then
+      raise ELandrixGaebError.Create(TargetText(ADetection.Target) + ' is not supported for reading');
+  finally
+    if ADiagnostics = nil then
+      Diags.Free;
+  end;
+  Reader := TLandrixXmlReader.Create;
+  try
+    Reader.LoadFromBuffer(PAnsiChar(Buffer)^, Size);
+    Context := TLandrixGaebXmlReadContext.Create(Reader, ADetection.Namespace, ADiagnostics);
+    try
+      Context.MixedParagraphs := ADetection.Target.Version = gv30;
+      Result := @CLS@.Create;
+      try
+        if Context.MoveToRoot then
+          @PROC@(Context, Result);
+        while Reader.Read do
+          ;
+        Context.Finish;
+      except
+        Result.Free;
+        raise;
+      end;
+    finally
+      Context.Free;
+    end;
+  finally
+    Reader.Free;
+  end;
+end;
+
+function LandrixGaebXmlRead@SFX@Stream(AStream: TStream; ADiagnostics: TLandrixGaebDiagnostics;
+  AMaxSize: Int64; out ADetection: TLandrixGaebDetection): @CLS@;
+var
+  Remaining: Int64;
+  Buffer: AnsiString;
+  Count: Integer;
+begin
+  if AMaxSize <= 0 then
+    AMaxSize := LandrixGaebDefaultMaxSize;
+  if AMaxSize > MaxInt then
+    AMaxSize := MaxInt;
+  Remaining := AStream.Size - AStream.Position;
+  if Remaining > AMaxSize then
+    raise ELandrixGaebError.Create('input of ' + IntToStr(Remaining) +
+      ' bytes exceeds the size limit of ' + IntToStr(AMaxSize) + ' bytes');
+  Count := Integer(Remaining);
+  Buffer := '';
+  SetLength(Buffer, Count);
+  if Count > 0 then
+    AStream.ReadBuffer(Buffer[1], Count);
+  Result := LandrixGaebXmlRead@SFX@Buffer(Pointer(Buffer), Count, ADiagnostics, ADetection);
+end;
+
+function LandrixGaebXmlRead@SFX@File(const AFileName: string; ADiagnostics: TLandrixGaebDiagnostics;
+  AMaxSize: Int64; out ADetection: TLandrixGaebDetection): @CLS@;
+var
+  Stream: TFileStream;
+begin
+  Stream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
+  try
+    Result := LandrixGaebXmlRead@SFX@Stream(Stream, ADiagnostics, AMaxSize, ADetection);
+  finally
+    Stream.Free;
+  end;
+end;
+
+"""
+
+
+def target_cond(ctx):
+    return "((ATarget.Version = gv%s) and (ATarget.Edition = ge%s) and (ATarget.Phase = gp%s))" % (
+        ctx["version"].replace(".", ""), ctx["edition"].replace("-", "_"), ctx["phase"].replace(".", "_"))
+
+
+def gen_read_decl(model):
+    text = ""
+    for root_type in model.roots:
+        sfx = ROOT_SUFFIX[root_type]
+        text += READ_DECL_NOTE.get(root_type, "")
+        text += READ_DECL.replace("@SFX@", sfx).replace("@CLS@", model.emit[root_type]["name"])
+    return text
+
+
+def gen_read_entry(model, root_type, w):
+    root = model.emit[root_type]
+    sfx = ROOT_SUFFIX[root_type]
+    covers = "Model%sCoversTarget" % sfx
+    conds = [target_cond(ctx) for ctx in model.root_contexts(root_type)]
+    if root_type == "tgGAEB":
+        # 3.0 and 3.1 are read into the same model (input profiles); which of
+        # their phases is readable decides LandrixGaebTargetIsSupported
+        conds.append("(ATarget.Version in [gv30, gv31])")
+        w("{ True if the generated model was built from the schema of ATarget, or")
+        w("  ATarget is GAEB DA XML 3.0 or 3.1, read into the same model. }")
+    else:
+        w("{ True if the class tree of %s was built from the schema of ATarget. }" % root_type)
+    w("function %s(const ATarget: TLandrixGaebTarget): Boolean;" % covers)
+    w("begin")
+    w("  Result := " + (" or\n    ".join(conds)) + ";")
+    w("end;")
+    w("")
+    if root_type == model.roots[0]:
+        w(READ_REJECT.rstrip("\n"))
+        w("")
+    other = ""
+    for r in model.roots:
+        if r == root_type:
+            continue
+        o = ROOT_SUFFIX[r]
+        other += ("    if %s(ADetection.Target, False) then\n"
+                  "      raise ELandrixGaebError.Create(TargetText(ADetection.Target) + ' is %s: read it with ' +\n"
+                  "        'LandrixGaebXmlRead%sBuffer, LandrixGaebXmlRead%sStream or LandrixGaebXmlRead%sFile');\n"
+                  % (ROOT_SUPPORTED[r], ROOT_KIND[r], o, o, o))
+    w(READ_ENTRY.replace("@OTHER@", other).replace("@SFX@", sfx).replace("@CLS@", root["name"]).replace(
+        "@PROC@", proc_name(root)).replace("@COVERS@", covers).replace(
+        "@SUPPORTED@", ROOT_SUPPORTED[root_type]).rstrip("\n"))
+    w("")
+
+
 def gen_reader(model):
     out = []
     w = out.append
@@ -1112,30 +1377,7 @@ uses
   LandrixGaebDetect,
   LandrixGaebXmlModel;
 
-{ Reads a GAEB DA XML document from a buffer that holds the whole input.
-  Targets outside the schemas of the model raise ELandrixGaebError.
-  ADiagnostics may be nil; ADetection returns format and target.
-  DE: Liest ein GAEB-DA-XML-Dokument aus einem Puffer mit der ganzen
-  Eingabe. Ziele ausserhalb der Schemas des Modells loesen
-  ELandrixGaebError aus. ADiagnostics darf nil sein; ADetection liefert
-  Format und Ziel. }
-function LandrixGaebXmlReadBuffer(Buffer: Pointer; Size: Integer;
-  ADiagnostics: TLandrixGaebDiagnostics; out ADetection: TLandrixGaebDetection): TLandrixGaebXmlGAEB;
-
-{ Reads from a stream (current position to the end). AMaxSize <= 0 means
-  LandrixGaebDefaultMaxSize; larger input raises ELandrixGaebError before
-  anything is read.
-  DE: Liest aus einem Stream (aktuelle Position bis zum Ende).
-  AMaxSize <= 0 bedeutet LandrixGaebDefaultMaxSize; groessere Eingaben
-  loesen ELandrixGaebError aus, bevor etwas gelesen wird. }
-function LandrixGaebXmlReadStream(AStream: TStream; ADiagnostics: TLandrixGaebDiagnostics;
-  AMaxSize: Int64; out ADetection: TLandrixGaebDetection): TLandrixGaebXmlGAEB;
-
-{ Reads a file. DE: Liest eine Datei. }
-function LandrixGaebXmlReadFile(const AFileName: string; ADiagnostics: TLandrixGaebDiagnostics;
-  AMaxSize: Int64; out ADetection: TLandrixGaebDetection): TLandrixGaebXmlGAEB;
-
-implementation
+""" + gen_read_decl(model) + """implementation
 
 uses
   LandrixXmlBase,
@@ -1150,125 +1392,9 @@ uses
     w("")
     for info in infos:
         gen_read_proc(model, info, w)
-    root = model.emit["tgGAEB"]
-    conds = []
-    for ctx in model.contexts:
-        if not ctx["publish"]:
-            continue
-        conds.append("((ATarget.Version = gv%s) and (ATarget.Edition = ge%s) and (ATarget.Phase = gp%s))" % (
-            ctx["version"].replace(".", ""), ctx["edition"].replace("-", "_"), ctx["phase"].replace(".", "_")))
-    # 3.0 and 3.1 are read into the same model (input profiles); which of
-    # their phases is readable decides LandrixGaebTargetIsSupported
-    conds.append("(ATarget.Version in [gv30, gv31])")
-    w("{ True if the generated model was built from the schema of ATarget, or")
-    w("  ATarget is GAEB DA XML 3.0 or 3.1, read into the same model. }")
-    w("function ModelCoversTarget(const ATarget: TLandrixGaebTarget): Boolean;")
-    w("begin")
-    w("  Result := " + (" or\n    ".join(conds)) + ";")
-    w("end;")
-    w("")
-    w("""function RejectMessage(ADiagnostics: TLandrixGaebDiagnostics; AFirst: Integer): string;
-var
-  I: TLandrixGaebListIndex;
-begin
-  Result := 'input is not a readable GAEB DA XML document';
-  for I := AFirst to ADiagnostics.Count - 1 do
-    if ADiagnostics[I].Severity >= gsError then
-    begin
-      Result := Result + ': [' + ADiagnostics[I].RuleId + '] ' + ADiagnostics[I].Message;
-      Exit;
-    end;
-end;
-
-function LandrixGaebXmlReadBuffer(Buffer: Pointer; Size: Integer;
-  ADiagnostics: TLandrixGaebDiagnostics; out ADetection: TLandrixGaebDetection): TLandrixGaebXmlGAEB;
-var
-  Diags: TLandrixGaebDiagnostics;
-  First: Integer;
-  Reader: TLandrixXmlReader;
-  Context: TLandrixGaebXmlReadContext;
-begin
-  Diags := ADiagnostics;
-  if Diags = nil then
-    Diags := TLandrixGaebDiagnostics.Create;
-  try
-    First := Integer(Diags.Count);
-    ADetection := LandrixGaebDetectBuffer(Buffer, Size, False, Diags);
-    if not ADetection.Accepted or (ADetection.Format <> gfXml) then
-      raise ELandrixGaebError.Create(RejectMessage(Diags, First));
-    if not LandrixGaebTargetIsSupported(ADetection.Target, False) or
-      not ModelCoversTarget(ADetection.Target) then
-      raise ELandrixGaebError.Create('GAEB DA XML ' +
-        LandrixXmlUtf8ToString(LandrixGaebVersionToText(ADetection.Target.Version)) + ' ' +
-        LandrixXmlUtf8ToString(LandrixGaebEditionToText(ADetection.Target.Edition)) + ' DA' +
-        LandrixXmlUtf8ToString(LandrixGaebPhaseToDP(ADetection.Target.Phase)) +
-        ' is not supported for reading');
-  finally
-    if ADiagnostics = nil then
-      Diags.Free;
-  end;
-  Reader := TLandrixXmlReader.Create;
-  try
-    Reader.LoadFromBuffer(PAnsiChar(Buffer)^, Size);
-    Context := TLandrixGaebXmlReadContext.Create(Reader, ADetection.Namespace, ADiagnostics);
-    try
-      Context.MixedParagraphs := ADetection.Target.Version = gv30;
-      Result := %s.Create;
-      try
-        if Context.MoveToRoot then
-          %s(Context, Result);
-        while Reader.Read do
-          ;
-        Context.Finish;
-      except
-        Result.Free;
-        raise;
-      end;
-    finally
-      Context.Free;
-    end;
-  finally
-    Reader.Free;
-  end;
-end;
-
-function LandrixGaebXmlReadStream(AStream: TStream; ADiagnostics: TLandrixGaebDiagnostics;
-  AMaxSize: Int64; out ADetection: TLandrixGaebDetection): TLandrixGaebXmlGAEB;
-var
-  Remaining: Int64;
-  Buffer: AnsiString;
-  Count: Integer;
-begin
-  if AMaxSize <= 0 then
-    AMaxSize := LandrixGaebDefaultMaxSize;
-  if AMaxSize > MaxInt then
-    AMaxSize := MaxInt;
-  Remaining := AStream.Size - AStream.Position;
-  if Remaining > AMaxSize then
-    raise ELandrixGaebError.Create('input of ' + IntToStr(Remaining) +
-      ' bytes exceeds the size limit of ' + IntToStr(AMaxSize) + ' bytes');
-  Count := Integer(Remaining);
-  Buffer := '';
-  SetLength(Buffer, Count);
-  if Count > 0 then
-    AStream.ReadBuffer(Buffer[1], Count);
-  Result := LandrixGaebXmlReadBuffer(Pointer(Buffer), Count, ADiagnostics, ADetection);
-end;
-
-function LandrixGaebXmlReadFile(const AFileName: string; ADiagnostics: TLandrixGaebDiagnostics;
-  AMaxSize: Int64; out ADetection: TLandrixGaebDetection): TLandrixGaebXmlGAEB;
-var
-  Stream: TFileStream;
-begin
-  Stream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
-  try
-    Result := LandrixGaebXmlReadStream(Stream, ADiagnostics, AMaxSize, ADetection);
-  finally
-    Stream.Free;
-  end;
-end;
-
-end.""" % (root["name"], proc_name(root)))
+    for root_type in model.roots:
+        gen_read_entry(model, root_type, w)
+    w("end.")
     return "\r\n".join("\n".join(out).split("\n")) + "\r\n"
 
 
@@ -1343,7 +1469,7 @@ class Profiles(object):
 
     def build(self):
         for ctx, data in self.contexts:
-            root = self.row("tgGAEB", data["root"]["type"], ctx["id"], data["types"])
+            root = self.row(data["root"]["type"], data["root"]["type"], ctx["id"], data["types"])
             self.roots.append((ctx, root))
 
     def row(self, cls, tname, cid, types):
@@ -1509,10 +1635,11 @@ def value_write(m, slot, target, info):
     if m["vtype"] == "TLandrixGaebDecimalText":
         return ["  if %s.%s.HasValue then" % (target, m["name"]),
                 "    W.ValueDecimalText(ARow + %d, '%s', %s.%s);" % (slot, name, target, m["name"])]
+    call = "ValueUtf8" if m["vtype"] == "TLandrixXmlUtf8" else "ValueText"
     return ["  if %s.%s <> '' then" % (target, m["name"]),
-            "    W.ValueText(ARow + %d, '%s', %s.%s)" % (slot, name, target, m["name"]),
+            "    W.%s(ARow + %d, '%s', %s.%s)" % (call, slot, name, target, m["name"]),
             "  else if %s.IsMarkedEmpty('%s') then" % (target, name),
-            "    W.ValueText(ARow + %d, '%s', '');" % (slot, name)]
+            "    W.%s(ARow + %d, '%s', '');" % (call, slot, name)]
 
 
 def gen_write_proc(model, prof, info, w):
@@ -1521,7 +1648,7 @@ def gen_write_proc(model, prof, info, w):
     for i, (kind, m) in enumerate(layout):
         slot_of[(kind, id(m))] = i
     is_group = info["kind"] == "group"
-    is_root = info["schema"] == "tgGAEB"
+    is_root = info["schema"] in ROOT_SUFFIX
     has_lists = any(m["kind"] in ("list", "children") for m in info["members"])
     has_children = any(m["kind"] == "children" for m in info["members"])
     if is_group:
@@ -1622,6 +1749,179 @@ def gen_write_proc(model, prof, info, w):
     w("")
 
 
+
+WRITE_DECL = """{ The document as UTF-8 for ATarget. Raises ELandrixGaebError if the target
+  is not supported for writing or if the mode aborts (see
+  TLandrixGaebXmlWriteMode), ELandrixXmlError if a value holds characters
+  XML cannot carry. ADiagnostics may be nil.
+  DE: Das Dokument als UTF-8 fuer ATarget. Loest ELandrixGaebError aus, wenn
+  das Ziel nicht geschrieben werden kann oder der Modus abbricht (siehe
+  TLandrixGaebXmlWriteMode), ELandrixXmlError, wenn ein Wert Zeichen
+  enthaelt, die XML nicht tragen kann. ADiagnostics darf nil sein. }
+function LandrixGaebXmlWrite@SFX@Utf8(ADocument: @CLS@; const ATarget: TLandrixGaebTarget;
+  const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics): TLandrixXmlUtf8;
+
+{ Writes like LandrixGaebXmlWrite@SFX@Utf8, but never aborts for the mode:
+  problems are only reported and counted (AErrors, AWarnings; with
+  AOptions.Check including the errors of the check of the output). Raises
+  only for targets that cannot be written and values XML cannot carry.
+  DE: Schreibt wie LandrixGaebXmlWrite@SFX@Utf8, bricht aber nie wegen des
+  Modus ab: Probleme werden nur gemeldet und gezaehlt (AErrors, AWarnings;
+  mit AOptions.Check einschliesslich der Fehler der Pruefung der Ausgabe).
+  Loest nur fuer Ziele aus, die nicht geschrieben werden koennen, und fuer
+  Werte, die XML nicht tragen kann. }
+function LandrixGaebXmlWrite@SFX@Collect(ADocument: @CLS@; const ATarget: TLandrixGaebTarget;
+  const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics;
+  out AErrors, AWarnings: Integer): TLandrixXmlUtf8;
+
+{ Writes the document to a stream (at its position).
+  DE: Schreibt das Dokument in einen Stream (an seiner Position). }
+procedure LandrixGaebXmlWrite@SFX@Stream(ADocument: @CLS@; const ATarget: TLandrixGaebTarget;
+  AStream: TStream; const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics);
+
+{ Writes the document to a file; the file is only created when writing
+  succeeds.
+  DE: Schreibt das Dokument in eine Datei; die Datei wird nur angelegt,
+  wenn das Schreiben gelingt. }
+procedure LandrixGaebXmlWrite@SFX@File(ADocument: @CLS@; const ATarget: TLandrixGaebTarget;
+  const AFileName: string; const AOptions: TLandrixGaebXmlWriteOptions;
+  ADiagnostics: TLandrixGaebDiagnostics);
+
+"""
+
+# comment in front of the entry points of a root other than tgGAEB
+WRITE_DECL_NOTE = {
+    "tgGAEBQD": """{ Quantity determination (X31, root type tgGAEBQD): the same four entry
+  points for a document whose root holds QtyDeterm instead of Award. A
+  target of another phase raises ELandrixGaebError here, an X31 target
+  raises it in LandrixGaebXmlWriteUtf8.
+  DE: Mengenermittlung (X31, Wurzeltyp tgGAEBQD): dieselben vier Einstiege
+  fuer ein Dokument, dessen Wurzel QtyDeterm statt Award enthaelt. Ein Ziel
+  einer anderen Phase loest hier ELandrixGaebError aus, ein X31-Ziel in
+  LandrixGaebXmlWriteUtf8. }
+
+""",
+}
+
+WRITE_ENTRY = """function LandrixGaebXmlWrite@SFX@Collect(ADocument: @CLS@; const ATarget: TLandrixGaebTarget;
+  const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics;
+  out AErrors, AWarnings: Integer): TLandrixXmlUtf8;
+var
+  Row: Integer;
+  Writer: TLandrixXmlWriter;
+  Context: TLandrixGaebXmlWriteContext;
+begin
+  Row := LandrixGaebXmlTargetRow(ATarget);
+  if (Row < 0) or not @COVERS@(ATarget) or
+    not @SUPPORTED@(ATarget, True) then
+    raise ELandrixGaebError.Create('GAEB DA XML ' +
+      LandrixXmlUtf8ToString(LandrixGaebVersionToText(ATarget.Version)) + ' ' +
+      LandrixXmlUtf8ToString(LandrixGaebEditionToText(ATarget.Edition)) + ' DA' +
+      LandrixXmlUtf8ToString(LandrixGaebPhaseToDP(ATarget.Phase)) +
+      ' is not supported for writing');
+  Writer := TLandrixXmlWriter.Create;
+  try
+    Writer.WriteBom := AOptions.WriteBom;
+    Writer.Indent := AOptions.Indent;
+    if AOptions.CrLf then
+      Writer.LineBreak := xlbCRLF
+    else
+      Writer.LineBreak := xlbLF;
+    Context := TLandrixGaebXmlWriteContext.Create(Writer, AOptions, ATarget, ADiagnostics);
+    try
+      @PROC@(Context, ADocument, 'GAEB', Row);
+      Writer.EndDocument;
+      AErrors := Context.Errors;
+      AWarnings := Context.Warnings;
+    finally
+      Context.Free;
+    end;
+    Result := Writer.AsUtf8;
+  finally
+    Writer.Free;
+  end;
+  if AOptions.Check then
+    Inc(AErrors, CheckErrors(Result, ATarget, ADiagnostics));
+end;
+
+function LandrixGaebXmlWrite@SFX@Utf8(ADocument: @CLS@; const ATarget: TLandrixGaebTarget;
+  const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics): TLandrixXmlUtf8;
+var
+  Errors, Warnings: Integer;
+  Failed: Boolean;
+begin
+  Result := LandrixGaebXmlWrite@SFX@Collect(ADocument, ATarget, AOptions, ADiagnostics, Errors, Warnings);
+  case AOptions.Mode of
+    gwmStrict:
+      Failed := (Errors > 0) or (Warnings > 0);
+    gwmNormal:
+      Failed := Errors > 0;
+  else
+    Failed := False;
+  end;
+  if Failed then
+  begin
+    Result := '';
+    raise ELandrixGaebError.Create('document not written: ' + IntToStr(Errors) +
+      ' error(s), ' + IntToStr(Warnings) + ' warning(s) (see diagnostics)');
+  end;
+end;
+
+procedure LandrixGaebXmlWrite@SFX@Stream(ADocument: @CLS@; const ATarget: TLandrixGaebTarget;
+  AStream: TStream; const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics);
+var
+  S: TLandrixXmlUtf8;
+begin
+  S := LandrixGaebXmlWrite@SFX@Utf8(ADocument, ATarget, AOptions, ADiagnostics);
+  if S <> '' then
+    AStream.WriteBuffer(S[1], Length(S));
+end;
+
+procedure LandrixGaebXmlWrite@SFX@File(ADocument: @CLS@; const ATarget: TLandrixGaebTarget;
+  const AFileName: string; const AOptions: TLandrixGaebXmlWriteOptions;
+  ADiagnostics: TLandrixGaebDiagnostics);
+var
+  S: TLandrixXmlUtf8;
+  Stream: TFileStream;
+begin
+  S := LandrixGaebXmlWrite@SFX@Utf8(ADocument, ATarget, AOptions, ADiagnostics);
+  Stream := TFileStream.Create(AFileName, fmCreate);
+  try
+    if S <> '' then
+      Stream.WriteBuffer(S[1], Length(S));
+  finally
+    Stream.Free;
+  end;
+end;
+
+"""
+
+
+def gen_write_decl(model):
+    text = ""
+    for root_type in model.roots:
+        text += WRITE_DECL_NOTE.get(root_type, "")
+        text += WRITE_DECL.replace("@SFX@", ROOT_SUFFIX[root_type]).replace(
+            "@CLS@", model.emit[root_type]["name"])
+    return text
+
+
+def gen_write_entry(model, root_type, w):
+    root = model.emit[root_type]
+    sfx = ROOT_SUFFIX[root_type]
+    covers = "Model%sCoversTarget" % sfx
+    w("{ True if the class tree of %s was built from the schema of ATarget. }" % root_type)
+    w("function %s(const ATarget: TLandrixGaebTarget): Boolean;" % covers)
+    w("begin")
+    w("  Result := " + (" or\n    ".join(target_cond(ctx) for ctx in model.root_contexts(root_type))) + ";")
+    w("end;")
+    w("")
+    w(WRITE_ENTRY.replace("@SFX@", sfx).replace("@CLS@", root["name"]).replace(
+        "@PROC@", write_proc(root)).replace("@COVERS@", covers).replace(
+        "@SUPPORTED@", ROOT_SUPPORTED[root_type]).rstrip("\n"))
+    w("")
+
+
 def gen_writer(model, prof):
     out = []
     w = out.append
@@ -1661,44 +1961,7 @@ uses
   LandrixGaebDiagnostics,
   LandrixGaebXmlModel;
 
-{ The document as UTF-8 for ATarget. Raises ELandrixGaebError if the target
-  is not supported for writing or if the mode aborts (see
-  TLandrixGaebXmlWriteMode), ELandrixXmlError if a value holds characters
-  XML cannot carry. ADiagnostics may be nil.
-  DE: Das Dokument als UTF-8 fuer ATarget. Loest ELandrixGaebError aus, wenn
-  das Ziel nicht geschrieben werden kann oder der Modus abbricht (siehe
-  TLandrixGaebXmlWriteMode), ELandrixXmlError, wenn ein Wert Zeichen
-  enthaelt, die XML nicht tragen kann. ADiagnostics darf nil sein. }
-function LandrixGaebXmlWriteUtf8(ADocument: TLandrixGaebXmlGAEB; const ATarget: TLandrixGaebTarget;
-  const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics): TLandrixXmlUtf8;
-
-{ Writes like LandrixGaebXmlWriteUtf8, but never aborts for the mode:
-  problems are only reported and counted (AErrors, AWarnings; with
-  AOptions.Check including the errors of the check of the output). Raises
-  only for targets that cannot be written and values XML cannot carry.
-  DE: Schreibt wie LandrixGaebXmlWriteUtf8, bricht aber nie wegen des
-  Modus ab: Probleme werden nur gemeldet und gezaehlt (AErrors, AWarnings;
-  mit AOptions.Check einschliesslich der Fehler der Pruefung der Ausgabe).
-  Loest nur fuer Ziele aus, die nicht geschrieben werden koennen, und fuer
-  Werte, die XML nicht tragen kann. }
-function LandrixGaebXmlWriteCollect(ADocument: TLandrixGaebXmlGAEB; const ATarget: TLandrixGaebTarget;
-  const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics;
-  out AErrors, AWarnings: Integer): TLandrixXmlUtf8;
-
-{ Writes the document to a stream (at its position).
-  DE: Schreibt das Dokument in einen Stream (an seiner Position). }
-procedure LandrixGaebXmlWriteStream(ADocument: TLandrixGaebXmlGAEB; const ATarget: TLandrixGaebTarget;
-  AStream: TStream; const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics);
-
-{ Writes the document to a file; the file is only created when writing
-  succeeds.
-  DE: Schreibt das Dokument in eine Datei; die Datei wird nur angelegt,
-  wenn das Schreiben gelingt. }
-procedure LandrixGaebXmlWriteFile(ADocument: TLandrixGaebXmlGAEB; const ATarget: TLandrixGaebTarget;
-  const AFileName: string; const AOptions: TLandrixGaebXmlWriteOptions;
-  ADiagnostics: TLandrixGaebDiagnostics);
-
-implementation
+""" + gen_write_decl(model) + """implementation
 
 uses
   LandrixXmlWriter,
@@ -1719,7 +1982,6 @@ uses
     w("")
     for info in infos:
         gen_write_proc(model, prof, info, w)
-    root = model.emit["tgGAEB"]
     w("""{ Checks the output against ATarget; the number of errors it found (each
   is one diagnostic of severity gsError). }
 function CheckErrors(const AOutput: TLandrixXmlUtf8; const ATarget: TLandrixGaebTarget;
@@ -1745,97 +2007,9 @@ begin
   end;
 end;
 """)
-    w("""function LandrixGaebXmlWriteCollect(ADocument: TLandrixGaebXmlGAEB; const ATarget: TLandrixGaebTarget;
-  const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics;
-  out AErrors, AWarnings: Integer): TLandrixXmlUtf8;
-var
-  Row: Integer;
-  Writer: TLandrixXmlWriter;
-  Context: TLandrixGaebXmlWriteContext;
-begin
-  Row := LandrixGaebXmlTargetRow(ATarget);
-  if (Row < 0) or not LandrixGaebTargetIsSupported(ATarget, True) then
-    raise ELandrixGaebError.Create('GAEB DA XML ' +
-      LandrixXmlUtf8ToString(LandrixGaebVersionToText(ATarget.Version)) + ' ' +
-      LandrixXmlUtf8ToString(LandrixGaebEditionToText(ATarget.Edition)) + ' DA' +
-      LandrixXmlUtf8ToString(LandrixGaebPhaseToDP(ATarget.Phase)) +
-      ' is not supported for writing');
-  Writer := TLandrixXmlWriter.Create;
-  try
-    Writer.WriteBom := AOptions.WriteBom;
-    Writer.Indent := AOptions.Indent;
-    if AOptions.CrLf then
-      Writer.LineBreak := xlbCRLF
-    else
-      Writer.LineBreak := xlbLF;
-    Context := TLandrixGaebXmlWriteContext.Create(Writer, AOptions, ATarget, ADiagnostics);
-    try
-      %s(Context, ADocument, 'GAEB', Row);
-      Writer.EndDocument;
-      AErrors := Context.Errors;
-      AWarnings := Context.Warnings;
-    finally
-      Context.Free;
-    end;
-    Result := Writer.AsUtf8;
-  finally
-    Writer.Free;
-  end;
-  if AOptions.Check then
-    Inc(AErrors, CheckErrors(Result, ATarget, ADiagnostics));
-end;
-
-function LandrixGaebXmlWriteUtf8(ADocument: TLandrixGaebXmlGAEB; const ATarget: TLandrixGaebTarget;
-  const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics): TLandrixXmlUtf8;
-var
-  Errors, Warnings: Integer;
-  Failed: Boolean;
-begin
-  Result := LandrixGaebXmlWriteCollect(ADocument, ATarget, AOptions, ADiagnostics, Errors, Warnings);
-  case AOptions.Mode of
-    gwmStrict:
-      Failed := (Errors > 0) or (Warnings > 0);
-    gwmNormal:
-      Failed := Errors > 0;
-  else
-    Failed := False;
-  end;
-  if Failed then
-  begin
-    Result := '';
-    raise ELandrixGaebError.Create('document not written: ' + IntToStr(Errors) +
-      ' error(s), ' + IntToStr(Warnings) + ' warning(s) (see diagnostics)');
-  end;
-end;
-
-procedure LandrixGaebXmlWriteStream(ADocument: TLandrixGaebXmlGAEB; const ATarget: TLandrixGaebTarget;
-  AStream: TStream; const AOptions: TLandrixGaebXmlWriteOptions; ADiagnostics: TLandrixGaebDiagnostics);
-var
-  S: TLandrixXmlUtf8;
-begin
-  S := LandrixGaebXmlWriteUtf8(ADocument, ATarget, AOptions, ADiagnostics);
-  if S <> '' then
-    AStream.WriteBuffer(S[1], Length(S));
-end;
-
-procedure LandrixGaebXmlWriteFile(ADocument: TLandrixGaebXmlGAEB; const ATarget: TLandrixGaebTarget;
-  const AFileName: string; const AOptions: TLandrixGaebXmlWriteOptions;
-  ADiagnostics: TLandrixGaebDiagnostics);
-var
-  S: TLandrixXmlUtf8;
-  Stream: TFileStream;
-begin
-  S := LandrixGaebXmlWriteUtf8(ADocument, ATarget, AOptions, ADiagnostics);
-  Stream := TFileStream.Create(AFileName, fmCreate);
-  try
-    if S <> '' then
-      Stream.WriteBuffer(S[1], Length(S));
-  finally
-    Stream.Free;
-  end;
-end;
-
-end.""" % write_proc(root))
+    for root_type in model.roots:
+        gen_write_entry(model, root_type, w)
+    w("end.")
     return "\r\n".join("\n".join(out).split("\n")) + "\r\n"
 
 
@@ -2434,7 +2608,10 @@ def gen_other(w, infos, model):
             if k == "value":
                 if name == span:
                     continue
-                if m["vtype"] == "TLandrixGaebString":
+                if m["vtype"] == "TLandrixXmlUtf8":
+                    w("  if A.%s <> '' then" % m["name"])
+                    w("    S := S + #5 + '%s' + #6 + LandrixXmlUtf8ToWide(A.%s);" % (label, m["name"]))
+                elif m["vtype"] == "TLandrixGaebString":
                     w("  if A.%s <> '' then" % m["name"])
                     w("    S := S + #5 + '%s' + #6 + A.%s;" % (label, m["name"]))
                 else:
@@ -2531,6 +2708,11 @@ procedure CompareGaebModelsAccept(A, B: TLandrixGaebXmlGAEB; ADiffs: TStrings);
 
 { The plain text CompareGaebModelsAccept compares for a text container. }
 function CompareAcceptText(ANode: TLandrixGaebXmlNode): TLandrixGaebString;
+
+{ The same three comparisons for a quantity determination (X31). }
+procedure CompareGaebModelsQD(A, B: TLandrixGaebXmlGAEBQD; ADiffs: TStrings);
+procedure CompareGaebModelsQDSkipText(A, B: TLandrixGaebXmlGAEBQD; ADiffs: TStrings; out ASkipped: Integer);
+procedure CompareGaebModelsQDAccept(A, B: TLandrixGaebXmlGAEBQD; ADiffs: TStrings);
 
 implementation
 
@@ -2742,7 +2924,7 @@ end;
             k = m["kind"]
             label = m.get("schema") or "#text"
             if k == "value":
-                if m["vtype"] == "TLandrixGaebString":
+                if m["vtype"] in ("TLandrixGaebString", "TLandrixXmlUtf8"):
                     w("  if A.%s <> B.%s then" % (m["name"], m["name"]))
                 else:
                     w("  if not A.%s.Equals(B.%s) then" % (m["name"], m["name"]))
@@ -2781,41 +2963,44 @@ end;
                 w("    D.Add(P + ' (children present)');")
         w("end;")
         w("")
-    root = model.emit["tgGAEB"]
-    w("procedure CompareGaebModels(A, B: TLandrixGaebXmlGAEB; ADiffs: TStrings);")
-    w("begin")
-    w("  SkipText := False;")
-    w("  %s('/GAEB', A, B, ADiffs);" % cmp_proc(root))
-    w("end;")
-    w("")
-    w("function CompareAcceptText(ANode: TLandrixGaebXmlNode): TLandrixGaebString;")
-    w("begin")
-    w("  Result := AcceptText(ANode);")
-    w("end;")
-    w("")
-    w("procedure CompareGaebModelsAccept(A, B: TLandrixGaebXmlGAEB; ADiffs: TStrings);")
-    w("begin")
-    w("  SkipText := False;")
-    w("  Accept := True;")
-    w("  try")
-    w("    %s('/GAEB', A, B, ADiffs);" % cmp_proc(root))
-    w("  finally")
-    w("    Accept := False;")
-    w("  end;")
-    w("end;")
-    w("")
-    w("procedure CompareGaebModelsSkipText(A, B: TLandrixGaebXmlGAEB; ADiffs: TStrings; out ASkipped: Integer);")
-    w("begin")
-    w("  SkipText := True;")
-    w("  Skipped := 0;")
-    w("  try")
-    w("    %s('/GAEB', A, B, ADiffs);" % cmp_proc(root))
-    w("  finally")
-    w("    SkipText := False;")
-    w("  end;")
-    w("  ASkipped := Skipped;")
-    w("end;")
-    w("")
+    for root_type in model.roots:
+        root = model.emit[root_type]
+        sfx = ROOT_SUFFIX[root_type]
+        w("procedure CompareGaebModels%s(A, B: %s; ADiffs: TStrings);" % (sfx, root["name"]))
+        w("begin")
+        w("  SkipText := False;")
+        w("  %s('/GAEB', A, B, ADiffs);" % cmp_proc(root))
+        w("end;")
+        w("")
+        if root_type == model.roots[0]:
+            w("function CompareAcceptText(ANode: TLandrixGaebXmlNode): TLandrixGaebString;")
+            w("begin")
+            w("  Result := AcceptText(ANode);")
+            w("end;")
+            w("")
+        w("procedure CompareGaebModels%sAccept(A, B: %s; ADiffs: TStrings);" % (sfx, root["name"]))
+        w("begin")
+        w("  SkipText := False;")
+        w("  Accept := True;")
+        w("  try")
+        w("    %s('/GAEB', A, B, ADiffs);" % cmp_proc(root))
+        w("  finally")
+        w("    Accept := False;")
+        w("  end;")
+        w("end;")
+        w("")
+        w("procedure CompareGaebModels%sSkipText(A, B: %s; ADiffs: TStrings; out ASkipped: Integer);" % (sfx, root["name"]))
+        w("begin")
+        w("  SkipText := True;")
+        w("  Skipped := 0;")
+        w("  try")
+        w("    %s('/GAEB', A, B, ADiffs);" % cmp_proc(root))
+        w("  finally")
+        w("    SkipText := False;")
+        w("  end;")
+        w("  ASkipped := Skipped;")
+        w("end;")
+        w("")
     w("end.")
     return "\r\n".join("\n".join(out).split("\n")) + "\r\n"
 

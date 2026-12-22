@@ -138,6 +138,11 @@ function LandrixGaebXmlCheckTarget(Buffer: Pointer; Size: Integer;
 function LandrixGaebXmlCheckModel(ADocument: TLandrixGaebXmlGAEB; const ATarget: TLandrixGaebTarget;
   ADiagnostics: TLandrixGaebDiagnostics): Boolean;
 
+{ As LandrixGaebXmlCheckModel for a quantity determination (X31).
+  DE: Wie LandrixGaebXmlCheckModel fuer eine Mengenermittlung (X31). }
+function LandrixGaebXmlCheckModelQD(ADocument: TLandrixGaebXmlGAEBQD; const ATarget: TLandrixGaebTarget;
+  ADiagnostics: TLandrixGaebDiagnostics): Boolean;
+
 implementation
 
 uses
@@ -801,7 +806,8 @@ end;
 function GrammarRoot(const ATarget: TLandrixGaebTarget): Integer;
 begin
   Result := LandrixGaebXmlGrammarRoot(ATarget);
-  if (Result < 0) or not LandrixGaebTargetIsSupported(ATarget, False) then
+  if (Result < 0) or not (LandrixGaebTargetIsSupported(ATarget, False) or
+    LandrixGaebTargetIsSupportedQD(ATarget, False)) then
     raise ELandrixGaebError.Create('GAEB DA XML ' +
       LandrixXmlUtf8ToString(LandrixGaebVersionToText(ATarget.Version)) + ' ' +
       LandrixXmlUtf8ToString(LandrixGaebEditionToText(ATarget.Edition)) + ' DA' +
@@ -928,6 +934,19 @@ begin
   Options.Mode := gwmNormal;
   Options.Check := True;
   LandrixGaebXmlWriteCollect(ADocument, ATarget, Options, ADiagnostics, Errors, Warnings);
+  Result := Errors = 0;
+end;
+
+function LandrixGaebXmlCheckModelQD(ADocument: TLandrixGaebXmlGAEBQD; const ATarget: TLandrixGaebTarget;
+  ADiagnostics: TLandrixGaebDiagnostics): Boolean;
+var
+  Options: TLandrixGaebXmlWriteOptions;
+  Errors, Warnings: Integer;
+begin
+  Options := LandrixGaebXmlDefaultWriteOptions;
+  Options.Mode := gwmNormal;
+  Options.Check := True;
+  LandrixGaebXmlWriteQDCollect(ADocument, ATarget, Options, ADiagnostics, Errors, Warnings);
   Result := Errors = 0;
 end;
 

@@ -69,8 +69,13 @@ type
   TLandrixGaebXmlBoQ = class;
   TLandrixGaebXmlBoQBkdn = class;
   TLandrixGaebXmlBoQBody = class;
+  TLandrixGaebXmlBoQBodyQD = class;
   TLandrixGaebXmlBoQCtgy = class;
+  TLandrixGaebXmlBoQCtgyQD = class;
   TLandrixGaebXmlBoQInfo = class;
+  TLandrixGaebXmlBoQQD = class;
+  TLandrixGaebXmlBoQQDAttachment = class;
+  TLandrixGaebXmlBoQQDCtlgAttachment = class;
   TLandrixGaebXmlBoQText = class;
   TLandrixGaebXmlCashDiscount = class;
   TLandrixGaebXmlCashDiscountCashDiscDays = class;
@@ -95,11 +100,14 @@ type
   TLandrixGaebXmlFTextTC = class;
   TLandrixGaebXmlGAEB = class;
   TLandrixGaebXmlGAEBInfo = class;
+  TLandrixGaebXmlGAEBQD = class;
   TLandrixGaebXmlImage = class;
   TLandrixGaebXmlIndivAgrInfo = class;
   TLandrixGaebXmlInsAs = class;
   TLandrixGaebXmlItem = class;
   TLandrixGaebXmlItemlist = class;
+  TLandrixGaebXmlItemlistQD = class;
+  TLandrixGaebXmlItemQD = class;
   TLandrixGaebXmlLblUpComp = class;
   TLandrixGaebXmlLi = class;
   TLandrixGaebXmlLifeCycleStage = class;
@@ -121,11 +129,13 @@ type
   TLandrixGaebXmlPerfDescription = class;
   TLandrixGaebXmlPMLText = class;
   TLandrixGaebXmlPrjInfo = class;
+  TLandrixGaebXmlPrjInfoQD = class;
   TLandrixGaebXmlProduct = class;
   TLandrixGaebXmlPTC = class;
   TLandrixGaebXmlQDetermItem = class;
   TLandrixGaebXmlQDetermItemQTakeoff = class;
   TLandrixGaebXmlQtyDeterm = class;
+  TLandrixGaebXmlQtyDetermination = class;
   TLandrixGaebXmlQtyDetermInfo = class;
   TLandrixGaebXmlQtySplit = class;
   TLandrixGaebXmlRefBoQ = class;
@@ -233,6 +243,36 @@ type
     function IsEmpty: Boolean;
     { The items. DE: Die Eintraege. }
     property Items[Index: TLandrixGaebListIndex]: TLandrixGaebXmlBoQBkdn read GetItem; default;
+  end;
+
+  { List of TLandrixGaebXmlBoQCtgyQD (owns its items). DE: Liste von TLandrixGaebXmlBoQCtgyQD
+    (besitzt ihre Eintraege). }
+  TLandrixGaebXmlBoQCtgyQDList = class(TObjectList)
+  protected
+    function GetItem(Index: TLandrixGaebListIndex): TLandrixGaebXmlBoQCtgyQD;
+  public
+    { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
+      und liefert ihn. }
+    function Add: TLandrixGaebXmlBoQCtgyQD;
+    { True if no item is present. DE: True, wenn kein Eintrag vorhanden ist. }
+    function IsEmpty: Boolean;
+    { The items. DE: Die Eintraege. }
+    property Items[Index: TLandrixGaebListIndex]: TLandrixGaebXmlBoQCtgyQD read GetItem; default;
+  end;
+
+  { List of TLandrixGaebXmlBoQQDAttachment (owns its items). DE: Liste von
+    TLandrixGaebXmlBoQQDAttachment (besitzt ihre Eintraege). }
+  TLandrixGaebXmlBoQQDAttachmentList = class(TObjectList)
+  protected
+    function GetItem(Index: TLandrixGaebListIndex): TLandrixGaebXmlBoQQDAttachment;
+  public
+    { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
+      und liefert ihn. }
+    function Add: TLandrixGaebXmlBoQQDAttachment;
+    { True if no item is present. DE: True, wenn kein Eintrag vorhanden ist. }
+    function IsEmpty: Boolean;
+    { The items. DE: Die Eintraege. }
+    property Items[Index: TLandrixGaebListIndex]: TLandrixGaebXmlBoQQDAttachment read GetItem; default;
   end;
 
   { List of TLandrixGaebXmlCashDiscount (owns its items). DE: Liste von TLandrixGaebXmlCashDiscount
@@ -353,6 +393,21 @@ type
     function IsEmpty: Boolean;
     { The items. DE: Die Eintraege. }
     property Items[Index: TLandrixGaebListIndex]: TLandrixGaebXmlCtlgSustainability read GetItem; default;
+  end;
+
+  { List of TLandrixGaebXmlItemQD (owns its items). DE: Liste von TLandrixGaebXmlItemQD (besitzt
+    ihre Eintraege). }
+  TLandrixGaebXmlItemQDList = class(TObjectList)
+  protected
+    function GetItem(Index: TLandrixGaebListIndex): TLandrixGaebXmlItemQD;
+  public
+    { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
+      und liefert ihn. }
+    function Add: TLandrixGaebXmlItemQD;
+    { True if no item is present. DE: True, wenn kein Eintrag vorhanden ist. }
+    function IsEmpty: Boolean;
+    { The items. DE: Die Eintraege. }
+    property Items[Index: TLandrixGaebListIndex]: TLandrixGaebXmlItemQD read GetItem; default;
   end;
 
   { List of TLandrixGaebXmlLi (owns its items). DE: Liste von TLandrixGaebXmlLi (besitzt ihre
@@ -1054,6 +1109,31 @@ type
     function AddBoQCtgy: TLandrixGaebXmlBoQCtgy;
   end;
 
+  { Schema type tgBoQBodyQD. DE: Schematyp tgBoQBodyQD. }
+  TLandrixGaebXmlBoQBodyQD = class(TLandrixGaebXmlNode)
+  private
+    FBoQCtgy: TLandrixGaebXmlBoQCtgyQDList;
+    FItemlist: TLandrixGaebXmlItemlistQD;
+    function GetBoQCtgy: TLandrixGaebXmlBoQCtgyQDList;
+    function GetItemlist: TLandrixGaebXmlItemlistQD;
+  public
+    destructor Destroy; override;
+    function IsEmpty: Boolean; override;
+    procedure Clear; override;
+    { Element BoQCtgy (tgBoQCtgyQD), repeated; created on first access. DE: Element BoQCtgy
+      (tgBoQCtgyQD), wiederholt; beim ersten Zugriff angelegt. }
+    property BoQCtgy: TLandrixGaebXmlBoQCtgyQDList read GetBoQCtgy;
+    { True if BoQCtgy is present; creates nothing. DE: True, wenn BoQCtgy vorhanden ist; legt
+      nichts an. }
+    function HasBoQCtgy: Boolean;
+    { Element Itemlist (tgItemlistQD); created on first access, never nil. DE: Element Itemlist
+      (tgItemlistQD); beim ersten Zugriff angelegt, nie nil. }
+    property Itemlist: TLandrixGaebXmlItemlistQD read GetItemlist;
+    { True if Itemlist is present; creates nothing. DE: True, wenn Itemlist vorhanden ist; legt
+      nichts an. }
+    function HasItemlist: Boolean;
+  end;
+
   { Schema type tgBoQCtgy. DE: Schematyp tgBoQCtgy. }
   TLandrixGaebXmlBoQCtgy = class(TLandrixGaebXmlNode)
   private
@@ -1119,6 +1199,35 @@ type
     { True if Totals is present; creates nothing. DE: True, wenn Totals vorhanden ist; legt nichts
       an. }
     function HasTotals: Boolean;
+  end;
+
+  { Schema type tgBoQCtgyQD. DE: Schematyp tgBoQCtgyQD. }
+  TLandrixGaebXmlBoQCtgyQD = class(TLandrixGaebXmlNode)
+  private
+    FCtlgAssign: TLandrixGaebXmlCtlgAssignList;
+    FBoQBody: TLandrixGaebXmlBoQBodyQD;
+    function GetCtlgAssign: TLandrixGaebXmlCtlgAssignList;
+    function GetBoQBody: TLandrixGaebXmlBoQBodyQD;
+  public
+    { Attribute ID (xs:ID, required). DE: Attribut ID (xs:ID, Pflicht). }
+    ID: TLandrixGaebString;
+    { Attribute RNoPart (tgRNoPart, required). DE: Attribut RNoPart (tgRNoPart, Pflicht). }
+    RNoPart: TLandrixGaebString;
+    destructor Destroy; override;
+    function IsEmpty: Boolean; override;
+    procedure Clear; override;
+    { Element CtlgAssign (tgCtlgAssign), repeated; created on first access. DE: Element CtlgAssign
+      (tgCtlgAssign), wiederholt; beim ersten Zugriff angelegt. }
+    property CtlgAssign: TLandrixGaebXmlCtlgAssignList read GetCtlgAssign;
+    { True if CtlgAssign is present; creates nothing. DE: True, wenn CtlgAssign vorhanden ist; legt
+      nichts an. }
+    function HasCtlgAssign: Boolean;
+    { Element BoQBody (tgBoQBodyQD); created on first access, never nil. DE: Element BoQBody
+      (tgBoQBodyQD); beim ersten Zugriff angelegt, nie nil. }
+    property BoQBody: TLandrixGaebXmlBoQBodyQD read GetBoQBody;
+    { True if BoQBody is present; creates nothing. DE: True, wenn BoQBody vorhanden ist; legt
+      nichts an. }
+    function HasBoQBody: Boolean;
   end;
 
   { Schema type tgBoQInfo. DE: Schematyp tgBoQInfo. }
@@ -1257,6 +1366,100 @@ type
     { True if QtyDetermInfo is present; creates nothing. DE: True, wenn QtyDetermInfo vorhanden
       ist; legt nichts an. }
     function HasQtyDetermInfo: Boolean;
+  end;
+
+  { Schema type tgBoQQD. DE: Schematyp tgBoQQD. }
+  TLandrixGaebXmlBoQQD = class(TLandrixGaebXmlNode)
+  private
+    FBoQBkdn: TLandrixGaebXmlBoQBkdnList;
+    FCtlg: TLandrixGaebXmlCtlgList;
+    FBoQBody: TLandrixGaebXmlBoQBodyQD;
+    FCtlgAssign: TLandrixGaebXmlCtlgAssignList;
+    FCtlgAttachment: TLandrixGaebXmlBoQQDCtlgAttachment;
+    function GetBoQBkdn: TLandrixGaebXmlBoQBkdnList;
+    function GetCtlg: TLandrixGaebXmlCtlgList;
+    function GetBoQBody: TLandrixGaebXmlBoQBodyQD;
+    function GetCtlgAssign: TLandrixGaebXmlCtlgAssignList;
+    function GetCtlgAttachment: TLandrixGaebXmlBoQQDCtlgAttachment;
+  public
+    { Element RefBoQName (tgNormalizedString20). DE: Element RefBoQName (tgNormalizedString20). }
+    RefBoQName: TLandrixGaebString;
+    { Element RefBoQID (tgGUID32). DE: Element RefBoQID (tgGUID32). }
+    RefBoQID: TLandrixGaebString;
+    { Attribute ID (xs:ID, required). DE: Attribut ID (xs:ID, Pflicht). }
+    ID: TLandrixGaebString;
+    destructor Destroy; override;
+    function IsEmpty: Boolean; override;
+    procedure Clear; override;
+    { Element BoQBkdn (tgBoQBkdn), repeated; created on first access. DE: Element BoQBkdn
+      (tgBoQBkdn), wiederholt; beim ersten Zugriff angelegt. }
+    property BoQBkdn: TLandrixGaebXmlBoQBkdnList read GetBoQBkdn;
+    { True if BoQBkdn is present; creates nothing. DE: True, wenn BoQBkdn vorhanden ist; legt
+      nichts an. }
+    function HasBoQBkdn: Boolean;
+    { Element Ctlg (tgCtlg), repeated; created on first access. DE: Element Ctlg (tgCtlg),
+      wiederholt; beim ersten Zugriff angelegt. }
+    property Ctlg: TLandrixGaebXmlCtlgList read GetCtlg;
+    { True if Ctlg is present; creates nothing. DE: True, wenn Ctlg vorhanden ist; legt nichts an.
+      }
+    function HasCtlg: Boolean;
+    { Element BoQBody (tgBoQBodyQD); created on first access, never nil. DE: Element BoQBody
+      (tgBoQBodyQD); beim ersten Zugriff angelegt, nie nil. }
+    property BoQBody: TLandrixGaebXmlBoQBodyQD read GetBoQBody;
+    { True if BoQBody is present; creates nothing. DE: True, wenn BoQBody vorhanden ist; legt
+      nichts an. }
+    function HasBoQBody: Boolean;
+    { Element CtlgAssign (tgCtlgAssign), repeated; created on first access. DE: Element CtlgAssign
+      (tgCtlgAssign), wiederholt; beim ersten Zugriff angelegt. }
+    property CtlgAssign: TLandrixGaebXmlCtlgAssignList read GetCtlgAssign;
+    { True if CtlgAssign is present; creates nothing. DE: True, wenn CtlgAssign vorhanden ist; legt
+      nichts an. }
+    function HasCtlgAssign: Boolean;
+    { Element CtlgAttachment (tgBoQQD/CtlgAttachment); created on first access, never nil. DE:
+      Element CtlgAttachment (tgBoQQD/CtlgAttachment); beim ersten Zugriff angelegt, nie nil. }
+    property CtlgAttachment: TLandrixGaebXmlBoQQDCtlgAttachment read GetCtlgAttachment;
+    { True if CtlgAttachment is present; creates nothing. DE: True, wenn CtlgAttachment vorhanden
+      ist; legt nichts an. }
+    function HasCtlgAttachment: Boolean;
+  end;
+
+  { Schema type tgBoQQD/CtlgAttachment/Attachment. DE: Schematyp tgBoQQD/CtlgAttachment/Attachment.
+    }
+  TLandrixGaebXmlBoQQDAttachment = class(TLandrixGaebXmlNode)
+  public
+    { Element Name (xs:string). DE: Element Name (xs:string). }
+    Name: TLandrixGaebString;
+    { Element Text (xs:string). DE: Element Text (xs:string). }
+    Text: TLandrixGaebString;
+    { Element Descrip (xs:string). DE: Element Descrip (xs:string). }
+    Descrip: TLandrixGaebString;
+    { Element Type (tgBoQQD/CtlgAttachment/Attachment/Type). DE: Element Type
+      (tgBoQQD/CtlgAttachment/Attachment/Type). }
+    TypeElement: TLandrixGaebString;
+    { Element Data (xs:string): Base64 data as UTF-8 bytes, never UTF-16. DE: Element Data
+      (xs:string): Base64-Daten als UTF-8-Bytes, nie UTF-16. }
+    Data: TLandrixXmlUtf8;
+    destructor Destroy; override;
+    function IsEmpty: Boolean; override;
+    procedure Clear; override;
+  end;
+
+  { Schema type tgBoQQD/CtlgAttachment. DE: Schematyp tgBoQQD/CtlgAttachment. }
+  TLandrixGaebXmlBoQQDCtlgAttachment = class(TLandrixGaebXmlNode)
+  private
+    FAttachment: TLandrixGaebXmlBoQQDAttachmentList;
+    function GetAttachment: TLandrixGaebXmlBoQQDAttachmentList;
+  public
+    destructor Destroy; override;
+    function IsEmpty: Boolean; override;
+    procedure Clear; override;
+    { Element Attachment (tgBoQQD/CtlgAttachment/Attachment), repeated; created on first access.
+      DE: Element Attachment (tgBoQQD/CtlgAttachment/Attachment), wiederholt; beim ersten Zugriff
+      angelegt. }
+    property Attachment: TLandrixGaebXmlBoQQDAttachmentList read GetAttachment;
+    { True if Attachment is present; creates nothing. DE: True, wenn Attachment vorhanden ist; legt
+      nichts an. }
+    function HasAttachment: Boolean;
   end;
 
   { Schema type tgBoQText. DE: Schematyp tgBoQText. }
@@ -1890,6 +2093,31 @@ type
     procedure Clear; override;
   end;
 
+  { Schema type tgGAEBQD. DE: Schematyp tgGAEBQD. }
+  TLandrixGaebXmlGAEBQD = class(TLandrixGaebXmlNode)
+  private
+    FGAEBInfo: TLandrixGaebXmlGAEBInfo;
+    FQtyDeterm: TLandrixGaebXmlQtyDetermination;
+    function GetGAEBInfo: TLandrixGaebXmlGAEBInfo;
+    function GetQtyDeterm: TLandrixGaebXmlQtyDetermination;
+  public
+    destructor Destroy; override;
+    function IsEmpty: Boolean; override;
+    procedure Clear; override;
+    { Element GAEBInfo (tgGAEBInfo); created on first access, never nil. DE: Element GAEBInfo
+      (tgGAEBInfo); beim ersten Zugriff angelegt, nie nil. }
+    property GAEBInfo: TLandrixGaebXmlGAEBInfo read GetGAEBInfo;
+    { True if GAEBInfo is present; creates nothing. DE: True, wenn GAEBInfo vorhanden ist; legt
+      nichts an. }
+    function HasGAEBInfo: Boolean;
+    { Element QtyDeterm (tgQtyDetermination); created on first access, never nil. DE: Element
+      QtyDeterm (tgQtyDetermination); beim ersten Zugriff angelegt, nie nil. }
+    property QtyDeterm: TLandrixGaebXmlQtyDetermination read GetQtyDeterm;
+    { True if QtyDeterm is present; creates nothing. DE: True, wenn QtyDeterm vorhanden ist; legt
+      nichts an. }
+    function HasQtyDeterm: Boolean;
+  end;
+
   { Schema type tgImage: text content with attributes. DE: Schematyp tgImage: Textinhalt mit
     Attributen. }
   TLandrixGaebXmlImage = class(TLandrixGaebXmlNode)
@@ -2180,6 +2408,54 @@ type
     { Appends element MarkupItem (tgMarkupItem) to Children. DE: Haengt Element MarkupItem
       (tgMarkupItem) an Children an. }
     function AddMarkupItem: TLandrixGaebXmlMarkupItem;
+  end;
+
+  { Schema type tgItemlistQD. DE: Schematyp tgItemlistQD. }
+  TLandrixGaebXmlItemlistQD = class(TLandrixGaebXmlNode)
+  private
+    FItem: TLandrixGaebXmlItemQDList;
+    function GetItem: TLandrixGaebXmlItemQDList;
+  public
+    destructor Destroy; override;
+    function IsEmpty: Boolean; override;
+    procedure Clear; override;
+    { Element Item (tgItemQD), repeated; created on first access. DE: Element Item (tgItemQD),
+      wiederholt; beim ersten Zugriff angelegt. }
+    property Item: TLandrixGaebXmlItemQDList read GetItem;
+    { True if Item is present; creates nothing. DE: True, wenn Item vorhanden ist; legt nichts an.
+      }
+    function HasItem: Boolean;
+  end;
+
+  { Schema type tgItemQD. DE: Schematyp tgItemQD. }
+  TLandrixGaebXmlItemQD = class(TLandrixGaebXmlNode)
+  private
+    FQtyDeterm: TLandrixGaebXmlQtyDeterm;
+    FCtlgAssign: TLandrixGaebXmlCtlgAssignList;
+    function GetQtyDeterm: TLandrixGaebXmlQtyDeterm;
+    function GetCtlgAssign: TLandrixGaebXmlCtlgAssignList;
+  public
+    { Attribute ID (xs:ID, required). DE: Attribut ID (xs:ID, Pflicht). }
+    ID: TLandrixGaebString;
+    { Attribute RNoPart (tgRNoPart, required). DE: Attribut RNoPart (tgRNoPart, Pflicht). }
+    RNoPart: TLandrixGaebString;
+    { Attribute RNoIndex (tgRNoIndex). DE: Attribut RNoIndex (tgRNoIndex). }
+    RNoIndex: TLandrixGaebString;
+    destructor Destroy; override;
+    function IsEmpty: Boolean; override;
+    procedure Clear; override;
+    { Element QtyDeterm (tgQtyDeterm); created on first access, never nil. DE: Element QtyDeterm
+      (tgQtyDeterm); beim ersten Zugriff angelegt, nie nil. }
+    property QtyDeterm: TLandrixGaebXmlQtyDeterm read GetQtyDeterm;
+    { True if QtyDeterm is present; creates nothing. DE: True, wenn QtyDeterm vorhanden ist; legt
+      nichts an. }
+    function HasQtyDeterm: Boolean;
+    { Element CtlgAssign (tgCtlgAssign), repeated; created on first access. DE: Element CtlgAssign
+      (tgCtlgAssign), wiederholt; beim ersten Zugriff angelegt. }
+    property CtlgAssign: TLandrixGaebXmlCtlgAssignList read GetCtlgAssign;
+    { True if CtlgAssign is present; creates nothing. DE: True, wenn CtlgAssign vorhanden ist; legt
+      nichts an. }
+    function HasCtlgAssign: Boolean;
   end;
 
   { Schema type tgLblUpComp: text content with attributes. DE: Schematyp tgLblUpComp: Textinhalt
@@ -2909,6 +3185,18 @@ type
     function HasCtlgAssign: Boolean;
   end;
 
+  { Schema type tgPrjInfoQD. DE: Schematyp tgPrjInfoQD. }
+  TLandrixGaebXmlPrjInfoQD = class(TLandrixGaebXmlNode)
+  public
+    { Element RefPrjName (tgNormalizedString60). DE: Element RefPrjName (tgNormalizedString60). }
+    RefPrjName: TLandrixGaebString;
+    { Element RefPrjID (tgGUID32). DE: Element RefPrjID (tgGUID32). }
+    RefPrjID: TLandrixGaebString;
+    destructor Destroy; override;
+    function IsEmpty: Boolean; override;
+    procedure Clear; override;
+  end;
+
   { Schema type tgProduct. DE: Schematyp tgProduct. }
   TLandrixGaebXmlProduct = class(TLandrixGaebXmlNode)
   private
@@ -3026,6 +3314,54 @@ type
     { True if QDetermItem is present; creates nothing. DE: True, wenn QDetermItem vorhanden ist;
       legt nichts an. }
     function HasQDetermItem: Boolean;
+  end;
+
+  { Schema type tgQtyDetermination. DE: Schematyp tgQtyDetermination. }
+  TLandrixGaebXmlQtyDetermination = class(TLandrixGaebXmlNode)
+  private
+    FPrjInfo: TLandrixGaebXmlPrjInfoQD;
+    FQtyDetermInfo: TLandrixGaebXmlQtyDetermInfo;
+    FOWN: TLandrixGaebXmlOWN;
+    FCTR: TLandrixGaebXmlCTR;
+    FBoQ: TLandrixGaebXmlBoQQD;
+    function GetPrjInfo: TLandrixGaebXmlPrjInfoQD;
+    function GetQtyDetermInfo: TLandrixGaebXmlQtyDetermInfo;
+    function GetOWN: TLandrixGaebXmlOWN;
+    function GetCTR: TLandrixGaebXmlCTR;
+    function GetBoQ: TLandrixGaebXmlBoQQD;
+  public
+    { Element DP (tgDP). DE: Element DP (tgDP). }
+    DP: TLandrixGaebString;
+    destructor Destroy; override;
+    function IsEmpty: Boolean; override;
+    procedure Clear; override;
+    { Element PrjInfo (tgPrjInfoQD); created on first access, never nil. DE: Element PrjInfo
+      (tgPrjInfoQD); beim ersten Zugriff angelegt, nie nil. }
+    property PrjInfo: TLandrixGaebXmlPrjInfoQD read GetPrjInfo;
+    { True if PrjInfo is present; creates nothing. DE: True, wenn PrjInfo vorhanden ist; legt
+      nichts an. }
+    function HasPrjInfo: Boolean;
+    { Element QtyDetermInfo (tgQtyDetermInfo); created on first access, never nil. DE: Element
+      QtyDetermInfo (tgQtyDetermInfo); beim ersten Zugriff angelegt, nie nil. }
+    property QtyDetermInfo: TLandrixGaebXmlQtyDetermInfo read GetQtyDetermInfo;
+    { True if QtyDetermInfo is present; creates nothing. DE: True, wenn QtyDetermInfo vorhanden
+      ist; legt nichts an. }
+    function HasQtyDetermInfo: Boolean;
+    { Element OWN (tgOWN); created on first access, never nil. DE: Element OWN (tgOWN); beim ersten
+      Zugriff angelegt, nie nil. }
+    property OWN: TLandrixGaebXmlOWN read GetOWN;
+    { True if OWN is present; creates nothing. DE: True, wenn OWN vorhanden ist; legt nichts an. }
+    function HasOWN: Boolean;
+    { Element CTR (tgCTR); created on first access, never nil. DE: Element CTR (tgCTR); beim ersten
+      Zugriff angelegt, nie nil. }
+    property CTR: TLandrixGaebXmlCTR read GetCTR;
+    { True if CTR is present; creates nothing. DE: True, wenn CTR vorhanden ist; legt nichts an. }
+    function HasCTR: Boolean;
+    { Element BoQ (tgBoQQD); created on first access, never nil. DE: Element BoQ (tgBoQQD); beim
+      ersten Zugriff angelegt, nie nil. }
+    property BoQ: TLandrixGaebXmlBoQQD read GetBoQ;
+    { True if BoQ is present; creates nothing. DE: True, wenn BoQ vorhanden ist; legt nichts an. }
+    function HasBoQ: Boolean;
   end;
 
   { Schema type tgQtyDetermInfo. DE: Schematyp tgQtyDetermInfo. }
@@ -4026,6 +4362,54 @@ begin
   Result := True;
 end;
 
+{ TLandrixGaebXmlBoQCtgyQDList }
+
+function TLandrixGaebXmlBoQCtgyQDList.GetItem(Index: TLandrixGaebListIndex): TLandrixGaebXmlBoQCtgyQD;
+begin
+  Result := TLandrixGaebXmlBoQCtgyQD(inherited Items[Index]);
+end;
+
+function TLandrixGaebXmlBoQCtgyQDList.Add: TLandrixGaebXmlBoQCtgyQD;
+begin
+  Result := TLandrixGaebXmlBoQCtgyQD.Create;
+  inherited Add(Result);
+end;
+
+function TLandrixGaebXmlBoQCtgyQDList.IsEmpty: Boolean;
+var
+  I: TLandrixGaebListIndex;
+begin
+  Result := False;
+  for I := 0 to Count - 1 do
+    if Items[I].IsPresent then
+      Exit;
+  Result := True;
+end;
+
+{ TLandrixGaebXmlBoQQDAttachmentList }
+
+function TLandrixGaebXmlBoQQDAttachmentList.GetItem(Index: TLandrixGaebListIndex): TLandrixGaebXmlBoQQDAttachment;
+begin
+  Result := TLandrixGaebXmlBoQQDAttachment(inherited Items[Index]);
+end;
+
+function TLandrixGaebXmlBoQQDAttachmentList.Add: TLandrixGaebXmlBoQQDAttachment;
+begin
+  Result := TLandrixGaebXmlBoQQDAttachment.Create;
+  inherited Add(Result);
+end;
+
+function TLandrixGaebXmlBoQQDAttachmentList.IsEmpty: Boolean;
+var
+  I: TLandrixGaebListIndex;
+begin
+  Result := False;
+  for I := 0 to Count - 1 do
+    if Items[I].IsPresent then
+      Exit;
+  Result := True;
+end;
+
 { TLandrixGaebXmlCashDiscountList }
 
 function TLandrixGaebXmlCashDiscountList.GetItem(Index: TLandrixGaebListIndex): TLandrixGaebXmlCashDiscount;
@@ -4208,6 +4592,30 @@ begin
 end;
 
 function TLandrixGaebXmlCtlgSustainabilityList.IsEmpty: Boolean;
+var
+  I: TLandrixGaebListIndex;
+begin
+  Result := False;
+  for I := 0 to Count - 1 do
+    if Items[I].IsPresent then
+      Exit;
+  Result := True;
+end;
+
+{ TLandrixGaebXmlItemQDList }
+
+function TLandrixGaebXmlItemQDList.GetItem(Index: TLandrixGaebListIndex): TLandrixGaebXmlItemQD;
+begin
+  Result := TLandrixGaebXmlItemQD(inherited Items[Index]);
+end;
+
+function TLandrixGaebXmlItemQDList.Add: TLandrixGaebXmlItemQD;
+begin
+  Result := TLandrixGaebXmlItemQD.Create;
+  inherited Add(Result);
+end;
+
+function TLandrixGaebXmlItemQDList.IsEmpty: Boolean;
 var
   I: TLandrixGaebListIndex;
 begin
@@ -5420,6 +5828,56 @@ begin
   FreeAndNil(FChildren);
 end;
 
+{ TLandrixGaebXmlBoQBodyQD }
+
+function TLandrixGaebXmlBoQBodyQD.GetBoQCtgy: TLandrixGaebXmlBoQCtgyQDList;
+begin
+  if FBoQCtgy = nil then
+    FBoQCtgy := TLandrixGaebXmlBoQCtgyQDList.Create;
+  Result := FBoQCtgy;
+end;
+
+function TLandrixGaebXmlBoQBodyQD.HasBoQCtgy: Boolean;
+begin
+  Result := (FBoQCtgy <> nil) and not FBoQCtgy.IsEmpty;
+end;
+
+function TLandrixGaebXmlBoQBodyQD.GetItemlist: TLandrixGaebXmlItemlistQD;
+begin
+  if FItemlist = nil then
+  begin
+    FItemlist := TLandrixGaebXmlItemlistQD.Create;
+    FItemlist.ElementName := 'Itemlist';
+  end;
+  Result := FItemlist;
+end;
+
+function TLandrixGaebXmlBoQBodyQD.HasItemlist: Boolean;
+begin
+  Result := (FItemlist <> nil) and FItemlist.IsPresent;
+end;
+
+destructor TLandrixGaebXmlBoQBodyQD.Destroy;
+begin
+  FBoQCtgy.Free;
+  FItemlist.Free;
+  inherited Destroy;
+end;
+
+function TLandrixGaebXmlBoQBodyQD.IsEmpty: Boolean;
+begin
+  Result := inherited IsEmpty and
+    not HasBoQCtgy and
+    not HasItemlist;
+end;
+
+procedure TLandrixGaebXmlBoQBodyQD.Clear;
+begin
+  inherited Clear;
+  FreeAndNil(FBoQCtgy);
+  FreeAndNil(FItemlist);
+end;
+
 { TLandrixGaebXmlBoQCtgy }
 
 function TLandrixGaebXmlBoQCtgy.GetLblTx: TLandrixGaebXmlMLText;
@@ -5537,6 +5995,60 @@ begin
   FreeAndNil(FCtlgAssign);
   FreeAndNil(FBoQBody);
   FreeAndNil(FTotals);
+end;
+
+{ TLandrixGaebXmlBoQCtgyQD }
+
+function TLandrixGaebXmlBoQCtgyQD.GetCtlgAssign: TLandrixGaebXmlCtlgAssignList;
+begin
+  if FCtlgAssign = nil then
+    FCtlgAssign := TLandrixGaebXmlCtlgAssignList.Create;
+  Result := FCtlgAssign;
+end;
+
+function TLandrixGaebXmlBoQCtgyQD.HasCtlgAssign: Boolean;
+begin
+  Result := (FCtlgAssign <> nil) and not FCtlgAssign.IsEmpty;
+end;
+
+function TLandrixGaebXmlBoQCtgyQD.GetBoQBody: TLandrixGaebXmlBoQBodyQD;
+begin
+  if FBoQBody = nil then
+  begin
+    FBoQBody := TLandrixGaebXmlBoQBodyQD.Create;
+    FBoQBody.ElementName := 'BoQBody';
+  end;
+  Result := FBoQBody;
+end;
+
+function TLandrixGaebXmlBoQCtgyQD.HasBoQBody: Boolean;
+begin
+  Result := (FBoQBody <> nil) and FBoQBody.IsPresent;
+end;
+
+destructor TLandrixGaebXmlBoQCtgyQD.Destroy;
+begin
+  FCtlgAssign.Free;
+  FBoQBody.Free;
+  inherited Destroy;
+end;
+
+function TLandrixGaebXmlBoQCtgyQD.IsEmpty: Boolean;
+begin
+  Result := inherited IsEmpty and
+    (ID = '') and
+    (RNoPart = '') and
+    not HasCtlgAssign and
+    not HasBoQBody;
+end;
+
+procedure TLandrixGaebXmlBoQCtgyQD.Clear;
+begin
+  inherited Clear;
+  ID := '';
+  RNoPart := '';
+  FreeAndNil(FCtlgAssign);
+  FreeAndNil(FBoQBody);
 end;
 
 { TLandrixGaebXmlBoQInfo }
@@ -5804,6 +6316,169 @@ begin
   FreeAndNil(FCtlgSustainability);
   FreeAndNil(FCostType);
   FreeAndNil(FQtyDetermInfo);
+end;
+
+{ TLandrixGaebXmlBoQQD }
+
+function TLandrixGaebXmlBoQQD.GetBoQBkdn: TLandrixGaebXmlBoQBkdnList;
+begin
+  if FBoQBkdn = nil then
+    FBoQBkdn := TLandrixGaebXmlBoQBkdnList.Create;
+  Result := FBoQBkdn;
+end;
+
+function TLandrixGaebXmlBoQQD.HasBoQBkdn: Boolean;
+begin
+  Result := (FBoQBkdn <> nil) and not FBoQBkdn.IsEmpty;
+end;
+
+function TLandrixGaebXmlBoQQD.GetCtlg: TLandrixGaebXmlCtlgList;
+begin
+  if FCtlg = nil then
+    FCtlg := TLandrixGaebXmlCtlgList.Create;
+  Result := FCtlg;
+end;
+
+function TLandrixGaebXmlBoQQD.HasCtlg: Boolean;
+begin
+  Result := (FCtlg <> nil) and not FCtlg.IsEmpty;
+end;
+
+function TLandrixGaebXmlBoQQD.GetBoQBody: TLandrixGaebXmlBoQBodyQD;
+begin
+  if FBoQBody = nil then
+  begin
+    FBoQBody := TLandrixGaebXmlBoQBodyQD.Create;
+    FBoQBody.ElementName := 'BoQBody';
+  end;
+  Result := FBoQBody;
+end;
+
+function TLandrixGaebXmlBoQQD.HasBoQBody: Boolean;
+begin
+  Result := (FBoQBody <> nil) and FBoQBody.IsPresent;
+end;
+
+function TLandrixGaebXmlBoQQD.GetCtlgAssign: TLandrixGaebXmlCtlgAssignList;
+begin
+  if FCtlgAssign = nil then
+    FCtlgAssign := TLandrixGaebXmlCtlgAssignList.Create;
+  Result := FCtlgAssign;
+end;
+
+function TLandrixGaebXmlBoQQD.HasCtlgAssign: Boolean;
+begin
+  Result := (FCtlgAssign <> nil) and not FCtlgAssign.IsEmpty;
+end;
+
+function TLandrixGaebXmlBoQQD.GetCtlgAttachment: TLandrixGaebXmlBoQQDCtlgAttachment;
+begin
+  if FCtlgAttachment = nil then
+  begin
+    FCtlgAttachment := TLandrixGaebXmlBoQQDCtlgAttachment.Create;
+    FCtlgAttachment.ElementName := 'CtlgAttachment';
+  end;
+  Result := FCtlgAttachment;
+end;
+
+function TLandrixGaebXmlBoQQD.HasCtlgAttachment: Boolean;
+begin
+  Result := (FCtlgAttachment <> nil) and FCtlgAttachment.IsPresent;
+end;
+
+destructor TLandrixGaebXmlBoQQD.Destroy;
+begin
+  FBoQBkdn.Free;
+  FCtlg.Free;
+  FBoQBody.Free;
+  FCtlgAssign.Free;
+  FCtlgAttachment.Free;
+  inherited Destroy;
+end;
+
+function TLandrixGaebXmlBoQQD.IsEmpty: Boolean;
+begin
+  Result := inherited IsEmpty and
+    (RefBoQName = '') and
+    (RefBoQID = '') and
+    (ID = '') and
+    not HasBoQBkdn and
+    not HasCtlg and
+    not HasBoQBody and
+    not HasCtlgAssign and
+    not HasCtlgAttachment;
+end;
+
+procedure TLandrixGaebXmlBoQQD.Clear;
+begin
+  inherited Clear;
+  RefBoQName := '';
+  RefBoQID := '';
+  ID := '';
+  FreeAndNil(FBoQBkdn);
+  FreeAndNil(FCtlg);
+  FreeAndNil(FBoQBody);
+  FreeAndNil(FCtlgAssign);
+  FreeAndNil(FCtlgAttachment);
+end;
+
+{ TLandrixGaebXmlBoQQDAttachment }
+
+destructor TLandrixGaebXmlBoQQDAttachment.Destroy;
+begin
+  inherited Destroy;
+end;
+
+function TLandrixGaebXmlBoQQDAttachment.IsEmpty: Boolean;
+begin
+  Result := inherited IsEmpty and
+    (Name = '') and
+    (Text = '') and
+    (Descrip = '') and
+    (TypeElement = '') and
+    (Data = '');
+end;
+
+procedure TLandrixGaebXmlBoQQDAttachment.Clear;
+begin
+  inherited Clear;
+  Name := '';
+  Text := '';
+  Descrip := '';
+  TypeElement := '';
+  Data := '';
+end;
+
+{ TLandrixGaebXmlBoQQDCtlgAttachment }
+
+function TLandrixGaebXmlBoQQDCtlgAttachment.GetAttachment: TLandrixGaebXmlBoQQDAttachmentList;
+begin
+  if FAttachment = nil then
+    FAttachment := TLandrixGaebXmlBoQQDAttachmentList.Create;
+  Result := FAttachment;
+end;
+
+function TLandrixGaebXmlBoQQDCtlgAttachment.HasAttachment: Boolean;
+begin
+  Result := (FAttachment <> nil) and not FAttachment.IsEmpty;
+end;
+
+destructor TLandrixGaebXmlBoQQDCtlgAttachment.Destroy;
+begin
+  FAttachment.Free;
+  inherited Destroy;
+end;
+
+function TLandrixGaebXmlBoQQDCtlgAttachment.IsEmpty: Boolean;
+begin
+  Result := inherited IsEmpty and
+    not HasAttachment;
+end;
+
+procedure TLandrixGaebXmlBoQQDCtlgAttachment.Clear;
+begin
+  inherited Clear;
+  FreeAndNil(FAttachment);
 end;
 
 { TLandrixGaebXmlBoQText }
@@ -6979,6 +7654,59 @@ begin
   Certific := '';
 end;
 
+{ TLandrixGaebXmlGAEBQD }
+
+function TLandrixGaebXmlGAEBQD.GetGAEBInfo: TLandrixGaebXmlGAEBInfo;
+begin
+  if FGAEBInfo = nil then
+  begin
+    FGAEBInfo := TLandrixGaebXmlGAEBInfo.Create;
+    FGAEBInfo.ElementName := 'GAEBInfo';
+  end;
+  Result := FGAEBInfo;
+end;
+
+function TLandrixGaebXmlGAEBQD.HasGAEBInfo: Boolean;
+begin
+  Result := (FGAEBInfo <> nil) and FGAEBInfo.IsPresent;
+end;
+
+function TLandrixGaebXmlGAEBQD.GetQtyDeterm: TLandrixGaebXmlQtyDetermination;
+begin
+  if FQtyDeterm = nil then
+  begin
+    FQtyDeterm := TLandrixGaebXmlQtyDetermination.Create;
+    FQtyDeterm.ElementName := 'QtyDeterm';
+  end;
+  Result := FQtyDeterm;
+end;
+
+function TLandrixGaebXmlGAEBQD.HasQtyDeterm: Boolean;
+begin
+  Result := (FQtyDeterm <> nil) and FQtyDeterm.IsPresent;
+end;
+
+destructor TLandrixGaebXmlGAEBQD.Destroy;
+begin
+  FGAEBInfo.Free;
+  FQtyDeterm.Free;
+  inherited Destroy;
+end;
+
+function TLandrixGaebXmlGAEBQD.IsEmpty: Boolean;
+begin
+  Result := inherited IsEmpty and
+    not HasGAEBInfo and
+    not HasQtyDeterm;
+end;
+
+procedure TLandrixGaebXmlGAEBQD.Clear;
+begin
+  inherited Clear;
+  FreeAndNil(FGAEBInfo);
+  FreeAndNil(FQtyDeterm);
+end;
+
 { TLandrixGaebXmlImage }
 
 destructor TLandrixGaebXmlImage.Destroy;
@@ -7443,6 +8171,94 @@ procedure TLandrixGaebXmlItemlist.Clear;
 begin
   inherited Clear;
   FreeAndNil(FChildren);
+end;
+
+{ TLandrixGaebXmlItemlistQD }
+
+function TLandrixGaebXmlItemlistQD.GetItem: TLandrixGaebXmlItemQDList;
+begin
+  if FItem = nil then
+    FItem := TLandrixGaebXmlItemQDList.Create;
+  Result := FItem;
+end;
+
+function TLandrixGaebXmlItemlistQD.HasItem: Boolean;
+begin
+  Result := (FItem <> nil) and not FItem.IsEmpty;
+end;
+
+destructor TLandrixGaebXmlItemlistQD.Destroy;
+begin
+  FItem.Free;
+  inherited Destroy;
+end;
+
+function TLandrixGaebXmlItemlistQD.IsEmpty: Boolean;
+begin
+  Result := inherited IsEmpty and
+    not HasItem;
+end;
+
+procedure TLandrixGaebXmlItemlistQD.Clear;
+begin
+  inherited Clear;
+  FreeAndNil(FItem);
+end;
+
+{ TLandrixGaebXmlItemQD }
+
+function TLandrixGaebXmlItemQD.GetQtyDeterm: TLandrixGaebXmlQtyDeterm;
+begin
+  if FQtyDeterm = nil then
+  begin
+    FQtyDeterm := TLandrixGaebXmlQtyDeterm.Create;
+    FQtyDeterm.ElementName := 'QtyDeterm';
+  end;
+  Result := FQtyDeterm;
+end;
+
+function TLandrixGaebXmlItemQD.HasQtyDeterm: Boolean;
+begin
+  Result := (FQtyDeterm <> nil) and FQtyDeterm.IsPresent;
+end;
+
+function TLandrixGaebXmlItemQD.GetCtlgAssign: TLandrixGaebXmlCtlgAssignList;
+begin
+  if FCtlgAssign = nil then
+    FCtlgAssign := TLandrixGaebXmlCtlgAssignList.Create;
+  Result := FCtlgAssign;
+end;
+
+function TLandrixGaebXmlItemQD.HasCtlgAssign: Boolean;
+begin
+  Result := (FCtlgAssign <> nil) and not FCtlgAssign.IsEmpty;
+end;
+
+destructor TLandrixGaebXmlItemQD.Destroy;
+begin
+  FQtyDeterm.Free;
+  FCtlgAssign.Free;
+  inherited Destroy;
+end;
+
+function TLandrixGaebXmlItemQD.IsEmpty: Boolean;
+begin
+  Result := inherited IsEmpty and
+    (ID = '') and
+    (RNoPart = '') and
+    (RNoIndex = '') and
+    not HasQtyDeterm and
+    not HasCtlgAssign;
+end;
+
+procedure TLandrixGaebXmlItemQD.Clear;
+begin
+  inherited Clear;
+  ID := '';
+  RNoPart := '';
+  RNoIndex := '';
+  FreeAndNil(FQtyDeterm);
+  FreeAndNil(FCtlgAssign);
 end;
 
 { TLandrixGaebXmlLblUpComp }
@@ -8773,6 +9589,27 @@ begin
   FreeAndNil(FCtlgAssign);
 end;
 
+{ TLandrixGaebXmlPrjInfoQD }
+
+destructor TLandrixGaebXmlPrjInfoQD.Destroy;
+begin
+  inherited Destroy;
+end;
+
+function TLandrixGaebXmlPrjInfoQD.IsEmpty: Boolean;
+begin
+  Result := inherited IsEmpty and
+    (RefPrjName = '') and
+    (RefPrjID = '');
+end;
+
+procedure TLandrixGaebXmlPrjInfoQD.Clear;
+begin
+  inherited Clear;
+  RefPrjName := '';
+  RefPrjID := '';
+end;
+
 { TLandrixGaebXmlProduct }
 
 function TLandrixGaebXmlProduct.GetAddress: TLandrixGaebXmlAddress;
@@ -9001,6 +9838,115 @@ begin
   inherited Clear;
   Qty.Clear;
   FreeAndNil(FQDetermItem);
+end;
+
+{ TLandrixGaebXmlQtyDetermination }
+
+function TLandrixGaebXmlQtyDetermination.GetPrjInfo: TLandrixGaebXmlPrjInfoQD;
+begin
+  if FPrjInfo = nil then
+  begin
+    FPrjInfo := TLandrixGaebXmlPrjInfoQD.Create;
+    FPrjInfo.ElementName := 'PrjInfo';
+  end;
+  Result := FPrjInfo;
+end;
+
+function TLandrixGaebXmlQtyDetermination.HasPrjInfo: Boolean;
+begin
+  Result := (FPrjInfo <> nil) and FPrjInfo.IsPresent;
+end;
+
+function TLandrixGaebXmlQtyDetermination.GetQtyDetermInfo: TLandrixGaebXmlQtyDetermInfo;
+begin
+  if FQtyDetermInfo = nil then
+  begin
+    FQtyDetermInfo := TLandrixGaebXmlQtyDetermInfo.Create;
+    FQtyDetermInfo.ElementName := 'QtyDetermInfo';
+  end;
+  Result := FQtyDetermInfo;
+end;
+
+function TLandrixGaebXmlQtyDetermination.HasQtyDetermInfo: Boolean;
+begin
+  Result := (FQtyDetermInfo <> nil) and FQtyDetermInfo.IsPresent;
+end;
+
+function TLandrixGaebXmlQtyDetermination.GetOWN: TLandrixGaebXmlOWN;
+begin
+  if FOWN = nil then
+  begin
+    FOWN := TLandrixGaebXmlOWN.Create;
+    FOWN.ElementName := 'OWN';
+  end;
+  Result := FOWN;
+end;
+
+function TLandrixGaebXmlQtyDetermination.HasOWN: Boolean;
+begin
+  Result := (FOWN <> nil) and FOWN.IsPresent;
+end;
+
+function TLandrixGaebXmlQtyDetermination.GetCTR: TLandrixGaebXmlCTR;
+begin
+  if FCTR = nil then
+  begin
+    FCTR := TLandrixGaebXmlCTR.Create;
+    FCTR.ElementName := 'CTR';
+  end;
+  Result := FCTR;
+end;
+
+function TLandrixGaebXmlQtyDetermination.HasCTR: Boolean;
+begin
+  Result := (FCTR <> nil) and FCTR.IsPresent;
+end;
+
+function TLandrixGaebXmlQtyDetermination.GetBoQ: TLandrixGaebXmlBoQQD;
+begin
+  if FBoQ = nil then
+  begin
+    FBoQ := TLandrixGaebXmlBoQQD.Create;
+    FBoQ.ElementName := 'BoQ';
+  end;
+  Result := FBoQ;
+end;
+
+function TLandrixGaebXmlQtyDetermination.HasBoQ: Boolean;
+begin
+  Result := (FBoQ <> nil) and FBoQ.IsPresent;
+end;
+
+destructor TLandrixGaebXmlQtyDetermination.Destroy;
+begin
+  FPrjInfo.Free;
+  FQtyDetermInfo.Free;
+  FOWN.Free;
+  FCTR.Free;
+  FBoQ.Free;
+  inherited Destroy;
+end;
+
+function TLandrixGaebXmlQtyDetermination.IsEmpty: Boolean;
+begin
+  Result := inherited IsEmpty and
+    (DP = '') and
+    not HasPrjInfo and
+    not HasQtyDetermInfo and
+    not HasOWN and
+    not HasCTR and
+    not HasBoQ;
+end;
+
+procedure TLandrixGaebXmlQtyDetermination.Clear;
+begin
+  inherited Clear;
+  DP := '';
+  FreeAndNil(FPrjInfo);
+  FreeAndNil(FQtyDetermInfo);
+  FreeAndNil(FOWN);
+  FreeAndNil(FCTR);
+  FreeAndNil(FBoQ);
 end;
 
 { TLandrixGaebXmlQtyDetermInfo }

@@ -300,6 +300,24 @@ begin
     'VersDate of 3.0 is free');
 end;
 
+procedure TestTargetIsSupportedQD;
+begin
+  Check(LandrixGaebTargetIsSupportedQD(LandrixGaebTarget(gv32, ge2013_10, gp31), True), '3.2 X31 write');
+  Check(LandrixGaebTargetIsSupportedQD(LandrixGaebTarget(gv33, ge2019_11, gp31), False), '3.3/2019-11 X31 read');
+  Check(not LandrixGaebTargetIsSupportedQD(LandrixGaebTarget(gv33, ge2019_11, gp31), True),
+    '3.3/2019-11 X31 not written');
+  Check(LandrixGaebTargetIsSupportedQD(LandrixGaebTarget(gv33, ge2021_05, gp31), True), '3.3/2021-05 X31 write');
+  Check(LandrixGaebTargetIsSupportedQD(LandrixGaebTarget(gv33, ge2023_01, gp31), True), '3.3/2023-01 X31 write');
+  Check(LandrixGaebTargetIsSupportedQD(LandrixGaebTarget(gv34, ge2026_09, gp31), True), '3.4/2026-09 X31 write');
+  Check(not LandrixGaebTargetIsSupportedQD(LandrixGaebTarget(gv34, ge2026_03, gp31), False), '3.4 beta X31 not read');
+  Check(not LandrixGaebTargetIsSupportedQD(LandrixGaebTarget(gv31, ge2009_12, gp31), False), '3.1 X31 not read');
+  Check(not LandrixGaebTargetIsSupportedQD(LandrixGaebTarget(gv32, ge2023_01, gp31), False), '3.2 only 2013-10');
+  Check(not LandrixGaebTargetIsSupportedQD(LandrixGaebTarget(gv33, ge2021_05, gp83), False), 'X83 is no X31');
+  Check(not LandrixGaebTargetIsSupportedQD(LandrixGaebTarget(gv33, geUnknown, gp31), False), 'edition required');
+  Check(not LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2021_05, gp31), False),
+    'X31 is no target of the bill of quantities model');
+end;
+
 procedure TestTargetIsSupported;
 begin
   Check(LandrixGaebTargetIsSupported(LandrixGaebTarget(gv33, ge2021_05, gp83), True), '3.3/2021-05 X83 write');
@@ -368,6 +386,7 @@ begin
   RegisterTest('Types.PhaseDP', TestPhaseDP);
   RegisterTest('Types.TargetNamespace', TestTargetNamespace);
   RegisterTest('Types.TargetIsSupported', TestTargetIsSupported);
+  RegisterTest('Types.TargetIsSupportedQD', TestTargetIsSupportedQD);
 end;
 
 end.

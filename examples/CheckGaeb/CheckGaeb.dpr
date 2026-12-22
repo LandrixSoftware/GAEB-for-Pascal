@@ -25,7 +25,7 @@
 
   For a file of GAEB DA XML 3.0 or 3.1, which is read only, stages 1 and 2
   are not available; -xsd=<folder> validates it against its original
-  schemas.
+  schemas. For a quantity determination (X31) there are stages 1 and 4.
 
   With -convert=3.2|3.3|3.4 the file is not checked as it is but as it would
   be saved in that version (same phase), for example a file of GAEB DA XML
@@ -48,7 +48,8 @@
 
   Fuer eine Datei in GAEB DA XML 3.0 oder 3.1, die nur gelesen wird, gibt
   es die Stufen 1 und 2 nicht; -xsd=<Ordner> validiert sie gegen ihre
-  originalen Schemas.
+  originalen Schemas. Fuer eine Mengenermittlung (X31) gibt es die Stufen 1
+  und 4.
 
   Mit -convert=3.2|3.3|3.4 wird die Datei nicht geprueft, wie sie ist, sondern
   wie sie in dieser Version (gleiche Phase) gespeichert wuerde, zum
@@ -151,6 +152,17 @@ begin
   if ASchemas <> nil then
     WriteLn('  XSD validation: ', Passed(LandrixGaebXmlXsdValidateFile(ASchemas, AFileName, ADiagnostics, 0,
       Det)));
+  { a quantity determination (X31) has a model of its own and no business
+    rules; nil is returned, there are no pair rules for it either
+    DE: eine Mengenermittlung (X31) hat ein eigenes Modell und keine
+    Fachregeln; zurueck kommt nil, auch Paarregeln gibt es dafuer nicht }
+  if LandrixGaebTargetIsSupportedQD(Det.Target, False) then
+  begin
+    WriteLn('  business rules: not available for the quantity determination');
+    ATarget := Det.Target;
+    Result := nil;
+    Exit;
+  end;
   Result := LandrixGaebXmlReadFile(AFileName, ADiagnostics, 0, Det);
   try
     ATarget := Det.Target;
@@ -269,7 +281,9 @@ begin
       if Length(Files) = 2 then
       begin
         Second := CheckFile(Files[1], Diags, Schemas, SecondTarget);
-        if (FirstTarget.Version in [gv30, gv31]) or (SecondTarget.Version in [gv30, gv31]) then
+        if (First = nil) or (Second = nil) then
+          WriteLn('pair rules: not available for the quantity determination')
+        else if (FirstTarget.Version in [gv30, gv31]) or (SecondTarget.Version in [gv30, gv31]) then
           WriteLn('pair rules: not available for this version')
         else
           WriteLn('pair rules: ', Passed(LandrixGaebCheckPair(First, FirstTarget, Second, SecondTarget,

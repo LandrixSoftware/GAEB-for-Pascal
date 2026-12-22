@@ -58,6 +58,11 @@ procedure CompareGaebModelsAccept(A, B: TLandrixGaebXmlGAEB; ADiffs: TStrings);
 { The plain text CompareGaebModelsAccept compares for a text container. }
 function CompareAcceptText(ANode: TLandrixGaebXmlNode): TLandrixGaebString;
 
+{ The same three comparisons for a quantity determination (X31). }
+procedure CompareGaebModelsQD(A, B: TLandrixGaebXmlGAEBQD; ADiffs: TStrings);
+procedure CompareGaebModelsQDSkipText(A, B: TLandrixGaebXmlGAEBQD; ADiffs: TStrings; out ASkipped: Integer);
+procedure CompareGaebModelsQDAccept(A, B: TLandrixGaebXmlGAEBQD; ADiffs: TStrings);
+
 implementation
 
 uses
@@ -172,8 +177,13 @@ procedure CmpBank(const P: string; A, B: TLandrixGaebXmlBank; D: TStrings); forw
 procedure CmpBoQ(const P: string; A, B: TLandrixGaebXmlBoQ; D: TStrings); forward;
 procedure CmpBoQBkdn(const P: string; A, B: TLandrixGaebXmlBoQBkdn; D: TStrings); forward;
 procedure CmpBoQBody(const P: string; A, B: TLandrixGaebXmlBoQBody; D: TStrings); forward;
+procedure CmpBoQBodyQD(const P: string; A, B: TLandrixGaebXmlBoQBodyQD; D: TStrings); forward;
 procedure CmpBoQCtgy(const P: string; A, B: TLandrixGaebXmlBoQCtgy; D: TStrings); forward;
+procedure CmpBoQCtgyQD(const P: string; A, B: TLandrixGaebXmlBoQCtgyQD; D: TStrings); forward;
 procedure CmpBoQInfo(const P: string; A, B: TLandrixGaebXmlBoQInfo; D: TStrings); forward;
+procedure CmpBoQQD(const P: string; A, B: TLandrixGaebXmlBoQQD; D: TStrings); forward;
+procedure CmpBoQQDCtlgAttachment(const P: string; A, B: TLandrixGaebXmlBoQQDCtlgAttachment; D: TStrings); forward;
+procedure CmpBoQQDAttachment(const P: string; A, B: TLandrixGaebXmlBoQQDAttachment; D: TStrings); forward;
 procedure CmpBoQText(const P: string; A, B: TLandrixGaebXmlBoQText; D: TStrings); forward;
 procedure CmpCOInfo(const P: string; A, B: TLandrixGaebXmlCOInfo; D: TStrings); forward;
 procedure CmpCPVCode(const P: string; A, B: TLandrixGaebXmlCPVCode; D: TStrings); forward;
@@ -196,11 +206,14 @@ procedure CmpFText(const P: string; A, B: TLandrixGaebXmlFText; D: TStrings); fo
 procedure CmpFTextTC(const P: string; A, B: TLandrixGaebXmlFTextTC; D: TStrings); forward;
 procedure CmpGAEB(const P: string; A, B: TLandrixGaebXmlGAEB; D: TStrings); forward;
 procedure CmpGAEBInfo(const P: string; A, B: TLandrixGaebXmlGAEBInfo; D: TStrings); forward;
+procedure CmpGAEBQD(const P: string; A, B: TLandrixGaebXmlGAEBQD; D: TStrings); forward;
 procedure CmpImage(const P: string; A, B: TLandrixGaebXmlImage; D: TStrings); forward;
 procedure CmpIndivAgrInfo(const P: string; A, B: TLandrixGaebXmlIndivAgrInfo; D: TStrings); forward;
 procedure CmpInsAs(const P: string; A, B: TLandrixGaebXmlInsAs; D: TStrings); forward;
 procedure CmpItem(const P: string; A, B: TLandrixGaebXmlItem; D: TStrings); forward;
+procedure CmpItemQD(const P: string; A, B: TLandrixGaebXmlItemQD; D: TStrings); forward;
 procedure CmpItemlist(const P: string; A, B: TLandrixGaebXmlItemlist; D: TStrings); forward;
+procedure CmpItemlistQD(const P: string; A, B: TLandrixGaebXmlItemlistQD; D: TStrings); forward;
 procedure CmpLblUpComp(const P: string; A, B: TLandrixGaebXmlLblUpComp; D: TStrings); forward;
 procedure CmpLifeCycleStage(const P: string; A, B: TLandrixGaebXmlLifeCycleStage; D: TStrings); forward;
 procedure CmpLotGrp(const P: string; A, B: TLandrixGaebXmlLotGrp; D: TStrings); forward;
@@ -216,11 +229,13 @@ procedure CmpOutlineText(const P: string; A, B: TLandrixGaebXmlOutlineText; D: T
 procedure CmpPerfDescr(const P: string; A, B: TLandrixGaebXmlPerfDescr; D: TStrings); forward;
 procedure CmpPerfDescription(const P: string; A, B: TLandrixGaebXmlPerfDescription; D: TStrings); forward;
 procedure CmpPrjInfo(const P: string; A, B: TLandrixGaebXmlPrjInfo; D: TStrings); forward;
+procedure CmpPrjInfoQD(const P: string; A, B: TLandrixGaebXmlPrjInfoQD; D: TStrings); forward;
 procedure CmpProduct(const P: string; A, B: TLandrixGaebXmlProduct; D: TStrings); forward;
 procedure CmpQDetermItem(const P: string; A, B: TLandrixGaebXmlQDetermItem; D: TStrings); forward;
 procedure CmpQDetermItemQTakeoff(const P: string; A, B: TLandrixGaebXmlQDetermItemQTakeoff; D: TStrings); forward;
 procedure CmpQtyDeterm(const P: string; A, B: TLandrixGaebXmlQtyDeterm; D: TStrings); forward;
 procedure CmpQtyDetermInfo(const P: string; A, B: TLandrixGaebXmlQtyDetermInfo; D: TStrings); forward;
+procedure CmpQtyDetermination(const P: string; A, B: TLandrixGaebXmlQtyDetermination; D: TStrings); forward;
 procedure CmpQtySplit(const P: string; A, B: TLandrixGaebXmlQtySplit; D: TStrings); forward;
 procedure CmpRefBoQ(const P: string; A, B: TLandrixGaebXmlRefBoQ; D: TStrings); forward;
 procedure CmpRefBoQCtgy(const P: string; A, B: TLandrixGaebXmlRefBoQCtgy; D: TStrings); forward;
@@ -344,10 +359,20 @@ begin
     CmpBoQBkdn(P, TLandrixGaebXmlBoQBkdn(A), TLandrixGaebXmlBoQBkdn(B), D)
   else if A is TLandrixGaebXmlBoQBody then
     CmpBoQBody(P, TLandrixGaebXmlBoQBody(A), TLandrixGaebXmlBoQBody(B), D)
+  else if A is TLandrixGaebXmlBoQBodyQD then
+    CmpBoQBodyQD(P, TLandrixGaebXmlBoQBodyQD(A), TLandrixGaebXmlBoQBodyQD(B), D)
   else if A is TLandrixGaebXmlBoQCtgy then
     CmpBoQCtgy(P, TLandrixGaebXmlBoQCtgy(A), TLandrixGaebXmlBoQCtgy(B), D)
+  else if A is TLandrixGaebXmlBoQCtgyQD then
+    CmpBoQCtgyQD(P, TLandrixGaebXmlBoQCtgyQD(A), TLandrixGaebXmlBoQCtgyQD(B), D)
   else if A is TLandrixGaebXmlBoQInfo then
     CmpBoQInfo(P, TLandrixGaebXmlBoQInfo(A), TLandrixGaebXmlBoQInfo(B), D)
+  else if A is TLandrixGaebXmlBoQQD then
+    CmpBoQQD(P, TLandrixGaebXmlBoQQD(A), TLandrixGaebXmlBoQQD(B), D)
+  else if A is TLandrixGaebXmlBoQQDCtlgAttachment then
+    CmpBoQQDCtlgAttachment(P, TLandrixGaebXmlBoQQDCtlgAttachment(A), TLandrixGaebXmlBoQQDCtlgAttachment(B), D)
+  else if A is TLandrixGaebXmlBoQQDAttachment then
+    CmpBoQQDAttachment(P, TLandrixGaebXmlBoQQDAttachment(A), TLandrixGaebXmlBoQQDAttachment(B), D)
   else if A is TLandrixGaebXmlBoQText then
     CmpBoQText(P, TLandrixGaebXmlBoQText(A), TLandrixGaebXmlBoQText(B), D)
   else if A is TLandrixGaebXmlCOInfo then
@@ -392,6 +417,8 @@ begin
     CmpGAEB(P, TLandrixGaebXmlGAEB(A), TLandrixGaebXmlGAEB(B), D)
   else if A is TLandrixGaebXmlGAEBInfo then
     CmpGAEBInfo(P, TLandrixGaebXmlGAEBInfo(A), TLandrixGaebXmlGAEBInfo(B), D)
+  else if A is TLandrixGaebXmlGAEBQD then
+    CmpGAEBQD(P, TLandrixGaebXmlGAEBQD(A), TLandrixGaebXmlGAEBQD(B), D)
   else if A is TLandrixGaebXmlImage then
     CmpImage(P, TLandrixGaebXmlImage(A), TLandrixGaebXmlImage(B), D)
   else if A is TLandrixGaebXmlIndivAgrInfo then
@@ -400,8 +427,12 @@ begin
     CmpInsAs(P, TLandrixGaebXmlInsAs(A), TLandrixGaebXmlInsAs(B), D)
   else if A is TLandrixGaebXmlItem then
     CmpItem(P, TLandrixGaebXmlItem(A), TLandrixGaebXmlItem(B), D)
+  else if A is TLandrixGaebXmlItemQD then
+    CmpItemQD(P, TLandrixGaebXmlItemQD(A), TLandrixGaebXmlItemQD(B), D)
   else if A is TLandrixGaebXmlItemlist then
     CmpItemlist(P, TLandrixGaebXmlItemlist(A), TLandrixGaebXmlItemlist(B), D)
+  else if A is TLandrixGaebXmlItemlistQD then
+    CmpItemlistQD(P, TLandrixGaebXmlItemlistQD(A), TLandrixGaebXmlItemlistQD(B), D)
   else if A is TLandrixGaebXmlLblUpComp then
     CmpLblUpComp(P, TLandrixGaebXmlLblUpComp(A), TLandrixGaebXmlLblUpComp(B), D)
   else if A is TLandrixGaebXmlLifeCycleStage then
@@ -432,6 +463,8 @@ begin
     CmpPerfDescription(P, TLandrixGaebXmlPerfDescription(A), TLandrixGaebXmlPerfDescription(B), D)
   else if A is TLandrixGaebXmlPrjInfo then
     CmpPrjInfo(P, TLandrixGaebXmlPrjInfo(A), TLandrixGaebXmlPrjInfo(B), D)
+  else if A is TLandrixGaebXmlPrjInfoQD then
+    CmpPrjInfoQD(P, TLandrixGaebXmlPrjInfoQD(A), TLandrixGaebXmlPrjInfoQD(B), D)
   else if A is TLandrixGaebXmlProduct then
     CmpProduct(P, TLandrixGaebXmlProduct(A), TLandrixGaebXmlProduct(B), D)
   else if A is TLandrixGaebXmlQDetermItem then
@@ -442,6 +475,8 @@ begin
     CmpQtyDeterm(P, TLandrixGaebXmlQtyDeterm(A), TLandrixGaebXmlQtyDeterm(B), D)
   else if A is TLandrixGaebXmlQtyDetermInfo then
     CmpQtyDetermInfo(P, TLandrixGaebXmlQtyDetermInfo(A), TLandrixGaebXmlQtyDetermInfo(B), D)
+  else if A is TLandrixGaebXmlQtyDetermination then
+    CmpQtyDetermination(P, TLandrixGaebXmlQtyDetermination(A), TLandrixGaebXmlQtyDetermination(B), D)
   else if A is TLandrixGaebXmlQtySplit then
     CmpQtySplit(P, TLandrixGaebXmlQtySplit(A), TLandrixGaebXmlQtySplit(B), D)
   else if A is TLandrixGaebXmlRefBoQ then
@@ -538,8 +573,13 @@ procedure OthBank(A: TLandrixGaebXmlBank; var S: TLandrixGaebString); forward;
 procedure OthBoQ(A: TLandrixGaebXmlBoQ; var S: TLandrixGaebString); forward;
 procedure OthBoQBkdn(A: TLandrixGaebXmlBoQBkdn; var S: TLandrixGaebString); forward;
 procedure OthBoQBody(A: TLandrixGaebXmlBoQBody; var S: TLandrixGaebString); forward;
+procedure OthBoQBodyQD(A: TLandrixGaebXmlBoQBodyQD; var S: TLandrixGaebString); forward;
 procedure OthBoQCtgy(A: TLandrixGaebXmlBoQCtgy; var S: TLandrixGaebString); forward;
+procedure OthBoQCtgyQD(A: TLandrixGaebXmlBoQCtgyQD; var S: TLandrixGaebString); forward;
 procedure OthBoQInfo(A: TLandrixGaebXmlBoQInfo; var S: TLandrixGaebString); forward;
+procedure OthBoQQD(A: TLandrixGaebXmlBoQQD; var S: TLandrixGaebString); forward;
+procedure OthBoQQDCtlgAttachment(A: TLandrixGaebXmlBoQQDCtlgAttachment; var S: TLandrixGaebString); forward;
+procedure OthBoQQDAttachment(A: TLandrixGaebXmlBoQQDAttachment; var S: TLandrixGaebString); forward;
 procedure OthBoQText(A: TLandrixGaebXmlBoQText; var S: TLandrixGaebString); forward;
 procedure OthCOInfo(A: TLandrixGaebXmlCOInfo; var S: TLandrixGaebString); forward;
 procedure OthCPVCode(A: TLandrixGaebXmlCPVCode; var S: TLandrixGaebString); forward;
@@ -562,11 +602,14 @@ procedure OthFText(A: TLandrixGaebXmlFText; var S: TLandrixGaebString); forward;
 procedure OthFTextTC(A: TLandrixGaebXmlFTextTC; var S: TLandrixGaebString); forward;
 procedure OthGAEB(A: TLandrixGaebXmlGAEB; var S: TLandrixGaebString); forward;
 procedure OthGAEBInfo(A: TLandrixGaebXmlGAEBInfo; var S: TLandrixGaebString); forward;
+procedure OthGAEBQD(A: TLandrixGaebXmlGAEBQD; var S: TLandrixGaebString); forward;
 procedure OthImage(A: TLandrixGaebXmlImage; var S: TLandrixGaebString); forward;
 procedure OthIndivAgrInfo(A: TLandrixGaebXmlIndivAgrInfo; var S: TLandrixGaebString); forward;
 procedure OthInsAs(A: TLandrixGaebXmlInsAs; var S: TLandrixGaebString); forward;
 procedure OthItem(A: TLandrixGaebXmlItem; var S: TLandrixGaebString); forward;
+procedure OthItemQD(A: TLandrixGaebXmlItemQD; var S: TLandrixGaebString); forward;
 procedure OthItemlist(A: TLandrixGaebXmlItemlist; var S: TLandrixGaebString); forward;
+procedure OthItemlistQD(A: TLandrixGaebXmlItemlistQD; var S: TLandrixGaebString); forward;
 procedure OthLblUpComp(A: TLandrixGaebXmlLblUpComp; var S: TLandrixGaebString); forward;
 procedure OthLifeCycleStage(A: TLandrixGaebXmlLifeCycleStage; var S: TLandrixGaebString); forward;
 procedure OthLotGrp(A: TLandrixGaebXmlLotGrp; var S: TLandrixGaebString); forward;
@@ -582,11 +625,13 @@ procedure OthOutlineText(A: TLandrixGaebXmlOutlineText; var S: TLandrixGaebStrin
 procedure OthPerfDescr(A: TLandrixGaebXmlPerfDescr; var S: TLandrixGaebString); forward;
 procedure OthPerfDescription(A: TLandrixGaebXmlPerfDescription; var S: TLandrixGaebString); forward;
 procedure OthPrjInfo(A: TLandrixGaebXmlPrjInfo; var S: TLandrixGaebString); forward;
+procedure OthPrjInfoQD(A: TLandrixGaebXmlPrjInfoQD; var S: TLandrixGaebString); forward;
 procedure OthProduct(A: TLandrixGaebXmlProduct; var S: TLandrixGaebString); forward;
 procedure OthQDetermItem(A: TLandrixGaebXmlQDetermItem; var S: TLandrixGaebString); forward;
 procedure OthQDetermItemQTakeoff(A: TLandrixGaebXmlQDetermItemQTakeoff; var S: TLandrixGaebString); forward;
 procedure OthQtyDeterm(A: TLandrixGaebXmlQtyDeterm; var S: TLandrixGaebString); forward;
 procedure OthQtyDetermInfo(A: TLandrixGaebXmlQtyDetermInfo; var S: TLandrixGaebString); forward;
+procedure OthQtyDetermination(A: TLandrixGaebXmlQtyDetermination; var S: TLandrixGaebString); forward;
 procedure OthQtySplit(A: TLandrixGaebXmlQtySplit; var S: TLandrixGaebString); forward;
 procedure OthRemark(A: TLandrixGaebXmlRemark; var S: TLandrixGaebString); forward;
 procedure OthRequester(A: TLandrixGaebXmlRequester; var S: TLandrixGaebString); forward;
@@ -657,10 +702,20 @@ begin
     OthBoQBkdn(TLandrixGaebXmlBoQBkdn(ANode), S)
   else if ANode is TLandrixGaebXmlBoQBody then
     OthBoQBody(TLandrixGaebXmlBoQBody(ANode), S)
+  else if ANode is TLandrixGaebXmlBoQBodyQD then
+    OthBoQBodyQD(TLandrixGaebXmlBoQBodyQD(ANode), S)
   else if ANode is TLandrixGaebXmlBoQCtgy then
     OthBoQCtgy(TLandrixGaebXmlBoQCtgy(ANode), S)
+  else if ANode is TLandrixGaebXmlBoQCtgyQD then
+    OthBoQCtgyQD(TLandrixGaebXmlBoQCtgyQD(ANode), S)
   else if ANode is TLandrixGaebXmlBoQInfo then
     OthBoQInfo(TLandrixGaebXmlBoQInfo(ANode), S)
+  else if ANode is TLandrixGaebXmlBoQQD then
+    OthBoQQD(TLandrixGaebXmlBoQQD(ANode), S)
+  else if ANode is TLandrixGaebXmlBoQQDCtlgAttachment then
+    OthBoQQDCtlgAttachment(TLandrixGaebXmlBoQQDCtlgAttachment(ANode), S)
+  else if ANode is TLandrixGaebXmlBoQQDAttachment then
+    OthBoQQDAttachment(TLandrixGaebXmlBoQQDAttachment(ANode), S)
   else if ANode is TLandrixGaebXmlBoQText then
     OthBoQText(TLandrixGaebXmlBoQText(ANode), S)
   else if ANode is TLandrixGaebXmlCOInfo then
@@ -705,6 +760,8 @@ begin
     OthGAEB(TLandrixGaebXmlGAEB(ANode), S)
   else if ANode is TLandrixGaebXmlGAEBInfo then
     OthGAEBInfo(TLandrixGaebXmlGAEBInfo(ANode), S)
+  else if ANode is TLandrixGaebXmlGAEBQD then
+    OthGAEBQD(TLandrixGaebXmlGAEBQD(ANode), S)
   else if ANode is TLandrixGaebXmlImage then
     OthImage(TLandrixGaebXmlImage(ANode), S)
   else if ANode is TLandrixGaebXmlIndivAgrInfo then
@@ -713,8 +770,12 @@ begin
     OthInsAs(TLandrixGaebXmlInsAs(ANode), S)
   else if ANode is TLandrixGaebXmlItem then
     OthItem(TLandrixGaebXmlItem(ANode), S)
+  else if ANode is TLandrixGaebXmlItemQD then
+    OthItemQD(TLandrixGaebXmlItemQD(ANode), S)
   else if ANode is TLandrixGaebXmlItemlist then
     OthItemlist(TLandrixGaebXmlItemlist(ANode), S)
+  else if ANode is TLandrixGaebXmlItemlistQD then
+    OthItemlistQD(TLandrixGaebXmlItemlistQD(ANode), S)
   else if ANode is TLandrixGaebXmlLblUpComp then
     OthLblUpComp(TLandrixGaebXmlLblUpComp(ANode), S)
   else if ANode is TLandrixGaebXmlLifeCycleStage then
@@ -745,6 +806,8 @@ begin
     OthPerfDescription(TLandrixGaebXmlPerfDescription(ANode), S)
   else if ANode is TLandrixGaebXmlPrjInfo then
     OthPrjInfo(TLandrixGaebXmlPrjInfo(ANode), S)
+  else if ANode is TLandrixGaebXmlPrjInfoQD then
+    OthPrjInfoQD(TLandrixGaebXmlPrjInfoQD(ANode), S)
   else if ANode is TLandrixGaebXmlProduct then
     OthProduct(TLandrixGaebXmlProduct(ANode), S)
   else if ANode is TLandrixGaebXmlQDetermItem then
@@ -755,6 +818,8 @@ begin
     OthQtyDeterm(TLandrixGaebXmlQtyDeterm(ANode), S)
   else if ANode is TLandrixGaebXmlQtyDetermInfo then
     OthQtyDetermInfo(TLandrixGaebXmlQtyDetermInfo(ANode), S)
+  else if ANode is TLandrixGaebXmlQtyDetermination then
+    OthQtyDetermination(TLandrixGaebXmlQtyDetermination(ANode), S)
   else if ANode is TLandrixGaebXmlQtySplit then
     OthQtySplit(TLandrixGaebXmlQtySplit(ANode), S)
   else if ANode is TLandrixGaebXmlRemark then
@@ -1213,6 +1278,30 @@ begin
   end;
 end;
 
+procedure OthBoQBodyQD(A: TLandrixGaebXmlBoQBodyQD; var S: TLandrixGaebString);
+var
+  I: Integer;
+  L: Integer;
+begin
+  if A.HasBoQCtgy then
+    for I := 0 to Integer(A.BoQCtgy.Count) - 1 do
+    begin
+      L := Length(S);
+      S := S + #11 + 'BoQCtgy';
+      OthBoQCtgyQD(A.BoQCtgy[I], S);
+      if Length(S) = L + 8 then
+        SetLength(S, L);
+    end;
+  if A.HasItemlist then
+  begin
+    L := Length(S);
+    S := S + #11 + 'Itemlist';
+    OthItemlistQD(A.Itemlist, S);
+    if Length(S) = L + 9 then
+      SetLength(S, L);
+  end;
+end;
+
 procedure OthBoQCtgy(A: TLandrixGaebXmlBoQCtgy; var S: TLandrixGaebString);
 var
   I: Integer;
@@ -1276,6 +1365,32 @@ begin
   end;
   if A.AlterBidStatus <> '' then
     S := S + #5 + 'AlterBidStatus' + #6 + A.AlterBidStatus;
+end;
+
+procedure OthBoQCtgyQD(A: TLandrixGaebXmlBoQCtgyQD; var S: TLandrixGaebString);
+var
+  I: Integer;
+  L: Integer;
+begin
+  if A.RNoPart <> '' then
+    S := S + #5 + '@RNoPart' + #6 + A.RNoPart;
+  if A.HasCtlgAssign then
+    for I := 0 to Integer(A.CtlgAssign.Count) - 1 do
+    begin
+      L := Length(S);
+      S := S + #11 + 'CtlgAssign';
+      OthCtlgAssign(A.CtlgAssign[I], S);
+      if Length(S) = L + 11 then
+        SetLength(S, L);
+    end;
+  if A.HasBoQBody then
+  begin
+    L := Length(S);
+    S := S + #11 + 'BoQBody';
+    OthBoQBodyQD(A.BoQBody, S);
+    if Length(S) = L + 8 then
+      SetLength(S, L);
+  end;
 end;
 
 procedure OthBoQInfo(A: TLandrixGaebXmlBoQInfo; var S: TLandrixGaebString);
@@ -1417,6 +1532,90 @@ begin
     if Length(S) = L + 14 then
       SetLength(S, L);
   end;
+end;
+
+procedure OthBoQQD(A: TLandrixGaebXmlBoQQD; var S: TLandrixGaebString);
+var
+  I: Integer;
+  L: Integer;
+begin
+  if A.RefBoQName <> '' then
+    S := S + #5 + 'RefBoQName' + #6 + A.RefBoQName;
+  if A.RefBoQID <> '' then
+    S := S + #5 + 'RefBoQID' + #6 + A.RefBoQID;
+  if A.HasBoQBkdn then
+    for I := 0 to Integer(A.BoQBkdn.Count) - 1 do
+    begin
+      L := Length(S);
+      S := S + #11 + 'BoQBkdn';
+      OthBoQBkdn(A.BoQBkdn[I], S);
+      if Length(S) = L + 8 then
+        SetLength(S, L);
+    end;
+  if A.HasCtlg then
+    for I := 0 to Integer(A.Ctlg.Count) - 1 do
+    begin
+      L := Length(S);
+      S := S + #11 + 'Ctlg';
+      OthCtlg(A.Ctlg[I], S);
+      if Length(S) = L + 5 then
+        SetLength(S, L);
+    end;
+  if A.HasBoQBody then
+  begin
+    L := Length(S);
+    S := S + #11 + 'BoQBody';
+    OthBoQBodyQD(A.BoQBody, S);
+    if Length(S) = L + 8 then
+      SetLength(S, L);
+  end;
+  if A.HasCtlgAssign then
+    for I := 0 to Integer(A.CtlgAssign.Count) - 1 do
+    begin
+      L := Length(S);
+      S := S + #11 + 'CtlgAssign';
+      OthCtlgAssign(A.CtlgAssign[I], S);
+      if Length(S) = L + 11 then
+        SetLength(S, L);
+    end;
+  if A.HasCtlgAttachment then
+  begin
+    L := Length(S);
+    S := S + #11 + 'CtlgAttachment';
+    OthBoQQDCtlgAttachment(A.CtlgAttachment, S);
+    if Length(S) = L + 15 then
+      SetLength(S, L);
+  end;
+end;
+
+procedure OthBoQQDCtlgAttachment(A: TLandrixGaebXmlBoQQDCtlgAttachment; var S: TLandrixGaebString);
+var
+  I: Integer;
+  L: Integer;
+begin
+  if A.HasAttachment then
+    for I := 0 to Integer(A.Attachment.Count) - 1 do
+    begin
+      L := Length(S);
+      S := S + #11 + 'Attachment';
+      OthBoQQDAttachment(A.Attachment[I], S);
+      if Length(S) = L + 11 then
+        SetLength(S, L);
+    end;
+end;
+
+procedure OthBoQQDAttachment(A: TLandrixGaebXmlBoQQDAttachment; var S: TLandrixGaebString);
+begin
+  if A.Name <> '' then
+    S := S + #5 + 'Name' + #6 + A.Name;
+  if A.Text <> '' then
+    S := S + #5 + 'Text' + #6 + A.Text;
+  if A.Descrip <> '' then
+    S := S + #5 + 'Descrip' + #6 + A.Descrip;
+  if A.TypeElement <> '' then
+    S := S + #5 + 'Type' + #6 + A.TypeElement;
+  if A.Data <> '' then
+    S := S + #5 + 'Data' + #6 + LandrixXmlUtf8ToWide(A.Data);
 end;
 
 procedure OthBoQText(A: TLandrixGaebXmlBoQText; var S: TLandrixGaebString);
@@ -1824,6 +2023,28 @@ begin
     S := S + #5 + 'Certific' + #6 + A.Certific;
 end;
 
+procedure OthGAEBQD(A: TLandrixGaebXmlGAEBQD; var S: TLandrixGaebString);
+var
+  L: Integer;
+begin
+  if A.HasGAEBInfo then
+  begin
+    L := Length(S);
+    S := S + #11 + 'GAEBInfo';
+    OthGAEBInfo(A.GAEBInfo, S);
+    if Length(S) = L + 9 then
+      SetLength(S, L);
+  end;
+  if A.HasQtyDeterm then
+  begin
+    L := Length(S);
+    S := S + #11 + 'QtyDeterm';
+    OthQtyDetermination(A.QtyDeterm, S);
+    if Length(S) = L + 10 then
+      SetLength(S, L);
+  end;
+end;
+
 procedure OthImage(A: TLandrixGaebXmlImage; var S: TLandrixGaebString);
 begin
   if A.TypeAttr <> '' then
@@ -2040,6 +2261,34 @@ begin
   end;
 end;
 
+procedure OthItemQD(A: TLandrixGaebXmlItemQD; var S: TLandrixGaebString);
+var
+  I: Integer;
+  L: Integer;
+begin
+  if A.RNoPart <> '' then
+    S := S + #5 + '@RNoPart' + #6 + A.RNoPart;
+  if A.RNoIndex <> '' then
+    S := S + #5 + '@RNoIndex' + #6 + A.RNoIndex;
+  if A.HasQtyDeterm then
+  begin
+    L := Length(S);
+    S := S + #11 + 'QtyDeterm';
+    OthQtyDeterm(A.QtyDeterm, S);
+    if Length(S) = L + 10 then
+      SetLength(S, L);
+  end;
+  if A.HasCtlgAssign then
+    for I := 0 to Integer(A.CtlgAssign.Count) - 1 do
+    begin
+      L := Length(S);
+      S := S + #11 + 'CtlgAssign';
+      OthCtlgAssign(A.CtlgAssign[I], S);
+      if Length(S) = L + 11 then
+        SetLength(S, L);
+    end;
+end;
+
 procedure OthItemlist(A: TLandrixGaebXmlItemlist; var S: TLandrixGaebString);
 var
   I: Integer;
@@ -2047,6 +2296,22 @@ begin
   if A.HasChildren then
     for I := 0 to Integer(A.Children.Count) - 1 do
       OthNode(A.Children[I], S);
+end;
+
+procedure OthItemlistQD(A: TLandrixGaebXmlItemlistQD; var S: TLandrixGaebString);
+var
+  I: Integer;
+  L: Integer;
+begin
+  if A.HasItem then
+    for I := 0 to Integer(A.Item.Count) - 1 do
+    begin
+      L := Length(S);
+      S := S + #11 + 'Item';
+      OthItemQD(A.Item[I], S);
+      if Length(S) = L + 5 then
+        SetLength(S, L);
+    end;
 end;
 
 procedure OthLblUpComp(A: TLandrixGaebXmlLblUpComp; var S: TLandrixGaebString);
@@ -2488,6 +2753,14 @@ begin
     end;
 end;
 
+procedure OthPrjInfoQD(A: TLandrixGaebXmlPrjInfoQD; var S: TLandrixGaebString);
+begin
+  if A.RefPrjName <> '' then
+    S := S + #5 + 'RefPrjName' + #6 + A.RefPrjName;
+  if A.RefPrjID <> '' then
+    S := S + #5 + 'RefPrjID' + #6 + A.RefPrjID;
+end;
+
 procedure OthProduct(A: TLandrixGaebXmlProduct; var S: TLandrixGaebString);
 var
   I: Integer;
@@ -2609,6 +2882,54 @@ begin
       if Length(S) = L + 11 then
         SetLength(S, L);
     end;
+end;
+
+procedure OthQtyDetermination(A: TLandrixGaebXmlQtyDetermination; var S: TLandrixGaebString);
+var
+  L: Integer;
+begin
+  if A.HasPrjInfo then
+  begin
+    L := Length(S);
+    S := S + #11 + 'PrjInfo';
+    OthPrjInfoQD(A.PrjInfo, S);
+    if Length(S) = L + 8 then
+      SetLength(S, L);
+  end;
+  if A.HasQtyDetermInfo then
+  begin
+    L := Length(S);
+    S := S + #11 + 'QtyDetermInfo';
+    OthQtyDetermInfo(A.QtyDetermInfo, S);
+    if Length(S) = L + 14 then
+      SetLength(S, L);
+  end;
+  if A.DP <> '' then
+    S := S + #5 + 'DP' + #6 + A.DP;
+  if A.HasOWN then
+  begin
+    L := Length(S);
+    S := S + #11 + 'OWN';
+    OthOWN(A.OWN, S);
+    if Length(S) = L + 4 then
+      SetLength(S, L);
+  end;
+  if A.HasCTR then
+  begin
+    L := Length(S);
+    S := S + #11 + 'CTR';
+    OthCTR(A.CTR, S);
+    if Length(S) = L + 4 then
+      SetLength(S, L);
+  end;
+  if A.HasBoQ then
+  begin
+    L := Length(S);
+    S := S + #11 + 'BoQ';
+    OthBoQQD(A.BoQ, S);
+    if Length(S) = L + 4 then
+      SetLength(S, L);
+  end;
 end;
 
 procedure OthQtySplit(A: TLandrixGaebXmlQtySplit; var S: TLandrixGaebString);
@@ -3644,6 +3965,30 @@ begin
     CmpItemlist(P + '/Itemlist', A.Itemlist, B.Itemlist, D);
 end;
 
+procedure CmpBoQBodyQD(const P: string; A, B: TLandrixGaebXmlBoQBodyQD; D: TStrings);
+var
+  I, N: Integer;
+begin
+  if A.IsPresent <> B.IsPresent then
+    D.Add(P + ' (presence)');
+  if A.HasBoQCtgy <> B.HasBoQCtgy then
+    D.Add(P + '/BoQCtgy (presence)')
+  else if A.HasBoQCtgy then
+  begin
+    if A.BoQCtgy.Count <> B.BoQCtgy.Count then
+      D.Add(P + '/BoQCtgy (count)');
+    N := Integer(A.BoQCtgy.Count);
+    if Integer(B.BoQCtgy.Count) < N then
+      N := Integer(B.BoQCtgy.Count);
+    for I := 0 to N - 1 do
+      CmpBoQCtgyQD(P + '/BoQCtgy[' + IntToStr(I + 1) + ']', A.BoQCtgy[I], B.BoQCtgy[I], D);
+  end;
+  if A.HasItemlist <> B.HasItemlist then
+    D.Add(P + '/Itemlist (presence)')
+  else if A.HasItemlist then
+    CmpItemlistQD(P + '/Itemlist', A.Itemlist, B.Itemlist, D);
+end;
+
 procedure CmpBoQCtgy(const P: string; A, B: TLandrixGaebXmlBoQCtgy; D: TStrings);
 var
   I, N: Integer;
@@ -3722,6 +4067,38 @@ begin
     D.Add(P + '/AlterBidStatus');
   if A.IsMarkedEmpty('AlterBidStatus') <> B.IsMarkedEmpty('AlterBidStatus') then
     D.Add(P + '/AlterBidStatus (empty mark)');
+end;
+
+procedure CmpBoQCtgyQD(const P: string; A, B: TLandrixGaebXmlBoQCtgyQD; D: TStrings);
+var
+  I, N: Integer;
+begin
+  if A.IsPresent <> B.IsPresent then
+    D.Add(P + ' (presence)');
+  if not Accept and (A.ID <> B.ID) then
+    D.Add(P + '/@ID');
+  if A.IsMarkedEmpty('@ID') <> B.IsMarkedEmpty('@ID') then
+    D.Add(P + '/@ID (empty mark)');
+  if A.RNoPart <> B.RNoPart then
+    D.Add(P + '/@RNoPart');
+  if A.IsMarkedEmpty('@RNoPart') <> B.IsMarkedEmpty('@RNoPart') then
+    D.Add(P + '/@RNoPart (empty mark)');
+  if A.HasCtlgAssign <> B.HasCtlgAssign then
+    D.Add(P + '/CtlgAssign (presence)')
+  else if A.HasCtlgAssign then
+  begin
+    if A.CtlgAssign.Count <> B.CtlgAssign.Count then
+      D.Add(P + '/CtlgAssign (count)');
+    N := Integer(A.CtlgAssign.Count);
+    if Integer(B.CtlgAssign.Count) < N then
+      N := Integer(B.CtlgAssign.Count);
+    for I := 0 to N - 1 do
+      CmpCtlgAssign(P + '/CtlgAssign[' + IntToStr(I + 1) + ']', A.CtlgAssign[I], B.CtlgAssign[I], D);
+  end;
+  if A.HasBoQBody <> B.HasBoQBody then
+    D.Add(P + '/BoQBody (presence)')
+  else if A.HasBoQBody then
+    CmpBoQBodyQD(P + '/BoQBody', A.BoQBody, B.BoQBody, D);
 end;
 
 procedure CmpBoQInfo(const P: string; A, B: TLandrixGaebXmlBoQInfo; D: TStrings);
@@ -3866,6 +4243,116 @@ begin
     D.Add(P + '/QtyDetermInfo (presence)')
   else if A.HasQtyDetermInfo then
     CmpQtyDetermInfo(P + '/QtyDetermInfo', A.QtyDetermInfo, B.QtyDetermInfo, D);
+end;
+
+procedure CmpBoQQD(const P: string; A, B: TLandrixGaebXmlBoQQD; D: TStrings);
+var
+  I, N: Integer;
+begin
+  if A.IsPresent <> B.IsPresent then
+    D.Add(P + ' (presence)');
+  if not Accept and (A.ID <> B.ID) then
+    D.Add(P + '/@ID');
+  if A.IsMarkedEmpty('@ID') <> B.IsMarkedEmpty('@ID') then
+    D.Add(P + '/@ID (empty mark)');
+  if A.RefBoQName <> B.RefBoQName then
+    D.Add(P + '/RefBoQName');
+  if A.IsMarkedEmpty('RefBoQName') <> B.IsMarkedEmpty('RefBoQName') then
+    D.Add(P + '/RefBoQName (empty mark)');
+  if A.RefBoQID <> B.RefBoQID then
+    D.Add(P + '/RefBoQID');
+  if A.IsMarkedEmpty('RefBoQID') <> B.IsMarkedEmpty('RefBoQID') then
+    D.Add(P + '/RefBoQID (empty mark)');
+  if A.HasBoQBkdn <> B.HasBoQBkdn then
+    D.Add(P + '/BoQBkdn (presence)')
+  else if A.HasBoQBkdn then
+  begin
+    if A.BoQBkdn.Count <> B.BoQBkdn.Count then
+      D.Add(P + '/BoQBkdn (count)');
+    N := Integer(A.BoQBkdn.Count);
+    if Integer(B.BoQBkdn.Count) < N then
+      N := Integer(B.BoQBkdn.Count);
+    for I := 0 to N - 1 do
+      CmpBoQBkdn(P + '/BoQBkdn[' + IntToStr(I + 1) + ']', A.BoQBkdn[I], B.BoQBkdn[I], D);
+  end;
+  if A.HasCtlg <> B.HasCtlg then
+    D.Add(P + '/Ctlg (presence)')
+  else if A.HasCtlg then
+  begin
+    if A.Ctlg.Count <> B.Ctlg.Count then
+      D.Add(P + '/Ctlg (count)');
+    N := Integer(A.Ctlg.Count);
+    if Integer(B.Ctlg.Count) < N then
+      N := Integer(B.Ctlg.Count);
+    for I := 0 to N - 1 do
+      CmpCtlg(P + '/Ctlg[' + IntToStr(I + 1) + ']', A.Ctlg[I], B.Ctlg[I], D);
+  end;
+  if A.HasBoQBody <> B.HasBoQBody then
+    D.Add(P + '/BoQBody (presence)')
+  else if A.HasBoQBody then
+    CmpBoQBodyQD(P + '/BoQBody', A.BoQBody, B.BoQBody, D);
+  if A.HasCtlgAssign <> B.HasCtlgAssign then
+    D.Add(P + '/CtlgAssign (presence)')
+  else if A.HasCtlgAssign then
+  begin
+    if A.CtlgAssign.Count <> B.CtlgAssign.Count then
+      D.Add(P + '/CtlgAssign (count)');
+    N := Integer(A.CtlgAssign.Count);
+    if Integer(B.CtlgAssign.Count) < N then
+      N := Integer(B.CtlgAssign.Count);
+    for I := 0 to N - 1 do
+      CmpCtlgAssign(P + '/CtlgAssign[' + IntToStr(I + 1) + ']', A.CtlgAssign[I], B.CtlgAssign[I], D);
+  end;
+  if A.HasCtlgAttachment <> B.HasCtlgAttachment then
+    D.Add(P + '/CtlgAttachment (presence)')
+  else if A.HasCtlgAttachment then
+    CmpBoQQDCtlgAttachment(P + '/CtlgAttachment', A.CtlgAttachment, B.CtlgAttachment, D);
+end;
+
+procedure CmpBoQQDCtlgAttachment(const P: string; A, B: TLandrixGaebXmlBoQQDCtlgAttachment; D: TStrings);
+var
+  I, N: Integer;
+begin
+  if A.IsPresent <> B.IsPresent then
+    D.Add(P + ' (presence)');
+  if A.HasAttachment <> B.HasAttachment then
+    D.Add(P + '/Attachment (presence)')
+  else if A.HasAttachment then
+  begin
+    if A.Attachment.Count <> B.Attachment.Count then
+      D.Add(P + '/Attachment (count)');
+    N := Integer(A.Attachment.Count);
+    if Integer(B.Attachment.Count) < N then
+      N := Integer(B.Attachment.Count);
+    for I := 0 to N - 1 do
+      CmpBoQQDAttachment(P + '/Attachment[' + IntToStr(I + 1) + ']', A.Attachment[I], B.Attachment[I], D);
+  end;
+end;
+
+procedure CmpBoQQDAttachment(const P: string; A, B: TLandrixGaebXmlBoQQDAttachment; D: TStrings);
+begin
+  if A.IsPresent <> B.IsPresent then
+    D.Add(P + ' (presence)');
+  if A.Name <> B.Name then
+    D.Add(P + '/Name');
+  if A.IsMarkedEmpty('Name') <> B.IsMarkedEmpty('Name') then
+    D.Add(P + '/Name (empty mark)');
+  if A.Text <> B.Text then
+    D.Add(P + '/Text');
+  if A.IsMarkedEmpty('Text') <> B.IsMarkedEmpty('Text') then
+    D.Add(P + '/Text (empty mark)');
+  if A.Descrip <> B.Descrip then
+    D.Add(P + '/Descrip');
+  if A.IsMarkedEmpty('Descrip') <> B.IsMarkedEmpty('Descrip') then
+    D.Add(P + '/Descrip (empty mark)');
+  if A.TypeElement <> B.TypeElement then
+    D.Add(P + '/Type');
+  if A.IsMarkedEmpty('Type') <> B.IsMarkedEmpty('Type') then
+    D.Add(P + '/Type (empty mark)');
+  if A.Data <> B.Data then
+    D.Add(P + '/Data');
+  if A.IsMarkedEmpty('Data') <> B.IsMarkedEmpty('Data') then
+    D.Add(P + '/Data (empty mark)');
 end;
 
 procedure CmpBoQText(const P: string; A, B: TLandrixGaebXmlBoQText; D: TStrings);
@@ -4392,6 +4879,20 @@ begin
     D.Add(P + '/Certific (empty mark)');
 end;
 
+procedure CmpGAEBQD(const P: string; A, B: TLandrixGaebXmlGAEBQD; D: TStrings);
+begin
+  if A.IsPresent <> B.IsPresent then
+    D.Add(P + ' (presence)');
+  if A.HasGAEBInfo <> B.HasGAEBInfo then
+    D.Add(P + '/GAEBInfo (presence)')
+  else if A.HasGAEBInfo then
+    CmpGAEBInfo(P + '/GAEBInfo', A.GAEBInfo, B.GAEBInfo, D);
+  if A.HasQtyDeterm <> B.HasQtyDeterm then
+    D.Add(P + '/QtyDeterm (presence)')
+  else if A.HasQtyDeterm then
+    CmpQtyDetermination(P + '/QtyDeterm', A.QtyDeterm, B.QtyDeterm, D);
+end;
+
 procedure CmpImage(const P: string; A, B: TLandrixGaebXmlImage; D: TStrings);
 begin
   if A.IsPresent <> B.IsPresent then
@@ -4760,6 +5261,42 @@ begin
     CmpSustainability(P + '/Sustainability', A.Sustainability, B.Sustainability, D);
 end;
 
+procedure CmpItemQD(const P: string; A, B: TLandrixGaebXmlItemQD; D: TStrings);
+var
+  I, N: Integer;
+begin
+  if A.IsPresent <> B.IsPresent then
+    D.Add(P + ' (presence)');
+  if not Accept and (A.ID <> B.ID) then
+    D.Add(P + '/@ID');
+  if A.IsMarkedEmpty('@ID') <> B.IsMarkedEmpty('@ID') then
+    D.Add(P + '/@ID (empty mark)');
+  if A.RNoPart <> B.RNoPart then
+    D.Add(P + '/@RNoPart');
+  if A.IsMarkedEmpty('@RNoPart') <> B.IsMarkedEmpty('@RNoPart') then
+    D.Add(P + '/@RNoPart (empty mark)');
+  if A.RNoIndex <> B.RNoIndex then
+    D.Add(P + '/@RNoIndex');
+  if A.IsMarkedEmpty('@RNoIndex') <> B.IsMarkedEmpty('@RNoIndex') then
+    D.Add(P + '/@RNoIndex (empty mark)');
+  if A.HasQtyDeterm <> B.HasQtyDeterm then
+    D.Add(P + '/QtyDeterm (presence)')
+  else if A.HasQtyDeterm then
+    CmpQtyDeterm(P + '/QtyDeterm', A.QtyDeterm, B.QtyDeterm, D);
+  if A.HasCtlgAssign <> B.HasCtlgAssign then
+    D.Add(P + '/CtlgAssign (presence)')
+  else if A.HasCtlgAssign then
+  begin
+    if A.CtlgAssign.Count <> B.CtlgAssign.Count then
+      D.Add(P + '/CtlgAssign (count)');
+    N := Integer(A.CtlgAssign.Count);
+    if Integer(B.CtlgAssign.Count) < N then
+      N := Integer(B.CtlgAssign.Count);
+    for I := 0 to N - 1 do
+      CmpCtlgAssign(P + '/CtlgAssign[' + IntToStr(I + 1) + ']', A.CtlgAssign[I], B.CtlgAssign[I], D);
+  end;
+end;
+
 procedure CmpItemlist(const P: string; A, B: TLandrixGaebXmlItemlist; D: TStrings);
 begin
   if A.IsPresent <> B.IsPresent then
@@ -4768,6 +5305,26 @@ begin
     CmpChildren(P, A.Children, B.Children, D)
   else if B.HasChildren or (A.HasChildren and not OnlySkippedText(A.Children)) then
     D.Add(P + ' (children present)');
+end;
+
+procedure CmpItemlistQD(const P: string; A, B: TLandrixGaebXmlItemlistQD; D: TStrings);
+var
+  I, N: Integer;
+begin
+  if A.IsPresent <> B.IsPresent then
+    D.Add(P + ' (presence)');
+  if A.HasItem <> B.HasItem then
+    D.Add(P + '/Item (presence)')
+  else if A.HasItem then
+  begin
+    if A.Item.Count <> B.Item.Count then
+      D.Add(P + '/Item (count)');
+    N := Integer(A.Item.Count);
+    if Integer(B.Item.Count) < N then
+      N := Integer(B.Item.Count);
+    for I := 0 to N - 1 do
+      CmpItemQD(P + '/Item[' + IntToStr(I + 1) + ']', A.Item[I], B.Item[I], D);
+  end;
 end;
 
 procedure CmpLblUpComp(const P: string; A, B: TLandrixGaebXmlLblUpComp; D: TStrings);
@@ -5388,6 +5945,20 @@ begin
   end;
 end;
 
+procedure CmpPrjInfoQD(const P: string; A, B: TLandrixGaebXmlPrjInfoQD; D: TStrings);
+begin
+  if A.IsPresent <> B.IsPresent then
+    D.Add(P + ' (presence)');
+  if A.RefPrjName <> B.RefPrjName then
+    D.Add(P + '/RefPrjName');
+  if A.IsMarkedEmpty('RefPrjName') <> B.IsMarkedEmpty('RefPrjName') then
+    D.Add(P + '/RefPrjName (empty mark)');
+  if A.RefPrjID <> B.RefPrjID then
+    D.Add(P + '/RefPrjID');
+  if A.IsMarkedEmpty('RefPrjID') <> B.IsMarkedEmpty('RefPrjID') then
+    D.Add(P + '/RefPrjID (empty mark)');
+end;
+
 procedure CmpProduct(const P: string; A, B: TLandrixGaebXmlProduct; D: TStrings);
 var
   I, N: Integer;
@@ -5532,6 +6103,36 @@ begin
     for I := 0 to N - 1 do
       CmpCtlgAssign(P + '/CtlgAssign[' + IntToStr(I + 1) + ']', A.CtlgAssign[I], B.CtlgAssign[I], D);
   end;
+end;
+
+procedure CmpQtyDetermination(const P: string; A, B: TLandrixGaebXmlQtyDetermination; D: TStrings);
+begin
+  if A.IsPresent <> B.IsPresent then
+    D.Add(P + ' (presence)');
+  if A.HasPrjInfo <> B.HasPrjInfo then
+    D.Add(P + '/PrjInfo (presence)')
+  else if A.HasPrjInfo then
+    CmpPrjInfoQD(P + '/PrjInfo', A.PrjInfo, B.PrjInfo, D);
+  if A.HasQtyDetermInfo <> B.HasQtyDetermInfo then
+    D.Add(P + '/QtyDetermInfo (presence)')
+  else if A.HasQtyDetermInfo then
+    CmpQtyDetermInfo(P + '/QtyDetermInfo', A.QtyDetermInfo, B.QtyDetermInfo, D);
+  if A.DP <> B.DP then
+    D.Add(P + '/DP');
+  if A.IsMarkedEmpty('DP') <> B.IsMarkedEmpty('DP') then
+    D.Add(P + '/DP (empty mark)');
+  if A.HasOWN <> B.HasOWN then
+    D.Add(P + '/OWN (presence)')
+  else if A.HasOWN then
+    CmpOWN(P + '/OWN', A.OWN, B.OWN, D);
+  if A.HasCTR <> B.HasCTR then
+    D.Add(P + '/CTR (presence)')
+  else if A.HasCTR then
+    CmpCTR(P + '/CTR', A.CTR, B.CTR, D);
+  if A.HasBoQ <> B.HasBoQ then
+    D.Add(P + '/BoQ (presence)')
+  else if A.HasBoQ then
+    CmpBoQQD(P + '/BoQ', A.BoQ, B.BoQ, D);
 end;
 
 procedure CmpQtySplit(const P: string; A, B: TLandrixGaebXmlQtySplit; D: TStrings);
@@ -6758,6 +7359,35 @@ begin
   Skipped := 0;
   try
     CmpGAEB('/GAEB', A, B, ADiffs);
+  finally
+    SkipText := False;
+  end;
+  ASkipped := Skipped;
+end;
+
+procedure CompareGaebModelsQD(A, B: TLandrixGaebXmlGAEBQD; ADiffs: TStrings);
+begin
+  SkipText := False;
+  CmpGAEBQD('/GAEB', A, B, ADiffs);
+end;
+
+procedure CompareGaebModelsQDAccept(A, B: TLandrixGaebXmlGAEBQD; ADiffs: TStrings);
+begin
+  SkipText := False;
+  Accept := True;
+  try
+    CmpGAEBQD('/GAEB', A, B, ADiffs);
+  finally
+    Accept := False;
+  end;
+end;
+
+procedure CompareGaebModelsQDSkipText(A, B: TLandrixGaebXmlGAEBQD; ADiffs: TStrings; out ASkipped: Integer);
+begin
+  SkipText := True;
+  Skipped := 0;
+  try
+    CmpGAEBQD('/GAEB', A, B, ADiffs);
   finally
     SkipText := False;
   end;

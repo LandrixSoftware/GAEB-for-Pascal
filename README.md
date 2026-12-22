@@ -1,9 +1,10 @@
 # GAEB-for-Pascal
 
 Pascal-Bibliothek zum Lesen, Schreiben, Prüfen und Konvertieren von GAEB-Dateien (GAEB DA XML
-3.2, 3.3 und 3.4; 3.0 und 3.1 lesen; GAEB DA 2000 und GAEB 90 der Phasen 81 bis 86 lesen). / Pascal
+3.2, 3.3 und 3.4; 3.0 und 3.1 lesen; GAEB DA 2000 und GAEB 90 der Phasen 81 bis 86 lesen;
+Mengenermittlung X31). / Pascal
 library to read, write, check and convert GAEB files (GAEB DA XML 3.2, 3.3 and 3.4; reading 3.0 and
-3.1; reading GAEB DA 2000 and GAEB 90 of the phases 81 to 86).
+3.1; reading GAEB DA 2000 and GAEB 90 of the phases 81 to 86; quantity determination X31).
 
 **Status:** Version 1.6.0; die stabilen Units folgen der semantischen Versionierung. / Version
 1.6.0; the stable units follow semantic versioning. Änderungen / Changes:

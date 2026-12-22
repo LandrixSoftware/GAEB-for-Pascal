@@ -97,3 +97,8 @@ change the variable, assign it back.
 `LandrixGaebXmlWriteFile`, `LandrixGaebXmlWriteStream` and `LandrixGaebXmlWriteUtf8` (unit
 `LandrixGaebXmlWriter`) write a `TLandrixGaebXmlGAEB` for a target; `LandrixGaebXmlWriteCollect`
 returns the output with the numbers of errors and warnings instead of raising for findings.
+
+A quantity determination (`TLandrixGaebXmlGAEBQD`, from 1.7) is written with
+`LandrixGaebXmlWriteQDFile`, `LandrixGaebXmlWriteQDStream`, `LandrixGaebXmlWriteQDUtf8` and
+`LandrixGaebXmlWriteQDCollect` for an X31 target: 3.2 (2013-10), 3.3 (2021-05 or 2023-01) or
+3.4 (2026-09). `LandrixGaebTargetIsSupportedQD(Target, True)` answers for a target.
