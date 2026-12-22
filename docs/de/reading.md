@@ -400,3 +400,53 @@ Das Modell des Leistungsverzeichnisses und die Fassade lesen diese Dateien nicht
 `LandrixGaebXmlReadFile` und `TLandrixGaebBillOfQuantities.LoadFromFile` lösen
 `ELandrixGaebError` aus und nennen die Funktionen oben; ebenso weist `LandrixGaebXmlReadQDFile`
 ein Leistungsverzeichnis ab.
+
+## DA11 (REB-VB 23.003)
+
+Seit 1.7 wird eine DA11-Datei, die Mengenermittlung nach REB-VB 23.003 in Sätzen zu 80 Spalten,
+in das Modell der X31 gelesen (`TLandrixGaebXmlGAEBQD`, GAEB DA XML 3.3 Ausgabe 2021-05):
+`LandrixGaebDA11ReadFile`, `LandrixGaebDA11ReadStream` und `LandrixGaebDA11ReadBuffer` (Unit
+`LandrixGaebDA11Reader`). `LandrixGaebDetectFile` meldet eine solche Datei als `gfDA11` mit der
+Ausgabe der REB-VB in `SourceVersion`.
+
+```pascal
+Doc := LandrixGaebDA11ReadFile('aufmass.d11', LandrixGaebDA11DefaultReadOptions, Diags, Det, Target);
+try
+  Doc.GAEBInfo.Date := '2026-12-23';   { vom Schema verlangt, DA11 hat kein Datum }
+  LandrixGaebXmlWriteQDFile(Doc, Target, 'aufmass.x31', LandrixGaebXmlDefaultWriteOptions, Diags);
+finally
+  Doc.Free;
+end;
+```
+
+| DA11 | X31 |
+|---|---|
+| Satz `00`, Spalten 3-10 (Auftrag) | `QtyDetermInfo/OrdDescr` |
+| Satz `00`, Spalten 17-20 (Ausgabe der REB-VB) | `QtyDetermInfo/MethodDescription` (`REB23003-2009`) |
+| Satz `00`, Spalten 21-71 (Überschrift) | `QtyDetermInfo/ProjDescr` |
+| Satz `00`, Spalten 72-80 (OZ-Maske) | `BoQ/BoQBkdn`: ein Eintrag je Platzhalter `1` bis `4` (`BoQLevel`), `P` (`Item`) und `I` (`Index`); eine leere Maske ist `1122PPPPI` |
+| Satz `11`, Spalten 3-11 (OZ) | die Bereiche und die Position: `RNoPart` je Teil der Maske, Leerzeichen als Nullen gelesen, `RNoIndex`; die Sätze einer OZ sind eine Position |
+| Satz `11`, Spalten 12-80 | `QDetermItem/QTakeoff/@Row` hinter elf Leerzeichen; die Zeilen einer Position in Dateireihenfolge |
+| Satz `99` | angenommen, nicht verlangt, ausgelassen |
+
+- Gelesen wird nur die Ausgabe 2009 der REB-VB (im Satz `00` steht `2009`); eine Datei einer
+  anderen Ausgabe, eine Datei mit unbrauchbarer OZ-Maske und eine Datei mit einem zweiten Satz
+  `00` lösen `ELandrixGaebError` aus.
+- Die Zeilen sind Text wie in einer X31-Datei: die Bibliothek rechnet sie nicht aus.
+- Eine X31 ordnet die Zeilen nach Positionen. Sätze einer OZ, die in der Datei nicht
+  aufeinander folgen, kommen in ihrer Position zusammen, an der Stelle ihres ersten Satzes: die
+  Reihenfolge der Zeilen über Positionen hinweg ist nicht die der Datei.
+- `GAEBInfo/Date` bleibt fehlend (`GAEB-D11-001`): vor dem Schreiben oder Prüfen setzen.
+- Der Zeichensatz wird wie bei GAEB 90 bestimmt (`Charset` und `OemCodePage` der Optionen).
+- Die Fassade liest DA11 nicht: `TLandrixGaebBillOfQuantities.LoadFromFile` löst
+  `ELandrixGaebError` aus und nennt die Funktionen oben.
+
+| Regel | Schwere | Bedeutung |
+|---|---|---|
+| `GAEB-D11-001` | Information | `GAEBInfo/Date` bleibt fehlend |
+| `GAEB-D11-002` | Warnung | Sätze einer anderen Art als `00`, `11` und `99`, ausgelassen |
+| `GAEB-D11-003` | Fehler | Satz `11` mit einer OZ, die leer ist oder nicht zur Maske passt, ausgelassen |
+| `GAEB-D11-004` | Warnung | Steuerzeichen durch Leerzeichen ersetzt |
+
+Der Satzleser ist der von GAEB 90 und meldet, was er findet, unter seinen Regeln
+`GAEB-D90-FILE-001` bis `005` (Zeichensatz, Zeilenenden, Satzlängen, Steuerbytes).

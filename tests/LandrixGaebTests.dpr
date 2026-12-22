@@ -48,6 +48,7 @@ uses
   LandrixGaebTestDA90Parser,
   LandrixGaebTestDA90Mapping,
   LandrixGaebTestDA90Reader,
+  LandrixGaebTestDA11,
   LandrixGaebTestXmlModel,
   LandrixGaebTestXmlReader,
   LandrixGaebTestXmlWriter,
@@ -85,6 +86,7 @@ begin
   LandrixGaebTestDA90Parser.Register;
   LandrixGaebTestDA90Mapping.Register;
   LandrixGaebTestDA90Reader.Register;
+  LandrixGaebTestDA11.Register;
   LandrixGaebTestXmlModel.Register;
   LandrixGaebTestXmlReader.Register;
   LandrixGaebTestXmlWriter.Register;

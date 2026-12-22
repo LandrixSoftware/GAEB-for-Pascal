@@ -305,7 +305,9 @@ $Examples = @(
   @{ Name = 'BidToAward';  Args = @('request.x83', 'bid.x84', 'award-own.x86') },
   @{ Name = 'LegacyToXml'; Args = @("$LegacyData/request.d83", 'request-d83.x83') },
   @{ Name = 'LegacyToXml'; Args = @("$LegacyData/bid.d84", 'bid-d84.x84', "$LegacyData/request.d83") },
-  @{ Name = 'LegacyToXml'; Args = @("$LegacyData/request.p83", 'request-p83.x83') }
+  @{ Name = 'LegacyToXml'; Args = @("$LegacyData/request.p83", 'request-p83.x83') },
+  @{ Name = 'LegacyToXml'; Args = @("$LegacyData/takeoff.d11", 'takeoff-d11.x31') },
+  @{ Name = 'CheckGaeb';   Args = @('takeoff-d11.x31') }
 )
 
 # Compiles and runs the examples with one toolchain (with -CompileOnly the

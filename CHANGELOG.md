@@ -23,6 +23,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `LandrixGaebXmlXsd` validates X31 documents against their original schemas;
   `LandrixGaebXmlXsdValidateModelQD` validates a model as it would be written.
   `tools/fetch-gaeb-xsd.ps1` also fetches the packages of the quantity determination.
+- DA11 files (quantity determination of REB-VB 23.003, edition 2009, records of 80 columns) are
+  read into the X31 model: `LandrixGaebDA11ReadFile`, `LandrixGaebDA11ReadStream` and
+  `LandrixGaebDA11ReadBuffer` (unit `LandrixGaebDA11Reader`). The OZ mask of record `00` becomes
+  the breakdown, the records `11` of one OZ become the take-off rows of one item. The detection
+  reports such a file as `gfDA11` (new value of `TLandrixGaebFormat`) with the edition of the
+  REB-VB in `SourceVersion`; `TLandrixGaebBillOfQuantities.LoadFromFile` rejects it and names
+  the reader.
 
 ### Changed
 

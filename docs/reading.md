@@ -391,3 +391,53 @@ The model of the bill of quantities and the facade do not read these files:
 `LandrixGaebXmlReadFile` and `TLandrixGaebBillOfQuantities.LoadFromFile` raise
 `ELandrixGaebError` and name the functions above; in the same way `LandrixGaebXmlReadQDFile`
 rejects a bill of quantities.
+
+## DA11 (REB-VB 23.003)
+
+From 1.7 a DA11 file, the quantity determination of REB-VB 23.003 in records of 80 columns, is
+read into the model of the X31 (`TLandrixGaebXmlGAEBQD`, GAEB DA XML 3.3 edition 2021-05):
+`LandrixGaebDA11ReadFile`, `LandrixGaebDA11ReadStream` and `LandrixGaebDA11ReadBuffer` (unit
+`LandrixGaebDA11Reader`). `LandrixGaebDetectFile` reports such a file as `gfDA11` with the
+edition of the REB-VB in `SourceVersion`.
+
+```pascal
+Doc := LandrixGaebDA11ReadFile('takeoff.d11', LandrixGaebDA11DefaultReadOptions, Diags, Det, Target);
+try
+  Doc.GAEBInfo.Date := '2026-12-23';   { required by the schema, DA11 has no date }
+  LandrixGaebXmlWriteQDFile(Doc, Target, 'takeoff.x31', LandrixGaebXmlDefaultWriteOptions, Diags);
+finally
+  Doc.Free;
+end;
+```
+
+| DA11 | X31 |
+|---|---|
+| record `00`, columns 3-10 (order) | `QtyDetermInfo/OrdDescr` |
+| record `00`, columns 17-20 (edition of the REB-VB) | `QtyDetermInfo/MethodDescription` (`REB23003-2009`) |
+| record `00`, columns 21-71 (heading) | `QtyDetermInfo/ProjDescr` |
+| record `00`, columns 72-80 (OZ mask) | `BoQ/BoQBkdn`: one entry per placeholder `1` to `4` (`BoQLevel`), `P` (`Item`) and `I` (`Index`); an empty mask is `1122PPPPI` |
+| record `11`, columns 3-11 (OZ) | the categories and the item: `RNoPart` per part of the mask, blanks read as zeros, `RNoIndex`; the records of one OZ are one item |
+| record `11`, columns 12-80 | `QDetermItem/QTakeoff/@Row` behind eleven blanks; the rows of an item in file order |
+| record `99` | accepted, not required, left out |
+
+- Only edition 2009 of the REB-VB is read (record `00` says `2009`); a file of another edition,
+  a file with an OZ mask that cannot be used and a file with a second record `00` raise
+  `ELandrixGaebError`.
+- The rows are text, as in an X31 file: the library does not evaluate them.
+- An X31 groups the rows by item. Records of one OZ that do not follow each other in the file
+  come together in their item, at the place of its first record: the order of the rows across
+  items is not the order of the file.
+- `GAEBInfo/Date` stays missing (`GAEB-D11-001`): set it before writing or checking.
+- The character set is decided as for GAEB 90 (`Charset` and `OemCodePage` of the options).
+- The facade does not read DA11: `TLandrixGaebBillOfQuantities.LoadFromFile` raises
+  `ELandrixGaebError` and names the functions above.
+
+| Rule | Severity | Meaning |
+|---|---|---|
+| `GAEB-D11-001` | information | `GAEBInfo/Date` stays missing |
+| `GAEB-D11-002` | warning | records of another type than `00`, `11` and `99`, left out |
+| `GAEB-D11-003` | error | record `11` with an OZ that is blank or does not fit the mask, left out |
+| `GAEB-D11-004` | warning | control characters replaced by blanks |
+
+The record reader is the one of GAEB 90 and reports what it finds under its rules
+`GAEB-D90-FILE-001` to `005` (character set, line ends, record lengths, control bytes).

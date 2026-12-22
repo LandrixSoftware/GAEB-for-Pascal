@@ -21,6 +21,10 @@
   as third argument, the missing totals are computed with the kinds of the
   request.
 
+  A DA11 file (quantity determination of REB-VB 23.003) is converted into
+  the quantity determination of GAEB DA XML 3.3 (.X31): the program prints
+  the numbers of items and take-off rows.
+
   DE: Wandelt eine Datei der alten Formate GAEB 90 (.D8x) oder GAEB DA
   2000 (.P8x) in GAEB DA XML 3.3 (.X8x). Das Format wird am Inhalt
   erkannt, nicht an der Endung. Das Programm gibt aus, was es gefunden hat
@@ -30,7 +34,12 @@
   zaehlen; mit der Anfrage als drittem Argument werden die fehlenden
   Summen mit den Arten der Anfrage berechnet.
 
-  Usage / Aufruf: LegacyToXml <input> <output.x8x> [<request>] }
+  Eine DA11-Datei (Mengenermittlung nach REB-VB 23.003) wird in die
+  Mengenermittlung von GAEB DA XML 3.3 (.X31) gewandelt: das Programm gibt
+  die Zahl der Positionen und Aufmasszeilen aus.
+
+  Usage / Aufruf: LegacyToXml <input> <output.x8x> [<request>]
+                  LegacyToXml <input.d11> <output.x31> }
 
 program LegacyToXml;
 
@@ -55,6 +64,9 @@ uses
   LandrixGaebTypes,
   LandrixGaebDiagnostics,
   LandrixGaebDetect,
+  LandrixGaebXmlModel,
+  LandrixGaebXmlWriter,
+  LandrixGaebDA11Reader,
   LandrixGaebBoQ,
   LandrixGaebProcess;
 
@@ -107,6 +119,60 @@ begin
   end;
 end;
 
+{ Counts the items and take-off rows below a body: a body holds categories
+  or an item list.
+  DE: Zaehlt die Positionen und Aufmasszeilen unter einem Bereich: ein
+  Bereich enthaelt Bereiche oder eine Positionsliste. }
+procedure CountRows(ABody: TLandrixGaebXmlBoQBodyQD; var AItems, ARows: Integer);
+var
+  I: Integer;
+begin
+  for I := 0 to Integer(ABody.BoQCtgy.Count) - 1 do
+    CountRows(ABody.BoQCtgy[I].BoQBody, AItems, ARows);
+  if ABody.HasItemlist then
+    for I := 0 to Integer(ABody.Itemlist.Item.Count) - 1 do
+    begin
+      Inc(AItems);
+      Inc(ARows, Integer(ABody.Itemlist.Item[I].QtyDeterm.QDetermItem.Count));
+    end;
+end;
+
+{ DA11 -> X31. A quantity determination is not a bill of quantities: it is
+  read into its own model, without the facade.
+  DE: DA11 -> X31. Eine Mengenermittlung ist kein LV: sie wird in ihr
+  eigenes Modell gelesen, ohne die Fassade. }
+procedure RunDA11(const AInput, AOutput: string);
+var
+  Doc: TLandrixGaebXmlGAEBQD;
+  Det: TLandrixGaebDetection;
+  Target: TLandrixGaebTarget;
+  Diags: TLandrixGaebDiagnostics;
+  Items, Rows: Integer;
+begin
+  Diags := TLandrixGaebDiagnostics.Create;
+  Doc := nil;
+  try
+    Doc := LandrixGaebDA11ReadFile(AInput, LandrixGaebDA11DefaultReadOptions, Diags, Det, Target);
+    WriteLn(AInput, ': ', LandrixGaebFormatToStr(Det.Format), ', edition ', Det.SourceVersion,
+      ' -> GAEB DA XML ', LandrixXmlUtf8ToString(LandrixGaebVersionToText(Target.Version)), ' DA',
+      LandrixXmlUtf8ToString(LandrixGaebPhaseToDP(Target.Phase)));
+    Items := 0;
+    Rows := 0;
+    CountRows(Doc.QtyDeterm.BoQ.BoQBody, Items, Rows);
+    WriteLn('items: ', Items, ', take-off rows: ', Rows);
+    { the schema requires the date of the file, DA11 has none (GAEB-D11-001)
+      DE: das Schema verlangt das Datum der Datei, DA11 hat keines
+      (GAEB-D11-001) }
+    Doc.GAEBInfo.Date := TLandrixGaebString(FormatDateTime('yyyy"-"mm"-"dd', Date));
+    LandrixGaebXmlWriteQDFile(Doc, Target, AOutput, LandrixGaebXmlDefaultWriteOptions, Diags);
+    WriteLn('written: ', AOutput);
+  finally
+    PrintFindings(Diags);
+    Doc.Free;
+    Diags.Free;
+  end;
+end;
+
 procedure Run(const AInput, AOutput, ARequest: string);
 var
   Bill, Request: TLandrixGaebBillOfQuantities;
@@ -114,6 +180,11 @@ var
   Diags: TLandrixGaebDiagnostics;
   Options: TLandrixGaebXmlWriteOptions;
 begin
+  if LandrixGaebDetectFile(AInput, nil, 0).Format = gfDA11 then
+  begin
+    RunDA11(AInput, AOutput);
+    Exit;
+  end;
   Diags := TLandrixGaebDiagnostics.Create;
   Bill := nil;
   Request := nil;
@@ -182,6 +253,7 @@ begin
   if (ParamCount < 2) or (ParamCount > 3) then
   begin
     WriteLn('Usage: LegacyToXml <input> <output.x8x> [<request>]');
+    WriteLn('       LegacyToXml <input.d11> <output.x31>');
     ExitCode := 2;
     Exit;
   end;

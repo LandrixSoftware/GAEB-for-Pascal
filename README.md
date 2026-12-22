@@ -2,9 +2,10 @@
 
 Pascal-Bibliothek zum Lesen, Schreiben, Prüfen und Konvertieren von GAEB-Dateien (GAEB DA XML
 3.2, 3.3 und 3.4; 3.0 und 3.1 lesen; GAEB DA 2000 und GAEB 90 der Phasen 81 bis 86 lesen;
-Mengenermittlung X31). / Pascal
+Mengenermittlung X31 und DA11 nach REB-VB 23.003). / Pascal
 library to read, write, check and convert GAEB files (GAEB DA XML 3.2, 3.3 and 3.4; reading 3.0 and
-3.1; reading GAEB DA 2000 and GAEB 90 of the phases 81 to 86; quantity determination X31).
+3.1; reading GAEB DA 2000 and GAEB 90 of the phases 81 to 86; quantity determination X31 and DA11
+of REB-VB 23.003).
 
 **Status:** Version 1.6.0; die stabilen Units folgen der semantischen Versionierung. / Version
 1.6.0; the stable units follow semantic versioning. Änderungen / Changes:
@@ -67,7 +68,8 @@ are covered by semantic versioning from release 1.0 on.
   validation, ab / from 1.1), `LandrixGaebConversion` (Konvertierung prüfen / checking a
   conversion, ab / from 1.2), `LandrixGaebRules`, `LandrixGaebDetect`,
   `LandrixGaebDA2000Reader` (GAEB DA 2000 lesen / reading GAEB DA 2000, ab / from 1.3),
-  `LandrixGaebDA90Reader` (GAEB 90 lesen / reading GAEB 90, ab / from 1.4).
+  `LandrixGaebDA90Reader` (GAEB 90 lesen / reading GAEB 90, ab / from 1.4),
+  `LandrixGaebDA11Reader` (DA11 lesen / reading DA11, ab / from 1.7).
 - **Intern / internal** (kann sich in jeder Version ändern / may change in any release):
   `LandrixGaebBoQTree`, `LandrixGaebXmlReadBase`, `LandrixGaebXmlWriteBase`,
   `LandrixGaebXmlProfiles`, `LandrixGaebXmlGrammar`, `LandrixGaebXmlCodes`, `LandrixGaebXmlXsdSums`,

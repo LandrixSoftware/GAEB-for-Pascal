@@ -90,8 +90,13 @@ type
     unknown values in an else branch and do not store ordinal values.
     DE: Formatfamilie. Spaetere Versionen ergaenzen Werte:
     unbekannte Werte in einem else-Zweig behandeln, keine Ordinalwerte
-    speichern. }
-  TLandrixGaebFormat = (gfUnknown, gfXml, gfDA2000, gfDA90);
+    speichern. gfDA11 (since 1.7.0): a quantity determination of REB-VB
+    23.003 in records of 80 columns (record 00 naming the REB-VB, records
+    11), read by LandrixGaebDA11Reader.
+    DE: gfDA11 (seit 1.7.0): eine Mengenermittlung nach REB-VB 23.003 in
+    Saetzen zu 80 Spalten (Satz 00 mit der Nummer der REB-VB, Saetze 11),
+    gelesen von LandrixGaebDA11Reader. }
+  TLandrixGaebFormat = (gfUnknown, gfXml, gfDA2000, gfDA90, gfDA11);
 
   { Result of a detection. Target is set for GAEB DA XML only; its fields
     stay unknown where the input does not tell. Accepted is False when the
@@ -112,11 +117,13 @@ type
     Accepted: Boolean;
     { GAEB DA 2000: GAEBInfo/Version as found ('1.0', '1.1', '1.2');
       GAEB 90 (since 1.4.0): VERSDTA of the first record 00 as found
-      ('90'); '' when missing or unusable, and for GAEB DA XML. Since
-      1.3.0.
+      ('90'); DA11 (since 1.7.0): the edition of the REB-VB in record 00
+      as found ('2009'); '' when missing or unusable, and for GAEB DA
+      XML. Since 1.3.0.
       DE: GAEB DA 2000: GAEBInfo/Version wie gefunden; GAEB 90 (seit
-      1.4.0): VERSDTA des ersten Satzes 00 wie gefunden ('90'); '' wenn sie fehlt oder
-      unbrauchbar ist, und bei GAEB DA XML. Seit 1.3.0. }
+      1.4.0): VERSDTA des ersten Satzes 00 wie gefunden ('90'); DA11 (seit
+      1.7.0): die Ausgabe der REB-VB im Satz 00 wie gefunden ('2009'); ''
+      wenn sie fehlt oder unbrauchbar ist, und bei GAEB DA XML. Seit 1.3.0. }
     SourceVersion: string;
     { GAEB DA 2000: DP of the main object; GAEB 90 (since 1.4.0): DP of
       the first record 00; as found ('83', '88'), also for phases this library does not
@@ -167,7 +174,7 @@ function LandrixGaebDetectFile(const AFileName: string;
   ADiagnostics: TLandrixGaebDiagnostics; AMaxSize: Int64): TLandrixGaebDetection;
 
 { Name of a format family ('GAEB DA XML', 'GAEB DA 2000', 'GAEB 90',
-  'unknown'). DE: Name einer Formatfamilie. }
+  'DA11 (REB 23.003)', 'unknown'). DE: Name einer Formatfamilie. }
 function LandrixGaebFormatToStr(AFormat: TLandrixGaebFormat): string;
 
 implementation
@@ -202,6 +209,7 @@ begin
     gfXml: Result := 'GAEB DA XML';
     gfDA2000: Result := 'GAEB DA 2000';
     gfDA90: Result := 'GAEB 90';
+    gfDA11: Result := 'DA11 (REB 23.003)';
   else
     Result := 'unknown';
   end;
@@ -278,6 +286,65 @@ begin
       N := 1;
     Inc(Result, N);
     Inc(Col);
+  end;
+end;
+
+{ DA11 (REB-VB 23.003): the first line that is not empty is a record 00
+  with the number of the REB-VB, '23.003', in columns 11 to 16 (after a
+  UTF-8 byte order mark; columns are bytes, or characters where the first
+  ten columns hold bytes from $80 that are UTF-8). AEdition gets columns 17
+  to 20 (the edition of the REB-VB) if they are four digits, else ''. }
+function DA11Header(Buffer: Pointer; Size: Integer; out AEdition: string): Boolean;
+const
+  Number = '23.003';
+var
+  P: PAnsiChar;
+  Len, Off, I, Start: Integer;
+
+  function NumberAt(AOff: Integer): Boolean;
+  var
+    K: Integer;
+  begin
+    Result := (AOff >= 2) and (AOff + Length(Number) <= Len);
+    if Result then
+      for K := 1 to Length(Number) do
+        if Ord(P[AOff + K - 1]) <> Ord(Number[K]) then
+        begin
+          Result := False;
+          Exit;
+        end;
+  end;
+
+begin
+  Result := False;
+  AEdition := '';
+  P := PAnsiChar(Buffer);
+  Start := 0;
+  if (Size >= 3) and (P[0] = #$EF) and (P[1] = #$BB) and (P[2] = #$BF) then
+    Start := 3;
+  while (Start < Size) and (P[Start] in [#10, #13]) do
+    Inc(Start);
+  Inc(P, Start);
+  Len := 0;
+  while (Start + Len < Size) and not (P[Len] in [#10, #13]) do
+    Inc(Len);
+  if (Len < 16) or (P[0] <> '0') or (P[1] <> '0') then
+    Exit;
+  Off := 10;
+  if not NumberAt(Off) then
+  begin
+    Off := DA90ColumnOffset(P, Len, 11, True);
+    if (Off = 10) or not NumberAt(Off) then
+      Exit;
+  end;
+  Result := True;
+  if Off + 10 <= Len then
+  begin
+    for I := Off + 6 to Off + 9 do
+      if not IsDigit(P[I]) then
+        Exit;
+    for I := Off + 6 to Off + 9 do
+      AEdition := AEdition + Chr(Ord(P[I]));
   end;
 end;
 
@@ -375,6 +442,7 @@ var
   P, Stop, LineStart, Rec: PAnsiChar;
   I, Lines, Matches, Rest, Len, Off: Integer;
   Same, Bom, Cut, Utf8, Decided, Long: Boolean;
+  Edition: string;
 
   { the decision on the first DA90ProbeUtf8 bytes, as for a prefix }
   function ProbeUtf8: Boolean;
@@ -444,6 +512,13 @@ begin
       Result := gfDA2000;
       Exit;
     end;
+  end;
+  { DA11 comes first: its record 00 names the REB-VB, and its records
+    carry no record number }
+  if DA11Header(Buffer, Size, Edition) then
+  begin
+    Result := gfDA11;
+    Exit;
   end;
   { GAEB 90: records of 80 columns, cut as the record reader cuts them:
     CR and LF end a line, NUL NUL in columns 81 and 82 chains records on
@@ -1448,12 +1523,16 @@ begin
       DetectDA2000(Buffer, Size, AIsPrefix, ADiagnostics, Result);
     gfDA90:
       DetectDA90(Buffer, Size, AIsPrefix, ADiagnostics, Result);
+    gfDA11:
+      { the edition of the REB-VB as found; the reader decides what it
+        reads }
+      DA11Header(Buffer, Size, Result.SourceVersion);
   else
     if Size <= 0 then
       AddDiag(ADiagnostics, 'GAEB-DET-002', gsFatal, 0, 0, -1, 'empty input')
     else
       AddDiag(ADiagnostics, 'GAEB-DET-002', gsFatal, 0, 0, -1,
-        'format not recognised (neither GAEB DA XML, GAEB DA 2000 nor GAEB 90)');
+        'format not recognised (neither GAEB DA XML, GAEB DA 2000, GAEB 90 nor DA11)');
   end;
 end;
 

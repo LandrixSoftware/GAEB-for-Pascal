@@ -71,7 +71,8 @@ bill to 3.3/2021-05 of the same phase. A list directly inside a list is read int
 
 The quantity determination (X31) of 3.2 (2013-10), 3.3 (2019-11 read only, 2021-05, 2023-01) and
 3.4 (2026-09) is read, checked and written through a syntax model of its own since 1.7
-([Reading](reading.md#quantity-determination-x31)), not through the facade.
+([Reading](reading.md#quantity-determination-x31)), not through the facade. DA11 files (REB-VB
+23.003, edition 2009) are read into that model ([Reading](reading.md#da11-reb-vb-23003)).
 
 Other phases (for example time contracts, invoices X89), DP 88 and
 the trade phases of 3.1, the 3.4 beta (2026-03) and GAEB DA 2000 and GAEB 90 outside the phases 81 to 86
