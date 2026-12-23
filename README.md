@@ -69,7 +69,8 @@ are covered by semantic versioning from release 1.0 on.
   conversion, ab / from 1.2), `LandrixGaebRules`, `LandrixGaebDetect`,
   `LandrixGaebDA2000Reader` (GAEB DA 2000 lesen / reading GAEB DA 2000, ab / from 1.3),
   `LandrixGaebDA90Reader` (GAEB 90 lesen / reading GAEB 90, ab / from 1.4),
-  `LandrixGaebDA11Reader` (DA11 lesen / reading DA11, ab / from 1.7).
+  `LandrixGaebDA11Reader` (DA11 lesen / reading DA11, ab / from 1.7), `LandrixGaebQtyDeterm`
+  (Fassade der Mengenermittlung / facade of the quantity determination, ab / from 1.7).
 - **Intern / internal** (kann sich in jeder Version ändern / may change in any release):
   `LandrixGaebBoQTree`, `LandrixGaebXmlReadBase`, `LandrixGaebXmlWriteBase`,
   `LandrixGaebXmlProfiles`, `LandrixGaebXmlGrammar`, `LandrixGaebXmlCodes`, `LandrixGaebXmlXsdSums`,

@@ -76,8 +76,11 @@ Inhaltsmodelle werden nicht geprüft: die Datei gegen ihr eigenes XSD prüfen
 
 Die Mengenermittlung (X31) von 3.2 (2013-10), 3.3 (2019-11 nur lesen, 2021-05, 2023-01) und 3.4
 (2026-09) wird seit 1.7 über ein eigenes Syntaxmodell gelesen, geprüft und geschrieben
-([Lesen](reading.md#mengenermittlung-x31)), nicht über die Fassade. DA11-Dateien (REB-VB 23.003,
-Ausgabe 2009) werden in dieses Modell gelesen ([Lesen](reading.md#da11-reb-vb-23003)).
+([Lesen](reading.md#mengenermittlung-x31)), nicht über die Fassade des Leistungsverzeichnisses.
+DA11-Dateien (REB-VB 23.003, Ausgabe 2009) werden in dieses Modell gelesen
+([Lesen](reading.md#da11-reb-vb-23003)). `TLandrixGaebQuantityDetermination` lädt beides und
+gibt die Positionen mit ihren Aufmaßzeilen
+([Lesen](reading.md#mengenermittlung-positionen-und-zeilen)).
 
 Andere Phasen (etwa Zeitverträge, Rechnungen X89), DP 88 und die
 Handelsphasen von 3.1, die Beta 3.4 (2026-03) sowie GAEB DA 2000 und GAEB 90 außerhalb der Phasen 81 bis

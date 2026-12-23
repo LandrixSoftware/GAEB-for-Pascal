@@ -355,6 +355,56 @@ GAEB DA 2000 meldet sie zusätzlich den Kopf wie gefunden: `SourceVersion` (1.0,
 GAEB 90 `SourceVersion` (`VERSDTA`) und `SourcePhase` (`DP`) des Satzes `00`. `Target` bleibt
 leer, es beschreibt nur GAEB DA XML. GAEB DA 2000 und GAEB 90 lesen: siehe oben.
 
+## Mengenermittlung: Positionen und Zeilen
+
+`TLandrixGaebQuantityDetermination` (Unit `LandrixGaebQtyDeterm`, seit 1.7) lädt eine X31- oder
+eine DA11-Datei, am Inhalt unterschieden, und gibt ihre Positionen als flache Liste mit OZ und
+Aufmaßzeilen. Sie ist eine Sicht auf das Syntaxmodell (`Document`), wie
+`TLandrixGaebBillOfQuantities` es für ein Leistungsverzeichnis ist.
+
+```pascal
+QD := TLandrixGaebQuantityDetermination.LoadFromFile('aufmass.d11', Diags, 0);
+try
+  for I := 0 to QD.ItemCount - 1 do
+  begin
+    Item := QD[I];
+    WriteLn(string(Item.OZ), ' ', string(Item.RNoIndex), ': ', Item.RowCount, ' Zeile(n)');
+    for J := 0 to Item.RowCount - 1 do
+      WriteLn('  ', string(Item.Rows[J]));
+  end;
+  if QD.Date = '' then
+    QD.Date := '2026-12-23';        { vom Schema verlangt, DA11 hat kein Datum }
+  QD.SaveToFile('aufmass.x31', Diags);
+finally
+  QD.Free;
+end;
+```
+
+- `OZ` verbindet die `RNoPart` der Bereiche darüber und der Position mit `.`, wie
+  `TLandrixGaebNode.OZ` eines LV. `Rows[J]` ist die Zeile ohne die elf führenden Leerzeichen
+  (die Spalten 12 bis 80 eines Satzes der REB-VB 23.003), `RawRows[J]` ist `QTakeoff/@Row`, wie
+  es im Dokument steht. `Qty` ist `QtyDeterm/Qty` des Dokuments, wenn es eine hat (`HasQty`);
+  die Bibliothek berechnet sie nicht aus den Zeilen.
+- `FindItem(AOZ, ARNoIndex, AItem)` findet eine Position über OZ und Index. Teile nur aus
+  Ziffern zählen nach ihrem Wert, wie im LV: `1.1.10` findet `01.01.0010`.
+- Das Dokument bezieht sich auf ein Leistungsverzeichnis. `Item.FindInBill(Bill, Node)` gibt
+  die Position eines geladenen LV mit derselben OZ und demselben Index, `QD.FindItemOf(Node,
+  Item)` die Aufmaßzeilen zu einer Position des LV. Beide antworten `gfrFound`, `gfrNotFound`
+  oder `gfrAmbiguous`, wie `FindItem` des LV. Ob das LV dasjenige ist, zu dem das Dokument
+  erstellt wurde, entscheidet der Aufrufer (`RefBoQName` ist der Name, den das Dokument nennt).
+- `Date`, `MethodDescription`, `OrderDescription`, `ProjectDescription` und `RefBoQName` lesen
+  und setzen die Werte des Dokuments. Alles andere ist über `Document` erreichbar; nach einer
+  Änderung seiner Struktur (Positionen oder Bereiche ergänzt oder entfernt, `RNoPart` oder
+  `RNoIndex` geändert) `Refresh` aufrufen: es baut die Liste neu auf und gibt die vorher
+  ausgegebenen Positionen frei.
+- `SaveToFile` und `SaveToStream` schreiben GAEB DA XML für `OutputTarget`: das Ziel der Datei,
+  oder 3.3 Ausgabe 2021-05 für eine Datei der 3.3 Ausgabe 2019-11, die nur gelesen wird. Es
+  wird nichts konvertiert: das Dokument wird geschrieben, wie es ist, und im Standard gegen das
+  Schema des Ziels geprüft.
+- `LoadFromDA11File` und `LoadFromDA11Stream` nehmen die Optionen des DA11-Lesers (Zeichensatz,
+  Größengrenze). `Source` ist die Erkennung der Eingabe.
+- Ein Leistungsverzeichnis wird mit `ELandrixGaebError` abgewiesen.
+
 ## Mengenermittlung (X31)
 
 Seit 1.7 wird die Mengenermittlung (Austauschphase 31, Dateien `.x31`) in ein eigenes
@@ -396,7 +446,7 @@ eine Position trägt ihre Aufmaßzeilen, sofern sie welche hat (`QTakeoff/@Row`,
 Die Zeilen bleiben Text; die Bibliothek rechnet sie nicht aus. `CtlgAttachment/Attachment/Data`
 bleibt, wie es in der Datei steht (`TLandrixXmlUtf8`), und wird nicht dekodiert.
 
-Das Modell des Leistungsverzeichnisses und die Fassade lesen diese Dateien nicht:
+Das Modell des Leistungsverzeichnisses und seine Fassade lesen diese Dateien nicht:
 `LandrixGaebXmlReadFile` und `TLandrixGaebBillOfQuantities.LoadFromFile` lösen
 `ELandrixGaebError` aus und nennen die Funktionen oben; ebenso weist `LandrixGaebXmlReadQDFile`
 ein Leistungsverzeichnis ab.
@@ -438,8 +488,9 @@ end;
   Reihenfolge der Zeilen über Positionen hinweg ist nicht die der Datei.
 - `GAEBInfo/Date` bleibt fehlend (`GAEB-D11-001`): vor dem Schreiben oder Prüfen setzen.
 - Der Zeichensatz wird wie bei GAEB 90 bestimmt (`Charset` und `OemCodePage` der Optionen).
-- Die Fassade liest DA11 nicht: `TLandrixGaebBillOfQuantities.LoadFromFile` löst
-  `ELandrixGaebError` aus und nennt die Funktionen oben.
+- Die Fassade des Leistungsverzeichnisses liest DA11 nicht:
+  `TLandrixGaebBillOfQuantities.LoadFromFile` löst `ELandrixGaebError` aus und nennt
+  `TLandrixGaebQuantityDetermination.LoadFromFile` und die Funktionen oben.
 
 | Regel | Schwere | Bedeutung |
 |---|---|---|

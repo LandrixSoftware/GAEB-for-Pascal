@@ -64,10 +64,8 @@ uses
   LandrixGaebTypes,
   LandrixGaebDiagnostics,
   LandrixGaebDetect,
-  LandrixGaebXmlModel,
-  LandrixGaebXmlWriter,
-  LandrixGaebDA11Reader,
   LandrixGaebBoQ,
+  LandrixGaebQtyDeterm,
   LandrixGaebProcess;
 
 { Texts of the library are UTF-16; the console takes the native string.
@@ -119,56 +117,37 @@ begin
   end;
 end;
 
-{ Counts the items and take-off rows below a body: a body holds categories
-  or an item list.
-  DE: Zaehlt die Positionen und Aufmasszeilen unter einem Bereich: ein
-  Bereich enthaelt Bereiche oder eine Positionsliste. }
-procedure CountRows(ABody: TLandrixGaebXmlBoQBodyQD; var AItems, ARows: Integer);
-var
-  I: Integer;
-begin
-  for I := 0 to Integer(ABody.BoQCtgy.Count) - 1 do
-    CountRows(ABody.BoQCtgy[I].BoQBody, AItems, ARows);
-  if ABody.HasItemlist then
-    for I := 0 to Integer(ABody.Itemlist.Item.Count) - 1 do
-    begin
-      Inc(AItems);
-      Inc(ARows, Integer(ABody.Itemlist.Item[I].QtyDeterm.QDetermItem.Count));
-    end;
-end;
-
-{ DA11 -> X31. A quantity determination is not a bill of quantities: it is
-  read into its own model, without the facade.
-  DE: DA11 -> X31. Eine Mengenermittlung ist kein LV: sie wird in ihr
-  eigenes Modell gelesen, ohne die Fassade. }
+{ DA11 -> X31. A quantity determination is not a bill of quantities: it
+  has a facade of its own, which gives the items with their take-off rows.
+  DE: DA11 -> X31. Eine Mengenermittlung ist kein LV: sie hat eine eigene
+  Fassade, die die Positionen mit ihren Aufmasszeilen gibt. }
 procedure RunDA11(const AInput, AOutput: string);
 var
-  Doc: TLandrixGaebXmlGAEBQD;
-  Det: TLandrixGaebDetection;
-  Target: TLandrixGaebTarget;
+  QD: TLandrixGaebQuantityDetermination;
   Diags: TLandrixGaebDiagnostics;
-  Items, Rows: Integer;
+  I, Rows: Integer;
 begin
   Diags := TLandrixGaebDiagnostics.Create;
-  Doc := nil;
+  QD := nil;
   try
-    Doc := LandrixGaebDA11ReadFile(AInput, LandrixGaebDA11DefaultReadOptions, Diags, Det, Target);
-    WriteLn(AInput, ': ', LandrixGaebFormatToStr(Det.Format), ', edition ', Det.SourceVersion,
-      ' -> GAEB DA XML ', LandrixXmlUtf8ToString(LandrixGaebVersionToText(Target.Version)), ' DA',
-      LandrixXmlUtf8ToString(LandrixGaebPhaseToDP(Target.Phase)));
-    Items := 0;
+    QD := TLandrixGaebQuantityDetermination.LoadFromFile(AInput, Diags, 0);
+    WriteLn(AInput, ': ', LandrixGaebFormatToStr(QD.Source.Format), ', edition ', QD.Source.SourceVersion,
+      ' -> GAEB DA XML ', LandrixXmlUtf8ToString(LandrixGaebVersionToText(QD.OutputTarget.Version)), ' DA',
+      LandrixXmlUtf8ToString(LandrixGaebPhaseToDP(QD.OutputTarget.Phase)));
     Rows := 0;
-    CountRows(Doc.QtyDeterm.BoQ.BoQBody, Items, Rows);
-    WriteLn('items: ', Items, ', take-off rows: ', Rows);
+    for I := 0 to QD.ItemCount - 1 do
+      Inc(Rows, QD[I].RowCount);
+    WriteLn('items: ', QD.ItemCount, ', take-off rows: ', Rows);
     { the schema requires the date of the file, DA11 has none (GAEB-D11-001)
       DE: das Schema verlangt das Datum der Datei, DA11 hat keines
       (GAEB-D11-001) }
-    Doc.GAEBInfo.Date := TLandrixGaebString(FormatDateTime('yyyy"-"mm"-"dd', Date));
-    LandrixGaebXmlWriteQDFile(Doc, Target, AOutput, LandrixGaebXmlDefaultWriteOptions, Diags);
+    if QD.Date = '' then
+      QD.Date := TLandrixGaebString(FormatDateTime('yyyy"-"mm"-"dd', Date));
+    QD.SaveToFile(AOutput, Diags);
     WriteLn('written: ', AOutput);
   finally
     PrintFindings(Diags);
-    Doc.Free;
+    QD.Free;
     Diags.Free;
   end;
 end;

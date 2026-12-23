@@ -4465,7 +4465,8 @@ begin
     DE: DA11 ist eine Mengenermittlung: sie enthaelt kein LV }
   if Det.Format = gfDA11 then
     raise ELandrixGaebError.Create('DA11 (REB-VB 23.003) is a quantity determination: read it with ' +
-      'LandrixGaebDA11ReadBuffer, LandrixGaebDA11ReadStream or LandrixGaebDA11ReadFile');
+      'TLandrixGaebQuantityDetermination.LoadFromFile or with LandrixGaebDA11ReadBuffer, ' +
+      'LandrixGaebDA11ReadStream or LandrixGaebDA11ReadFile');
   Doc := LandrixGaebXmlReadStream(AStream, ADiagnostics, AMaxSize, Det);
   Result := TLandrixGaebBillOfQuantities.Create(Doc, Det.Target, True);
   Result.FSource := Det;

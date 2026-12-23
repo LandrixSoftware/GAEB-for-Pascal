@@ -346,6 +346,55 @@ For GAEB DA 2000 it also reports the header as found: `SourceVersion` (1.0, 1.1,
 `00`. `Target` stays empty, it describes GAEB DA XML only. Reading GAEB DA 2000 and GAEB 90:
 see above.
 
+## Quantity determination: items and rows
+
+`TLandrixGaebQuantityDetermination` (unit `LandrixGaebQtyDeterm`, from 1.7) loads an X31 or a
+DA11 file, told apart by the content, and gives its items as a flat list with their OZ and
+take-off rows. It is a view on the syntax model (`Document`), as `TLandrixGaebBillOfQuantities`
+is for a bill of quantities.
+
+```pascal
+QD := TLandrixGaebQuantityDetermination.LoadFromFile('takeoff.d11', Diags, 0);
+try
+  for I := 0 to QD.ItemCount - 1 do
+  begin
+    Item := QD[I];
+    WriteLn(string(Item.OZ), ' ', string(Item.RNoIndex), ': ', Item.RowCount, ' row(s)');
+    for J := 0 to Item.RowCount - 1 do
+      WriteLn('  ', string(Item.Rows[J]));
+  end;
+  if QD.Date = '' then
+    QD.Date := '2026-12-23';        { required by the schema, DA11 has no date }
+  QD.SaveToFile('takeoff.x31', Diags);
+finally
+  QD.Free;
+end;
+```
+
+- `OZ` joins the `RNoPart` of the categories above and of the item with `.`, as
+  `TLandrixGaebNode.OZ` of a bill does. `Rows[J]` is the row without the eleven leading blanks
+  (the columns 12 to 80 of a record of REB-VB 23.003), `RawRows[J]` is `QTakeoff/@Row` as it
+  stands in the document. `Qty` is `QtyDeterm/Qty` of the document, if it has one (`HasQty`);
+  the library does not compute it from the rows.
+- `FindItem(AOZ, ARNoIndex, AItem)` finds an item by OZ and index. Parts of digits only compare
+  by value, as in a bill: `1.1.10` finds `01.01.0010`.
+- The document refers to a bill of quantities. `Item.FindInBill(Bill, Node)` gives the item of
+  a loaded bill with the same OZ and index, `QD.FindItemOf(Node, Item)` the take-off rows of an
+  item of the bill. Both answer `gfrFound`, `gfrNotFound` or `gfrAmbiguous`, as `FindItem` of
+  the bill. Whether the bill is the one the document was made for is for the caller to decide
+  (`RefBoQName` is the name the document gives).
+- `Date`, `MethodDescription`, `OrderDescription`, `ProjectDescription` and `RefBoQName` read
+  and set the values of the document. Everything else is reached through `Document`; after a
+  change of its structure (items or categories added or removed, `RNoPart` or `RNoIndex`
+  changed) call `Refresh`, which builds the list again and frees the items handed out before.
+- `SaveToFile` and `SaveToStream` write GAEB DA XML for `OutputTarget`: the target of the file,
+  or 3.3 edition 2021-05 for a file of 3.3 edition 2019-11, which is read only. Nothing is
+  converted: the document is written as it is and, by default, checked against the schema of
+  the target.
+- `LoadFromDA11File` and `LoadFromDA11Stream` take the options of the DA11 reader (character
+  set, size limit). `Source` is the detection of the input.
+- A bill of quantities is rejected with `ELandrixGaebError`.
+
 ## Quantity determination (X31)
 
 From 1.7 the quantity determination (exchange phase 31, files `.x31`) is read into a syntax
@@ -387,7 +436,7 @@ holds its take-off rows, if it has any (`QTakeoff/@Row`, 80 characters in the la
 rows are kept as text; the library does not evaluate them. `CtlgAttachment/Attachment/Data` is
 kept as it stands in the file (`TLandrixXmlUtf8`), not decoded.
 
-The model of the bill of quantities and the facade do not read these files:
+The model of the bill of quantities and its facade do not read these files:
 `LandrixGaebXmlReadFile` and `TLandrixGaebBillOfQuantities.LoadFromFile` raise
 `ELandrixGaebError` and name the functions above; in the same way `LandrixGaebXmlReadQDFile`
 rejects a bill of quantities.
@@ -429,8 +478,9 @@ end;
   items is not the order of the file.
 - `GAEBInfo/Date` stays missing (`GAEB-D11-001`): set it before writing or checking.
 - The character set is decided as for GAEB 90 (`Charset` and `OemCodePage` of the options).
-- The facade does not read DA11: `TLandrixGaebBillOfQuantities.LoadFromFile` raises
-  `ELandrixGaebError` and names the functions above.
+- The facade of the bill of quantities does not read DA11:
+  `TLandrixGaebBillOfQuantities.LoadFromFile` raises `ELandrixGaebError` and names
+  `TLandrixGaebQuantityDetermination.LoadFromFile` and the functions above.
 
 | Rule | Severity | Meaning |
 |---|---|---|

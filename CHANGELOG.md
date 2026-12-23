@@ -30,6 +30,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   reports such a file as `gfDA11` (new value of `TLandrixGaebFormat`) with the edition of the
   REB-VB in `SourceVersion`; `TLandrixGaebBillOfQuantities.LoadFromFile` rejects it and names
   the reader.
+- `TLandrixGaebQuantityDetermination` (new unit `LandrixGaebQtyDeterm`), a facade over the
+  quantity determination: it loads an X31 or a DA11 file, gives the items as a flat list with
+  OZ, index, take-off rows and quantity (`TLandrixGaebTakeoffItem`), finds an item by its OZ
+  (`FindItem`), matches the items with a loaded bill of quantities (`FindInBill`, `FindItemOf`)
+  and saves the document as X31.
 
 ### Changed
 
