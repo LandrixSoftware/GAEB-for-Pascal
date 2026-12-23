@@ -473,6 +473,14 @@ LandrixGaebConversion: tlandrixgaebconversionresult field outputtarget: tlandrix
 LandrixGaebConversion: tlandrixgaebconversionresult field rules: tlandrixgaebconversionstate
 LandrixGaebConversion: tlandrixgaebconversionresult field structure: tlandrixgaebconversionstate
 LandrixGaebConversion: tlandrixgaebconversionresult field writing: tlandrixgaebconversionstate
+LandrixGaebDA11Reader: function landrixgaebda11defaultreadoptions(): tlandrixgaebda11readoptions
+LandrixGaebDA11Reader: function landrixgaebda11readbuffer(pointer, integer, const tlandrixgaebda11readoptions, tlandrixgaebdiagnostics, out tlandrixgaebdetection, out tlandrixgaebtarget): tlandrixgaebxmlgaebqd
+LandrixGaebDA11Reader: function landrixgaebda11readfile(const string, const tlandrixgaebda11readoptions, tlandrixgaebdiagnostics, out tlandrixgaebdetection, out tlandrixgaebtarget): tlandrixgaebxmlgaebqd
+LandrixGaebDA11Reader: function landrixgaebda11readstream(tstream, const tlandrixgaebda11readoptions, tlandrixgaebdiagnostics, out tlandrixgaebdetection, out tlandrixgaebtarget): tlandrixgaebxmlgaebqd
+LandrixGaebDA11Reader: record tlandrixgaebda11readoptions
+LandrixGaebDA11Reader: tlandrixgaebda11readoptions field charset: tlandrixgaebcharset
+LandrixGaebDA11Reader: tlandrixgaebda11readoptions field maxsize: int64
+LandrixGaebDA11Reader: tlandrixgaebda11readoptions field oemcodepage: tlandrixgaeboemcodepage
 LandrixGaebDA2000Reader: function landrixgaebda2000defaultreadoptions(): tlandrixgaebda2000readoptions
 LandrixGaebDA2000Reader: function landrixgaebda2000readbuffer(pointer, integer, const tlandrixgaebda2000readoptions, tlandrixgaebdiagnostics, out tlandrixgaebdetection, out tlandrixgaebtarget): tlandrixgaebxmlgaeb
 LandrixGaebDA2000Reader: function landrixgaebda2000readfile(const string, const tlandrixgaebda2000readoptions, tlandrixgaebdiagnostics, out tlandrixgaebdetection, out tlandrixgaebtarget): tlandrixgaebxmlgaeb
@@ -493,6 +501,7 @@ LandrixGaebDA90Reader: tlandrixgaebda90readoptions field maxsize: int64
 LandrixGaebDA90Reader: tlandrixgaebda90readoptions field oemcodepage: tlandrixgaeboemcodepage
 LandrixGaebDetect: const landrixgaebdefaultmaxsize (integer)
 LandrixGaebDetect: enum tlandrixgaebformat
+LandrixGaebDetect: enum tlandrixgaebformat value gfda11
 LandrixGaebDetect: enum tlandrixgaebformat value gfda2000
 LandrixGaebDetect: enum tlandrixgaebformat value gfda90
 LandrixGaebDetect: enum tlandrixgaebformat value gfunknown
@@ -564,6 +573,70 @@ LandrixGaebProcess: tlandrixgaebmatching property right: tlandrixgaebbillofquant
 LandrixGaebProcess: tlandrixgaebsum field blocker: tlandrixgaebnode
 LandrixGaebProcess: tlandrixgaebsum field known: boolean
 LandrixGaebProcess: tlandrixgaebsum field value: tlandrixgaebdecimal
+LandrixGaebQtyDeterm: class tlandrixgaebquantitydetermination(tobject)
+LandrixGaebQtyDeterm: class tlandrixgaebtakeoffitem(tobject)
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination class function loadfromda11file(const string, const tlandrixgaebda11readoptions, tlandrixgaebdiagnostics): tlandrixgaebquantitydetermination
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination class function loadfromda11stream(tstream, const tlandrixgaebda11readoptions, tlandrixgaebdiagnostics): tlandrixgaebquantitydetermination
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination class function loadfromfile(const string, tlandrixgaebdiagnostics, int64): tlandrixgaebquantitydetermination
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination class function loadfromstream(tstream, tlandrixgaebdiagnostics, int64): tlandrixgaebquantitydetermination
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination constructor create(tlandrixgaebxmlgaebqd, const tlandrixgaebtarget, boolean)
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination destructor destroy(); override
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination function finditem(const tlandrixgaebstring, const tlandrixgaebstring, out tlandrixgaebtakeoffitem): tlandrixgaebfindresult
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination function finditemof(tlandrixgaebnode, out tlandrixgaebtakeoffitem): tlandrixgaebfindresult
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination procedure refresh()
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination procedure savetofile(const string, tlandrixgaebdiagnostics)
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination procedure savetostream(tstream, tlandrixgaebdiagnostics)
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property date read
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property date write
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property date: tlandrixgaebstring
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property document read
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property document: tlandrixgaebxmlgaebqd
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property itemcount read
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property itemcount: integer
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property items[integer] default property
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property items[integer] read
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property items[integer]: tlandrixgaebtakeoffitem
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property methoddescription read
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property methoddescription write
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property methoddescription: tlandrixgaebstring
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property orderdescription read
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property orderdescription write
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property orderdescription: tlandrixgaebstring
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property outputtarget read
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property outputtarget write
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property outputtarget: tlandrixgaebtarget
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property projectdescription read
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property projectdescription write
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property projectdescription: tlandrixgaebstring
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property refboqname read
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property refboqname write
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property refboqname: tlandrixgaebstring
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property source read
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property source: tlandrixgaebdetection
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property target read
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property target: tlandrixgaebtarget
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property writeoptions read
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property writeoptions write
+LandrixGaebQtyDeterm: tlandrixgaebquantitydetermination property writeoptions: tlandrixgaebxmlwriteoptions
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem function findinbill(tlandrixgaebbillofquantities, out tlandrixgaebnode): tlandrixgaebfindresult
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property hasqty read
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property hasqty: boolean
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property oz read
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property oz: tlandrixgaebstring
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property ozkey read
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property ozkey: tlandrixgaebstring
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property qty read
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property qty: tlandrixgaebdecimal
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property rawrows[integer] read
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property rawrows[integer]: tlandrixgaebstring
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property rnoindex read
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property rnoindex: tlandrixgaebstring
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property rowcount read
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property rowcount: integer
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property rows[integer] read
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property rows[integer]: tlandrixgaebstring
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property syntaxnode read
+LandrixGaebQtyDeterm: tlandrixgaebtakeoffitem property syntaxnode: tlandrixgaebxmlitemqd
 LandrixGaebRules: const landrixgaebrulesetversion (string)
 LandrixGaebRules: function landrixgaebcheckpair(tlandrixgaebxmlgaeb, const tlandrixgaebtarget, tlandrixgaebxmlgaeb, const tlandrixgaebtarget, tlandrixgaebdiagnostics): boolean
 LandrixGaebRules: function landrixgaebcheckrules(tlandrixgaebxmlgaeb, const tlandrixgaebtarget, tlandrixgaebdiagnostics): boolean
@@ -654,6 +727,7 @@ LandrixGaebTypes: function landrixgaebphasetodp(tlandrixgaebphase): tlandrixxmlu
 LandrixGaebTypes: function landrixgaebroundhalfawayfromzero(const tlandrixxmldecimal, integer): tlandrixxmldecimal
 LandrixGaebTypes: function landrixgaebtarget(tlandrixgaebversion, tlandrixgaebedition, tlandrixgaebphase): tlandrixgaebtarget
 LandrixGaebTypes: function landrixgaebtargetissupported(const tlandrixgaebtarget, boolean): boolean
+LandrixGaebTypes: function landrixgaebtargetissupportedqd(const tlandrixgaebtarget, boolean): boolean
 LandrixGaebTypes: function landrixgaebtargetnamespace(const tlandrixgaebtarget): tlandrixxmlutf8
 LandrixGaebTypes: function landrixgaebtargetversdate(const tlandrixgaebtarget): tlandrixxmlutf8
 LandrixGaebTypes: function landrixgaebversionfromtext(const tlandrixxmlutf8): tlandrixgaebversion
@@ -727,6 +801,7 @@ LandrixGaebXmlBase: tlandrixgaebxmlvaluenode procedure clear(); override
 LandrixGaebXmlCheck: function landrixgaebxmlcheckbuffer(pointer, integer, tlandrixgaebdiagnostics, out tlandrixgaebdetection): boolean
 LandrixGaebXmlCheck: function landrixgaebxmlcheckfile(const string, tlandrixgaebdiagnostics, int64, out tlandrixgaebdetection): boolean
 LandrixGaebXmlCheck: function landrixgaebxmlcheckmodel(tlandrixgaebxmlgaeb, const tlandrixgaebtarget, tlandrixgaebdiagnostics): boolean
+LandrixGaebXmlCheck: function landrixgaebxmlcheckmodelqd(tlandrixgaebxmlgaebqd, const tlandrixgaebtarget, tlandrixgaebdiagnostics): boolean
 LandrixGaebXmlCheck: function landrixgaebxmlcheckstream(tstream, tlandrixgaebdiagnostics, int64, out tlandrixgaebdetection): boolean
 LandrixGaebXmlCheck: function landrixgaebxmlchecktarget(pointer, integer, const tlandrixgaebtarget, tlandrixgaebdiagnostics): boolean
 LandrixGaebXmlModel: class tlandrixgaebxmladdress(tlandrixgaebxmlnode)
@@ -744,8 +819,15 @@ LandrixGaebXmlModel: class tlandrixgaebxmlboq(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlboqbkdn(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlboqbkdnlist(tobjectlist)
 LandrixGaebXmlModel: class tlandrixgaebxmlboqbody(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlboqbodyqd(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlboqctgy(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlboqctgyqd(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlboqctgyqdlist(tobjectlist)
 LandrixGaebXmlModel: class tlandrixgaebxmlboqinfo(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlboqqd(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlboqqdattachment(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlboqqdattachmentlist(tobjectlist)
+LandrixGaebXmlModel: class tlandrixgaebxmlboqqdctlgattachment(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlboqtext(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlcashdiscount(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlcashdiscountcashdiscdays(tlandrixgaebxmlnode)
@@ -778,11 +860,15 @@ LandrixGaebXmlModel: class tlandrixgaebxmlftext(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlftexttc(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlgaeb(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlgaebinfo(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlgaebqd(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlimage(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlindivagrinfo(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlinsas(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlitem(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlitemlist(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlitemlistqd(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlitemqd(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlitemqdlist(tobjectlist)
 LandrixGaebXmlModel: class tlandrixgaebxmllblupcomp(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlli(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmllifecyclestage(tlandrixgaebxmlnode)
@@ -811,12 +897,14 @@ LandrixGaebXmlModel: class tlandrixgaebxmlperfdescription(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlperfdescriptionlist(tobjectlist)
 LandrixGaebXmlModel: class tlandrixgaebxmlpmltext(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlprjinfo(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlprjinfoqd(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlproduct(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlptc(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlqdetermitem(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlqdetermitemlist(tobjectlist)
 LandrixGaebXmlModel: class tlandrixgaebxmlqdetermitemqtakeoff(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlqtydeterm(tlandrixgaebxmlnode)
+LandrixGaebXmlModel: class tlandrixgaebxmlqtydetermination(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlqtydeterminfo(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlqtysplit(tlandrixgaebxmlnode)
 LandrixGaebXmlModel: class tlandrixgaebxmlqtysplitlist(tobjectlist)
@@ -1056,6 +1144,15 @@ LandrixGaebXmlModel: tlandrixgaebxmlboqbody property children read
 LandrixGaebXmlModel: tlandrixgaebxmlboqbody property children: tlandrixgaebxmlnodelist
 LandrixGaebXmlModel: tlandrixgaebxmlboqbody property itemlist read
 LandrixGaebXmlModel: tlandrixgaebxmlboqbody property itemlist: tlandrixgaebxmlitemlist
+LandrixGaebXmlModel: tlandrixgaebxmlboqbodyqd destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmlboqbodyqd function hasboqctgy(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlboqbodyqd function hasitemlist(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlboqbodyqd function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmlboqbodyqd procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmlboqbodyqd property boqctgy read
+LandrixGaebXmlModel: tlandrixgaebxmlboqbodyqd property boqctgy: tlandrixgaebxmlboqctgyqdlist
+LandrixGaebXmlModel: tlandrixgaebxmlboqbodyqd property itemlist read
+LandrixGaebXmlModel: tlandrixgaebxmlboqbodyqd property itemlist: tlandrixgaebxmlitemlistqd
 LandrixGaebXmlModel: tlandrixgaebxmlboqctgy destructor destroy(); override
 LandrixGaebXmlModel: tlandrixgaebxmlboqctgy field accepted: tlandrixgaebstring
 LandrixGaebXmlModel: tlandrixgaebxmlboqctgy field alnbgroupno: tlandrixgaebstring
@@ -1083,6 +1180,23 @@ LandrixGaebXmlModel: tlandrixgaebxmlboqctgy property lbltx read
 LandrixGaebXmlModel: tlandrixgaebxmlboqctgy property lbltx: tlandrixgaebxmlmltext
 LandrixGaebXmlModel: tlandrixgaebxmlboqctgy property totals read
 LandrixGaebXmlModel: tlandrixgaebxmlboqctgy property totals: tlandrixgaebxmltotals
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqd destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqd field id: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqd field rnopart: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqd function hasboqbody(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqd function hasctlgassign(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqd function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqd procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqd property boqbody read
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqd property boqbody: tlandrixgaebxmlboqbodyqd
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqd property ctlgassign read
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqd property ctlgassign: tlandrixgaebxmlctlgassignlist
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqdlist function add(): tlandrixgaebxmlboqctgyqd
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqdlist function getitem(tlandrixgaeblistindex): tlandrixgaebxmlboqctgyqd (protected)
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqdlist function isempty(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqdlist property items[tlandrixgaeblistindex] default property
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqdlist property items[tlandrixgaeblistindex] read
+LandrixGaebXmlModel: tlandrixgaebxmlboqctgyqdlist property items[tlandrixgaeblistindex]: tlandrixgaebxmlboqctgyqd
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo destructor destroy(); override
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo field cono: tlandrixgaebstring
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo field costatus: tlandrixgaebstring
@@ -1136,6 +1250,47 @@ LandrixGaebXmlModel: tlandrixgaebxmlboqinfo property qtydeterminfo read
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo property qtydeterminfo: tlandrixgaebxmlqtydeterminfo
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo property totals read
 LandrixGaebXmlModel: tlandrixgaebxmlboqinfo property totals: tlandrixgaebxmltotals
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd field id: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd field refboqid: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd field refboqname: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd function hasboqbkdn(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd function hasboqbody(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd function hasctlg(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd function hasctlgassign(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd function hasctlgattachment(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd property boqbkdn read
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd property boqbkdn: tlandrixgaebxmlboqbkdnlist
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd property boqbody read
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd property boqbody: tlandrixgaebxmlboqbodyqd
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd property ctlg read
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd property ctlg: tlandrixgaebxmlctlglist
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd property ctlgassign read
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd property ctlgassign: tlandrixgaebxmlctlgassignlist
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd property ctlgattachment read
+LandrixGaebXmlModel: tlandrixgaebxmlboqqd property ctlgattachment: tlandrixgaebxmlboqqdctlgattachment
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdattachment destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdattachment field data: tlandrixxmlutf8
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdattachment field descrip: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdattachment field name: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdattachment field text: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdattachment field typeelement: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdattachment function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdattachment procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdattachmentlist function add(): tlandrixgaebxmlboqqdattachment
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdattachmentlist function getitem(tlandrixgaeblistindex): tlandrixgaebxmlboqqdattachment (protected)
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdattachmentlist function isempty(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdattachmentlist property items[tlandrixgaeblistindex] default property
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdattachmentlist property items[tlandrixgaeblistindex] read
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdattachmentlist property items[tlandrixgaeblistindex]: tlandrixgaebxmlboqqdattachment
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdctlgattachment destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdctlgattachment function hasattachment(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdctlgattachment function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdctlgattachment procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdctlgattachment property attachment read
+LandrixGaebXmlModel: tlandrixgaebxmlboqqdctlgattachment property attachment: tlandrixgaebxmlboqqdattachmentlist
 LandrixGaebXmlModel: tlandrixgaebxmlboqtext destructor destroy(); override
 LandrixGaebXmlModel: tlandrixgaebxmlboqtext field styleattr: tlandrixgaebstring
 LandrixGaebXmlModel: tlandrixgaebxmlboqtext function addattachment(const tlandrixgaebstring): tlandrixgaebxmlvaluenode
@@ -1428,6 +1583,15 @@ LandrixGaebXmlModel: tlandrixgaebxmlgaebinfo field versdate: tlandrixgaebstring
 LandrixGaebXmlModel: tlandrixgaebxmlgaebinfo field version: tlandrixgaebstring
 LandrixGaebXmlModel: tlandrixgaebxmlgaebinfo function isempty(): boolean; override
 LandrixGaebXmlModel: tlandrixgaebxmlgaebinfo procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmlgaebqd destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmlgaebqd function hasgaebinfo(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlgaebqd function hasqtydeterm(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlgaebqd function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmlgaebqd procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmlgaebqd property gaebinfo read
+LandrixGaebXmlModel: tlandrixgaebxmlgaebqd property gaebinfo: tlandrixgaebxmlgaebinfo
+LandrixGaebXmlModel: tlandrixgaebxmlgaebqd property qtydeterm read
+LandrixGaebXmlModel: tlandrixgaebxmlgaebqd property qtydeterm: tlandrixgaebxmlqtydetermination
 LandrixGaebXmlModel: tlandrixgaebxmlimage destructor destroy(); override
 LandrixGaebXmlModel: tlandrixgaebxmlimage field align: tlandrixgaebstring
 LandrixGaebXmlModel: tlandrixgaebxmlimage field base64: tlandrixxmlutf8
@@ -1550,6 +1714,30 @@ LandrixGaebXmlModel: tlandrixgaebxmlitemlist function isempty(): boolean; overri
 LandrixGaebXmlModel: tlandrixgaebxmlitemlist procedure clear(); override
 LandrixGaebXmlModel: tlandrixgaebxmlitemlist property children read
 LandrixGaebXmlModel: tlandrixgaebxmlitemlist property children: tlandrixgaebxmlnodelist
+LandrixGaebXmlModel: tlandrixgaebxmlitemlistqd destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmlitemlistqd function hasitem(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlitemlistqd function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmlitemlistqd procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmlitemlistqd property item read
+LandrixGaebXmlModel: tlandrixgaebxmlitemlistqd property item: tlandrixgaebxmlitemqdlist
+LandrixGaebXmlModel: tlandrixgaebxmlitemqd destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmlitemqd field id: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlitemqd field rnoindex: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlitemqd field rnopart: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlitemqd function hasctlgassign(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlitemqd function hasqtydeterm(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlitemqd function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmlitemqd procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmlitemqd property ctlgassign read
+LandrixGaebXmlModel: tlandrixgaebxmlitemqd property ctlgassign: tlandrixgaebxmlctlgassignlist
+LandrixGaebXmlModel: tlandrixgaebxmlitemqd property qtydeterm read
+LandrixGaebXmlModel: tlandrixgaebxmlitemqd property qtydeterm: tlandrixgaebxmlqtydeterm
+LandrixGaebXmlModel: tlandrixgaebxmlitemqdlist function add(): tlandrixgaebxmlitemqd
+LandrixGaebXmlModel: tlandrixgaebxmlitemqdlist function getitem(tlandrixgaeblistindex): tlandrixgaebxmlitemqd (protected)
+LandrixGaebXmlModel: tlandrixgaebxmlitemqdlist function isempty(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlitemqdlist property items[tlandrixgaeblistindex] default property
+LandrixGaebXmlModel: tlandrixgaebxmlitemqdlist property items[tlandrixgaeblistindex] read
+LandrixGaebXmlModel: tlandrixgaebxmlitemqdlist property items[tlandrixgaeblistindex]: tlandrixgaebxmlitemqd
 LandrixGaebXmlModel: tlandrixgaebxmllblupcomp destructor destroy(); override
 LandrixGaebXmlModel: tlandrixgaebxmllblupcomp field typeattr: tlandrixgaebstring
 LandrixGaebXmlModel: tlandrixgaebxmllblupcomp field value: tlandrixgaebstring
@@ -1880,6 +2068,11 @@ LandrixGaebXmlModel: tlandrixgaebxmlprjinfo property ctlgassign read
 LandrixGaebXmlModel: tlandrixgaebxmlprjinfo property ctlgassign: tlandrixgaebxmlctlgassignlist
 LandrixGaebXmlModel: tlandrixgaebxmlprjinfo property descrip read
 LandrixGaebXmlModel: tlandrixgaebxmlprjinfo property descrip: tlandrixgaebxmlftext
+LandrixGaebXmlModel: tlandrixgaebxmlprjinfoqd destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmlprjinfoqd field refprjid: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlprjinfoqd field refprjname: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlprjinfoqd function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmlprjinfoqd procedure clear(); override
 LandrixGaebXmlModel: tlandrixgaebxmlproduct destructor destroy(); override
 LandrixGaebXmlModel: tlandrixgaebxmlproduct function hasaddress(): boolean
 LandrixGaebXmlModel: tlandrixgaebxmlproduct function hasaddtext(): boolean
@@ -1930,6 +2123,25 @@ LandrixGaebXmlModel: tlandrixgaebxmlqtydeterm function isempty(): boolean; overr
 LandrixGaebXmlModel: tlandrixgaebxmlqtydeterm procedure clear(); override
 LandrixGaebXmlModel: tlandrixgaebxmlqtydeterm property qdetermitem read
 LandrixGaebXmlModel: tlandrixgaebxmlqtydeterm property qdetermitem: tlandrixgaebxmlqdetermitemlist
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination destructor destroy(); override
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination field dp: tlandrixgaebstring
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination function hasboq(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination function hasctr(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination function hasown(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination function hasprjinfo(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination function hasqtydeterminfo(): boolean
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination function isempty(): boolean; override
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination procedure clear(); override
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination property boq read
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination property boq: tlandrixgaebxmlboqqd
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination property ctr read
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination property ctr: tlandrixgaebxmlctr
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination property own read
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination property own: tlandrixgaebxmlown
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination property prjinfo read
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination property prjinfo: tlandrixgaebxmlprjinfoqd
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination property qtydeterminfo read
+LandrixGaebXmlModel: tlandrixgaebxmlqtydetermination property qtydeterminfo: tlandrixgaebxmlqtydeterminfo
 LandrixGaebXmlModel: tlandrixgaebxmlqtydeterminfo destructor destroy(); override
 LandrixGaebXmlModel: tlandrixgaebxmlqtydeterminfo field id: tlandrixgaebstring
 LandrixGaebXmlModel: tlandrixgaebxmlqtydeterminfo field methoddescription: tlandrixgaebstring
@@ -2352,16 +2564,24 @@ LandrixGaebXmlModel: tlandrixgaebxmlwgchangerefgrouplist property items[tlandrix
 LandrixGaebXmlModel: tlandrixgaebxmlwgchangerefgrouplist property items[tlandrixgaeblistindex]: tlandrixgaebxmlwgchangerefgroup
 LandrixGaebXmlReader: function landrixgaebxmlreadbuffer(pointer, integer, tlandrixgaebdiagnostics, out tlandrixgaebdetection): tlandrixgaebxmlgaeb
 LandrixGaebXmlReader: function landrixgaebxmlreadfile(const string, tlandrixgaebdiagnostics, int64, out tlandrixgaebdetection): tlandrixgaebxmlgaeb
+LandrixGaebXmlReader: function landrixgaebxmlreadqdbuffer(pointer, integer, tlandrixgaebdiagnostics, out tlandrixgaebdetection): tlandrixgaebxmlgaebqd
+LandrixGaebXmlReader: function landrixgaebxmlreadqdfile(const string, tlandrixgaebdiagnostics, int64, out tlandrixgaebdetection): tlandrixgaebxmlgaebqd
+LandrixGaebXmlReader: function landrixgaebxmlreadqdstream(tstream, tlandrixgaebdiagnostics, int64, out tlandrixgaebdetection): tlandrixgaebxmlgaebqd
 LandrixGaebXmlReader: function landrixgaebxmlreadstream(tstream, tlandrixgaebdiagnostics, int64, out tlandrixgaebdetection): tlandrixgaebxmlgaeb
 LandrixGaebXmlWriter: function landrixgaebxmlwritecollect(tlandrixgaebxmlgaeb, const tlandrixgaebtarget, const tlandrixgaebxmlwriteoptions, tlandrixgaebdiagnostics, out integer, out integer): tlandrixxmlutf8
+LandrixGaebXmlWriter: function landrixgaebxmlwriteqdcollect(tlandrixgaebxmlgaebqd, const tlandrixgaebtarget, const tlandrixgaebxmlwriteoptions, tlandrixgaebdiagnostics, out integer, out integer): tlandrixxmlutf8
+LandrixGaebXmlWriter: function landrixgaebxmlwriteqdutf8(tlandrixgaebxmlgaebqd, const tlandrixgaebtarget, const tlandrixgaebxmlwriteoptions, tlandrixgaebdiagnostics): tlandrixxmlutf8
 LandrixGaebXmlWriter: function landrixgaebxmlwriteutf8(tlandrixgaebxmlgaeb, const tlandrixgaebtarget, const tlandrixgaebxmlwriteoptions, tlandrixgaebdiagnostics): tlandrixxmlutf8
 LandrixGaebXmlWriter: procedure landrixgaebxmlwritefile(tlandrixgaebxmlgaeb, const tlandrixgaebtarget, const string, const tlandrixgaebxmlwriteoptions, tlandrixgaebdiagnostics)
+LandrixGaebXmlWriter: procedure landrixgaebxmlwriteqdfile(tlandrixgaebxmlgaebqd, const tlandrixgaebtarget, const string, const tlandrixgaebxmlwriteoptions, tlandrixgaebdiagnostics)
+LandrixGaebXmlWriter: procedure landrixgaebxmlwriteqdstream(tlandrixgaebxmlgaebqd, const tlandrixgaebtarget, tstream, const tlandrixgaebxmlwriteoptions, tlandrixgaebdiagnostics)
 LandrixGaebXmlWriter: procedure landrixgaebxmlwritestream(tlandrixgaebxmlgaeb, const tlandrixgaebtarget, tstream, const tlandrixgaebxmlwriteoptions, tlandrixgaebdiagnostics)
 LandrixGaebXmlXsd: class tlandrixgaebxmlxsdschemas(tobject)
 LandrixGaebXmlXsd: function landrixgaebxmlxsdvalidatebill(tlandrixgaebxmlxsdschemas, tlandrixgaebbillofquantities, tlandrixgaebdiagnostics): boolean
 LandrixGaebXmlXsd: function landrixgaebxmlxsdvalidatebuffer(tlandrixgaebxmlxsdschemas, pointer, integer, tlandrixgaebdiagnostics, out tlandrixgaebdetection): boolean
 LandrixGaebXmlXsd: function landrixgaebxmlxsdvalidatefile(tlandrixgaebxmlxsdschemas, const string, tlandrixgaebdiagnostics, int64, out tlandrixgaebdetection): boolean
 LandrixGaebXmlXsd: function landrixgaebxmlxsdvalidatemodel(tlandrixgaebxmlxsdschemas, tlandrixgaebxmlgaeb, const tlandrixgaebtarget, tlandrixgaebdiagnostics): boolean
+LandrixGaebXmlXsd: function landrixgaebxmlxsdvalidatemodelqd(tlandrixgaebxmlxsdschemas, tlandrixgaebxmlgaebqd, const tlandrixgaebtarget, tlandrixgaebdiagnostics): boolean
 LandrixGaebXmlXsd: function landrixgaebxmlxsdvalidatestream(tlandrixgaebxmlxsdschemas, tstream, tlandrixgaebdiagnostics, int64, out tlandrixgaebdetection): boolean
 LandrixGaebXmlXsd: function landrixgaebxmlxsdvalidatetarget(tlandrixgaebxmlxsdschemas, pointer, integer, const tlandrixgaebtarget, tlandrixgaebdiagnostics): boolean
 LandrixGaebXmlXsd: tlandrixgaebxmlxsdschemas constructor create(const string)
