@@ -17,7 +17,7 @@
        tools/schema/manifest.json, compared with the manifest.
     4. Full matrix: tools/build.ps1 all -Full (every toolchain, the complete
        local corpus, the examples; the Win32 runners and examples of d6,
-       d6-checked, d7 and fpc322-win32 also on the real x86 machine). A
+       d6-checked, d7 and fpc324-win32 also on the real x86 machine). A
        skipped test fails the release, except on the Mac and on x86: they
        get no git-ignored folders (schemas, local corpus), so the tests that
        need them skip there; their number is recorded.
@@ -299,8 +299,8 @@ try {
     @{ Name = 'FPC 3.2.2 Linux (WSL)'; Pattern = $fpcVersion; Command = { wsl.exe -e bash -lc '~/.local/bin/fpc322 -iW' } },
     @{ Name = 'FPC 3.2.4 Linux (WSL)'; Pattern = $fpcVersion; Command = { wsl.exe -e bash -lc '~/.local/bin/fpc324 -iW' } },
     @{ Name = 'FPC 3.3.1 Linux (WSL)'; Pattern = $fpcVersion; Command = { wsl.exe -e bash -lc '~/.local/bin/fpc331 -iW' } },
-    @{ Name = 'FPC 3.2.2 Win32';       Pattern = $fpcVersion; Command = { & (Join-Path $LocalBin 'fpc322-win32.cmd') -iW } },
-    @{ Name = 'FPC 3.2.2 Win64';       Pattern = $fpcVersion; Command = { & (Join-Path $LocalBin 'fpc322-win64.cmd') -iW } },
+    @{ Name = 'FPC 3.2.4 Win32';       Pattern = $fpcVersion; Command = { & (Join-Path $LocalBin 'fpc324-win32.cmd') -iW } },
+    @{ Name = 'FPC 3.2.4 Win64';       Pattern = $fpcVersion; Command = { & (Join-Path $LocalBin 'fpc324-win64.cmd') -iW } },
     @{ Name = 'FPC 3.3.1 WinARM';      Pattern = $fpcVersion; Command = { & (Join-Path $LocalBin 'fpc331-winarm.cmd') -iW } },
     @{ Name = 'FPC 3.2.4 macOS (Mac)'; Pattern = $fpcVersion; Command = { ssh macos-tests '~/remote-toolchains/macos-fpc/bin/fpc.sh -iW' } },
     @{ Name = 'Python';                Pattern = '^Python \d';  Command = { python --version } },

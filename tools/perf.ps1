@@ -13,11 +13,11 @@
   /usr/bin/time.
 
 .EXAMPLE
-  ./tools/perf.ps1                              # d6, d13-win64, fpc322-win64, 50 MB
-  ./tools/perf.ps1 -Toolchains d6,fpc322-linux -SizeMB 10
+  ./tools/perf.ps1                              # d6, d13-win64, fpc324-win64, 50 MB
+  ./tools/perf.ps1 -Toolchains d6,fpc324-linux -SizeMB 10
 #>
 param(
-  [string[]]$Toolchains = @('d6', 'd13-win64', 'fpc322-win64'),
+  [string[]]$Toolchains = @('d6', 'd13-win64', 'fpc324-win64'),
   [int]$SizeMB = 50
 )
 

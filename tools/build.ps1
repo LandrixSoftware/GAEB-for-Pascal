@@ -12,7 +12,8 @@
 
   Toolchain names:
     fpc322-linux fpc324-linux fpc331-linux   FPC under WSL (aarch64-linux)
-    fpc322-win32 fpc322-win64 fpc331-winarm  FPC on Windows
+    fpc324-win32 fpc324-win64 fpc331-winarm  FPC on Windows (fpc322-win32 and
+                                             fpc322-win64 exist as well)
     d6 d7                                    Delphi 6 / Delphi 7 (Win32)
     d13-win32 d13-win64                      Delphi 13
     d13-osxarm64                             Delphi 13 macOS ARM64 (LLVM back end),
@@ -22,20 +23,25 @@
                                              because the macOS SDK is not imported
     mac                                      FPC 3.2.4 on the Mac via SSH
     x86                                      runs the Win32 runners built before
-                                             (d6, d6-checked, d7, fpc322-win32) and
-                                             the examples of d6, d7 and fpc322-win32
+                                             (d6, d6-checked, d7, fpc324-win32) and
+                                             the examples of d6, d7 and fpc324-win32
                                              on real x86 hardware (SSH alias
                                              ai-rtx5090): x87 results are not
                                              reliable in the x86 emulator here
-  Append "-checked" to any local toolchain (e.g. fpc322-linux-checked,
+  Append "-checked" to any local toolchain (e.g. fpc324-linux-checked,
   d6-checked) to build with overflow and range checking, as consuming
   projects may do in debug builds.
-  Sets: min (fpc322-linux, fpc322-linux-checked, d6, d13-win32),
-        dev (before every commit: fpc322-win64, fpc322-win32,
-        fpc322-linux-checked, d6, d13-win32, d13-win64),
+  Sets: work (while working, and before a commit that changes only
+        documentation, comments, tests or test data: fpc324-win64, d6),
+        min (fpc324-linux, fpc324-linux-checked, d6, d13-win32),
+        dev (before a commit that changes the library sources:
+        fpc324-win64, fpc324-win32, fpc324-linux-checked, d6, d13-win32,
+        d13-win64),
         all (before a release: everything above plus fpc324-linux,
-        fpc331-linux, fpc331-winarm, d6-checked, d7, d13-win64-checked,
-        d13-osxarm64, mac and x86 at the end).
+        fpc322-linux, fpc331-linux, fpc331-winarm, d6-checked, d7,
+        d13-win64-checked, d13-osxarm64, mac and x86 at the end).
+  FPC 3.2.4 is the FPC of every set; FPC 3.2.2 stays supported and is
+  built and tested once per release (fpc322-linux in the set all).
   With x86 in the list, d7 and its examples are only built here: the x86
   emulator of this ARM machine computes some x87 results wrongly, they run
   on x86. x86 copies only the test data of HEAD (git archive), so the tests that need
@@ -68,11 +74,11 @@
 
 .EXAMPLE
   ./tools/build.ps1                 # minimum set
-  ./tools/build.ps1 dev             # before every commit
-  ./tools/build.ps1 fpc322-win64,d6 # while working
+  ./tools/build.ps1 work            # while working
+  ./tools/build.ps1 dev             # before a commit that changes the sources
   ./tools/build.ps1 all             # before a release
   ./tools/build.ps1 d6,d7 -NoRun
-  ./tools/build.ps1 fpc322-linux -Full   # local tests over tests/data/local-full/
+  ./tools/build.ps1 fpc324-linux -Full   # local tests over tests/data/local-full/
 #>
 param(
   [string[]]$Toolchains = @('min'),
@@ -93,7 +99,7 @@ $Delphi7  = 'D:\Projekte\Borland\Delphi7'
 $Delphi13 = 'C:\Program Files (x86)\Embarcadero\Studio\37.0'
 $LocalBin = Join-Path $env:USERPROFILE '.local\bin'
 $X86Host = 'ai-rtx5090'
-$X86Runners = @('d6', 'd6-checked', 'd7', 'fpc322-win32')
+$X86Runners = @('d6', 'd6-checked', 'd7', 'fpc324-win32')
 $MacRunner = Join-Path $env:USERPROFILE '.local\share\remote-toolchains\macos-fpc\Run-PascalProgram.ps1'
 
 # Unit and include search paths, relative to the repository root.
@@ -107,10 +113,11 @@ if (-not (Test-Path "$XmlSource/LandrixXmlBase.pas")) {
 }
 
 $Sets = @{
-  'min' = @('fpc322-linux', 'fpc322-linux-checked', 'd6', 'd13-win32')
-  'dev' = @('fpc322-win64', 'fpc322-win32', 'fpc322-linux-checked', 'd6', 'd13-win32', 'd13-win64')
-  'all' = @('fpc322-linux', 'fpc322-linux-checked', 'fpc324-linux', 'fpc331-linux',
-            'fpc322-win32', 'fpc322-win64', 'fpc331-winarm',
+  'work' = @('fpc324-win64', 'd6')
+  'min' = @('fpc324-linux', 'fpc324-linux-checked', 'd6', 'd13-win32')
+  'dev' = @('fpc324-win64', 'fpc324-win32', 'fpc324-linux-checked', 'd6', 'd13-win32', 'd13-win64')
+  'all' = @('fpc324-linux', 'fpc324-linux-checked', 'fpc322-linux', 'fpc331-linux',
+            'fpc324-win32', 'fpc324-win64', 'fpc331-winarm',
             'd6', 'd6-checked', 'd7', 'd13-win32', 'd13-win64', 'd13-win64-checked',
             'd13-osxarm64', 'mac', 'x86')
 }
