@@ -58,7 +58,6 @@ type
     deren Refresh oder Ende. }
   TLandrixGaebTakeoffItem = class(TObject)
   private
-    FOwner: TLandrixGaebQuantityDetermination;
     FNode: TLandrixGaebXmlItemQD;
     FOZ: TLandrixGaebString;
     FKey: TLandrixGaebString;
@@ -402,7 +401,6 @@ begin
       Node := ABody.Itemlist.Item[I];
       Item := TLandrixGaebTakeoffItem.Create;
       FItems.Add(Item);
-      Item.FOwner := Self;
       Item.FNode := Node;
       Item.FOZ := Prefix + Node.RNoPart;
       { the key as the tree of a bill of quantities builds it }

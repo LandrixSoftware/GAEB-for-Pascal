@@ -159,6 +159,7 @@ aufgeführten.
 | `GAEB-BR-...` | Geschäfts- und Paarregeln (außer den beiden folgenden) |
 | `GAEB-BR-D2000-...`, `GAEB-D2000-...` | Lesen von GAEB DA 2000 (Toleranzen, Abbildung) |
 | `GAEB-BR-D90-...`, `GAEB-D90-...` | Lesen von GAEB 90 (Toleranzen, Sätze, Abbildung) |
+| `GAEB-D11-...` | Lesen von DA11 ([Lesen](reading.md#da11-reb-vb-23003)) |
 | `GAEB-BOQ-...` | die Fassade (`LoadFromFile`, `LoadFromStream`) |
 | `GAEB-PRC-...` | Prozessfunktionen |
 

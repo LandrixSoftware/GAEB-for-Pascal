@@ -483,9 +483,11 @@ end;
   anderen Ausgabe, eine Datei mit unbrauchbarer OZ-Maske und eine Datei mit einem zweiten Satz
   `00` lösen `ELandrixGaebError` aus.
 - Die Zeilen sind Text wie in einer X31-Datei: die Bibliothek rechnet sie nicht aus.
-- Eine X31 ordnet die Zeilen nach Positionen. Sätze einer OZ, die in der Datei nicht
-  aufeinander folgen, kommen in ihrer Position zusammen, an der Stelle ihres ersten Satzes: die
-  Reihenfolge der Zeilen über Positionen hinweg ist nicht die der Datei.
+- Eine X31 ordnet die Zeilen nach Positionen und die Positionen nach Bereichen. Sätze einer OZ,
+  die in der Datei nicht aufeinander folgen, kommen in ihrer Position zusammen. Eine Position
+  steht in ihrem Bereich, in der Reihenfolge der ersten Sätze dort; ein Bereich steht an der
+  Stelle seines ersten Satzes. Die Reihenfolge der Positionen und der Zeilen über Positionen
+  hinweg ist deshalb nicht die der Datei.
 - `GAEBInfo/Date` bleibt fehlend (`GAEB-D11-001`): vor dem Schreiben oder Prüfen setzen.
 - Der Zeichensatz wird wie bei GAEB 90 bestimmt (`Charset` und `OemCodePage` der Optionen).
 - Die Fassade des Leistungsverzeichnisses liest DA11 nicht:

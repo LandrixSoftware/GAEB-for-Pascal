@@ -7,6 +7,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The sample file `tests/data/legacy-formats/takeoff.d11` has take-off rows in the layout of
+  record `11` of REB-VB 23.003 (free formula `91`, address of sheet and line); before, its rows
+  did not follow that layout.
+- Documentation of DA11: an item stands in its category, in the order of the first records
+  there, and a category at the place of its first record (the text said the item stands at the
+  place of its first record). `docs/checking.md` lists the prefix `GAEB-D11-...`.
+
 ## Releases
 
 - [1.7.0](docs/changelog/1.7.0.md) - 2026-12-23

@@ -247,8 +247,9 @@ begin
   finally
     G.Free;
   end;
-  { records of one OZ that do not follow each other are one item, at the
-    place of its first record, with its rows in file order }
+  { records of one OZ that do not follow each other are one item, with its
+    rows in file order; the item stands in its category, a category at the
+    place of its first record }
   G := ReadSource(R00('2009', '11PPPP000') + R11('01  10', 'first') + R11('02  10', 'other') +
     R11('01  20', 'second item') + R11('01  10', 'later'), nil);
   try

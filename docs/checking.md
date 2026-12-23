@@ -157,6 +157,7 @@ listed.
 | `GAEB-BR-...` | business rules and pair rules (except the two below) |
 | `GAEB-BR-D2000-...`, `GAEB-D2000-...` | reading GAEB DA 2000 (tolerances, mapping) |
 | `GAEB-BR-D90-...`, `GAEB-D90-...` | reading GAEB 90 (tolerances, records, mapping) |
+| `GAEB-D11-...` | reading DA11 ([Reading](reading.md#da11-reb-vb-23003)) |
 | `GAEB-BOQ-...` | the facade (`LoadFromFile`, `LoadFromStream`) |
 | `GAEB-PRC-...` | process functions |
 

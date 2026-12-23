@@ -473,9 +473,10 @@ end;
   a file with an OZ mask that cannot be used and a file with a second record `00` raise
   `ELandrixGaebError`.
 - The rows are text, as in an X31 file: the library does not evaluate them.
-- An X31 groups the rows by item. Records of one OZ that do not follow each other in the file
-  come together in their item, at the place of its first record: the order of the rows across
-  items is not the order of the file.
+- An X31 groups the rows by item and the items by category. Records of one OZ that do not
+  follow each other in the file come together in their item. An item stands in its category, in
+  the order of the first records there; a category stands at the place of its first record. The
+  order of the items and of the rows across items is therefore not the order of the file.
 - `GAEBInfo/Date` stays missing (`GAEB-D11-001`): set it before writing or checking.
 - The character set is decided as for GAEB 90 (`Charset` and `OemCodePage` of the options).
 - The facade of the bill of quantities does not read DA11:

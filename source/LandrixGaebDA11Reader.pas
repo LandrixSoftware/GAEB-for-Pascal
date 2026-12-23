@@ -32,8 +32,10 @@
                                           blanks read as zeros, RNoIndex);
                                           records of one OZ are one item,
                                           also when they do not follow each
-                                          other (the item stands where its
-                                          first record stands)
+                                          other (the item stands in its
+                                          category, in the order of the first
+                                          records there; a category stands
+                                          where its first record stands)
                columns 12-80              -> QDetermItem/QTakeoff/@Row behind
                                           eleven blanks; the rows of an item
                                           in file order
@@ -75,7 +77,10 @@
                                          RNoIndex); Saetze einer OZ sind
                                          eine Position, auch wenn sie nicht
                                          aufeinander folgen (die Position
-                                         steht, wo ihr erster Satz steht)
+                                         steht in ihrem Bereich, in der
+                                         Reihenfolge der ersten Saetze dort;
+                                         ein Bereich steht, wo sein erster
+                                         Satz steht)
              Spalten 12-80               -> QDetermItem/QTakeoff/@Row hinter
                                          elf Leerzeichen; die Zeilen einer
                                          Position in Dateireihenfolge
