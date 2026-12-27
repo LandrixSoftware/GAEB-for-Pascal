@@ -86,7 +86,8 @@ end;
 - Befunde sind `GAEB-XSD-001` (Fehler); der Code des Validators (Xerces, z. B.
   `cvc-complex-type.2.4.a`) steht in `XsdCode` der Meldung und in Klammern im Text. Meldungen
   zitieren nie Werte des Dokuments. `GAEB-XSD-002` (Warnung) sagt, dass ein Teil nicht geprüft
-  wurde (nach 1000 Fehlern hört der Validator auf).
+  wurde (der Validator hört nach 1000 Fehlern auf, oder früher, wenn die Texte der bis dahin
+  gesammelten Fehler zu groß werden).
 - Eine Schemadatei, die von der offiziellen Datei abweicht, wird verwendet, mit der Warnung
   `GAEB-XSD-003` bei jeder Prüfung; `Verify` vergleicht alle Dateien des Ordners.
 - Schemadokumente werden nur aus dem Ordner gelesen (die Suche folgt keinen Links); der Ordner

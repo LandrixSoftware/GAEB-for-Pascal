@@ -83,7 +83,8 @@ end;
 - Findings are `GAEB-XSD-001` (error); the validator code (Xerces, e.g.
   `cvc-complex-type.2.4.a`) is in `XsdCode` of the diagnostic and in brackets in the message.
   Messages never quote values of the document. `GAEB-XSD-002` (warning) says that a part was
-  not validated (after 1000 errors the validator stops).
+  not validated (the validator stops after 1000 errors, or earlier when the texts of the errors
+  kept so far grow too large).
 - A schema file that differs from the official file is used, with the warning `GAEB-XSD-003`
   on every validation; `Verify` compares all files of the folder.
 - Schema documents are only read from inside the folder (the search does not follow links); the
