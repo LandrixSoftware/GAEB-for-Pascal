@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- LandrixXML 0.7.0 (Git submodule, was 0.6.3). The XSD validation may stop before 1000
+- LandrixXML 0.8.0 (Git submodule, was 0.6.3). The XSD validation may stop before 1000
   errors when the texts of the errors kept so far grow too large (`GAEB-XSD-002`).
 
 ### Fixed
