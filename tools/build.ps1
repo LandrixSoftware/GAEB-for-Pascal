@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds and runs the GAEB-for-Pascal test runner with one or more local toolchains.
+  Builds and runs the GAEB-for-Pascal test runner with one or more toolchains.
 
 .DESCRIPTION
   Every toolchain writes to build/<toolchain>/ so compiled units never mix.
@@ -11,8 +11,8 @@
   Requires the submodule: git submodule update --init
 
   Toolchain names:
-    fpc322-linux fpc324-linux fpc331-linux   FPC under WSL (aarch64-linux)
-    fpc324-win32 fpc324-win64 fpc331-winarm  FPC on Windows (fpc322-win32 and
+    fpc322-linux fpc324-linux fpc331-linux   FPC under WSL (x86_64-linux)
+    fpc324-win32 fpc324-win64                FPC on Windows (fpc322-win32 and
                                              fpc322-win64 exist as well)
     d6 d7                                    Delphi 6 / Delphi 7 (Win32)
     d13-win32 d13-win64                      Delphi 13
@@ -22,13 +22,11 @@
                                              is compiled, nothing is linked or run,
                                              because the macOS SDK is not imported
     mac                                      FPC 3.2.4 on the Mac via SSH
-    x86                                      runs the Win32 runners built before
-                                             (d6, d6-checked, d7, fpc324-win32) and
-                                             the examples of d6, d7 and fpc324-win32
-                                             on real x86 hardware (SSH alias
-                                             ai-rtx5090): x87 results are not
-                                             reliable in the x86 emulator here
-  Append "-checked" to any local toolchain (e.g. fpc324-linux-checked,
+    fpc331-winarm                            FPC on Windows ARM64 via SSH
+    fpc322-linuxarm fpc324-linuxarm
+    fpc331-linuxarm                          FPC under WSL on the same ARM64
+                                             machine (aarch64-linux) via SSH
+  Append "-checked" to any toolchain but mac (e.g. fpc324-linux-checked,
   d6-checked) to build with overflow and range checking, as consuming
   projects may do in debug builds.
   Sets: work (while working, and before a commit that changes only
@@ -38,14 +36,29 @@
         fpc324-win64, fpc324-win32, fpc324-linux-checked, d6, d13-win32,
         d13-win64),
         all (before a release: everything above plus fpc324-linux,
-        fpc322-linux, fpc331-linux, fpc331-winarm, d6-checked, d7,
-        d13-win64-checked, d13-osxarm64, mac and x86 at the end).
+        fpc322-linux, fpc331-linux, d6-checked, d7, d13-win64-checked,
+        d13-osxarm64, mac and the ARM64 toolchains, also
+        fpc324-linuxarm-checked).
   FPC 3.2.4 is the FPC of every set; FPC 3.2.2 stays supported and is
-  built and tested once per release (fpc322-linux in the set all).
-  With x86 in the list, d7 and its examples are only built here: the x86
-  emulator of this ARM machine computes some x87 results wrongly, they run
-  on x86. x86 copies only the test data of HEAD (git archive), so the tests that need
-  tests/data/local/ or Specification/ skip there, and -Full has no effect.
+  built and tested once per release (fpc322-linux and fpc322-linuxarm in
+  the set all).
+
+  ARM64 machine (SSH alias arm-tests, Windows 11 on ARM with WSL): the
+  toolchains *-winarm and *-linuxarm are built and run there, tests and
+  examples, each in a fresh folder under D:\AI-Work that is removed
+  afterwards. It gets the sources (tracked and not ignored files of source/,
+  tests/, examples/ and external/landrix-xml/source) and the test data of
+  HEAD (git archive: no uncommitted test data), never tests/data/local* or
+  Specification/. So the tests that need those skip there, and -Full has no
+  effect. The build log comes back into build/<toolchain>/build.log; the
+  executables go with the folder.
+
+  The ARM64 machine and the Mac are not always on. One that does not answer
+  at the start is no failure of the code: its toolchains are listed as NOT
+  RUN. A connection lost later counts as a failure.
+
+  Exit codes: 0 everything green, 1 a failure, 3 no failure, but toolchains
+  that did not run.
 
   Examples: after the tests, every example of the list $Examples
   (examples/<Name>/<Name>.dpr) is compiled into build/<toolchain>/examples/
@@ -57,10 +70,7 @@
   Build lock: a run holds build/<toolchain>/build.lock (PID, program, start
   time) while it compiles into that folder and runs its tests and examples
   there. A second run that needs the same folder (also with another
-  -Program) waits for it, up to 15 minutes, and then fails. With x86 in the
-  list (not with -NoRun, which skips the x86 step), the folders of the x86
-  runners and build/x86 are taken together before anything starts and kept
-  until the x86 step is done. The file is
+  -Program) waits for it, up to 15 minutes, and then fails. The file is
   removed when its holder ends, also when it is killed; a lock left behind
   by a crash is taken over with a warning.
 
@@ -78,6 +88,7 @@
   ./tools/build.ps1 dev             # before a commit that changes the sources
   ./tools/build.ps1 all             # before a release
   ./tools/build.ps1 d6,d7 -NoRun
+  ./tools/build.ps1 fpc331-winarm,fpc324-linuxarm
   ./tools/build.ps1 fpc324-linux -Full   # local tests over tests/data/local-full/
 #>
 param(
@@ -93,13 +104,18 @@ $ErrorActionPreference = 'Stop'
 [string[]]$RunArgs = if ($Full) { @('-full') } else { @() }
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
+# messages of wsl.exe itself in UTF-8 instead of UTF-16
+$env:WSL_UTF8 = '1'
 
 $Delphi6  = 'D:\Projekte\Borland\Delphi6'
 $Delphi7  = 'D:\Projekte\Borland\Delphi7'
 $Delphi13 = 'C:\Program Files (x86)\Embarcadero\Studio\37.0'
 $LocalBin = Join-Path $env:USERPROFILE '.local\bin'
-$X86Host = 'ai-rtx5090'
-$X86Runners = @('d6', 'd6-checked', 'd7', 'fpc324-win32')
+# the tar of Windows: from Git Bash another tar.exe comes first in the PATH
+$Tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+$ArmHost = 'arm-tests'
+$MacHost = 'macos-tests'
+$SshOptions = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=8')
 $MacRunner = Join-Path $env:USERPROFILE '.local\share\remote-toolchains\macos-fpc\Run-PascalProgram.ps1'
 
 # Unit and include search paths, relative to the repository root.
@@ -117,9 +133,10 @@ $Sets = @{
   'min' = @('fpc324-linux', 'fpc324-linux-checked', 'd6', 'd13-win32')
   'dev' = @('fpc324-win64', 'fpc324-win32', 'fpc324-linux-checked', 'd6', 'd13-win32', 'd13-win64')
   'all' = @('fpc324-linux', 'fpc324-linux-checked', 'fpc322-linux', 'fpc331-linux',
-            'fpc324-win32', 'fpc324-win64', 'fpc331-winarm',
+            'fpc324-win32', 'fpc324-win64',
             'd6', 'd6-checked', 'd7', 'd13-win32', 'd13-win64', 'd13-win64-checked',
-            'd13-osxarm64', 'mac', 'x86')
+            'd13-osxarm64', 'mac',
+            'fpc331-winarm', 'fpc322-linuxarm', 'fpc324-linuxarm', 'fpc324-linuxarm-checked', 'fpc331-linuxarm')
 }
 
 $expanded = @()
@@ -130,7 +147,7 @@ foreach ($t in ($Toolchains -join ',').Split(',')) {
   if ($Sets.ContainsKey($t)) { $expanded += $Sets[$t] } else { $expanded += $t }
 }
 
-$Program = $Program -replace '\\', '/'
+$Program = ($Program -replace '\\', '/') -replace '^\./', ''
 $ProgramName = [IO.Path]::GetFileNameWithoutExtension($Program)
 $WslRoot = '/mnt/' + $Root.Substring(0, 1).ToLower() + ($Root.Substring(2) -replace '\\', '/')
 
@@ -268,30 +285,44 @@ function Get-WslBuildDir([string]$Name) {
   return "`$HOME/landrix-build/$CheckoutId/$Name"
 }
 
-# Copies a snapshot of source/, tests/ (without tests/data), examples/ and
-# the LandrixXml sources (tracked and not ignored files that exist, as the
-# Mac runner takes them) into <wsl build dir>/src, after clearing src/,
-# out/ and examples/ there. Returns the list of files.
-function New-WslSnapshot([string]$Name) {
-  $out = "build/$Name"
+# Throws if a list of files for another machine contains the local corpus
+# or the GAEB specification: they never leave this machine.
+function Assert-NoLocalData([string[]]$Files) {
+  if (@($Files | Where-Object { $_ -match '^(\./)?(tests/data/local|Specification)' }).Count -gt 0) {
+    throw 'the snapshot contains tests/data/local* or Specification/: not sent'
+  }
+}
+
+# The files of a source snapshot: source/, tests/ (without tests/data),
+# examples/ and the LandrixXml sources (tracked and not ignored files that
+# exist, as the Mac runner takes them).
+function Get-SnapshotFiles {
   $files = @(git -c core.quotepath=off ls-files -co --exclude-standard source tests examples)
   if ($LASTEXITCODE -ne 0) { throw 'git ls-files failed' }
   $sub = @(git -c core.quotepath=off -C external/landrix-xml ls-files -co --exclude-standard source)
   if ($LASTEXITCODE -ne 0) { throw 'git ls-files in external/landrix-xml failed' }
   $files += @($sub | ForEach-Object { "external/landrix-xml/$_" })
   $files = @($files | Where-Object { $_ -notlike 'tests/data/*' -and (Test-Path -LiteralPath $_ -PathType Leaf) })
+  return $files
+}
+
+# Copies the source snapshot into <wsl build dir>/src, after clearing src/,
+# out/ and examples/ there. Returns the list of files.
+function New-WslSnapshot([string]$Name) {
+  $out = "build/$Name"
+  $files = @(Get-SnapshotFiles)
   $list = "$out/snapshot.txt"
-  $tar = "$out/snapshot.tar"
+  $tarFile = "$out/snapshot.tar"
   try {
     [IO.File]::WriteAllLines((Join-Path $Root $list), [string[]]$files)
-    & tar.exe --no-recursion -cf $tar -T $list | Out-Host
+    & $Tar --no-recursion -cf $tarFile -T $list | Out-Host
     if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
     $n = Get-WslBuildDir $Name
-    $cmd = "n=$n; rm -rf `$n/src `$n/out `$n/examples && mkdir -p `$n/src `$n/out `$n/examples && tar -xf '$WslRoot/$tar' -C `$n/src"
+    $cmd = "n=$n; rm -rf `$n/src `$n/out `$n/examples && mkdir -p `$n/src `$n/out `$n/examples && tar -xf '$WslRoot/$tarFile' -C `$n/src"
     & wsl.exe -e bash -lc $cmd | Out-Host
     if ($LASTEXITCODE -ne 0) { throw 'copying the sources into the WSL file system failed' }
   } finally {
-    Remove-Item -Force -ErrorAction SilentlyContinue $tar, $list
+    Remove-Item -Force -ErrorAction SilentlyContinue $tarFile, $list
   }
   return $files
 }
@@ -317,10 +348,9 @@ $Examples = @(
   @{ Name = 'CheckGaeb';   Args = @('takeoff-d11.x31') }
 )
 
-# Compiles and runs the examples with one toolchain (with -CompileOnly the
-# examples are only compiled, for the x86 toolchain); returns the number of
-# failures and adds the compiler diagnostics to $Result.Diag.
-function Invoke-Examples([string]$Name, [string]$Base, $Result, [bool]$CompileOnly = $false) {
+# Compiles and runs the examples with one toolchain of this machine; returns
+# the number of failures and adds the compiler diagnostics to $Result.Diag.
+function Invoke-Examples([string]$Name, [string]$Base, $Result) {
   $out = "build/$Name"
   $exOut = "$out/examples"
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $exOut
@@ -358,7 +388,7 @@ function Invoke-Examples([string]$Name, [string]$Base, $Result, [bool]$CompileOn
         $argText = ($ex.Args | ForEach-Object { "'$_'" }) -join ' '
         $runCmd = { & wsl.exe -e bash -lc "cd '$WslRoot/$exOut' && './$($ex.Name)' $argText" }
       }
-      '^fpc\d+-win(32|64|arm)$' {
+      '^fpc\d+-win(32|64)$' {
         $log = & (Join-Path $LocalBin "$Base.cmd") -vewnhi @FpcPaths "-FU$out" "-FE$exOut" $dpr 2>&1
         $code = $LASTEXITCODE
       }
@@ -389,7 +419,6 @@ function Invoke-Examples([string]$Name, [string]$Base, $Result, [bool]$CompileOn
     }
     $compiled[$ex.Name] = $true
     }
-    if ($CompileOnly) { continue }
     if ($runCmd) {
       $runLog = & $runCmd 2>&1
     } else {
@@ -404,9 +433,146 @@ function Invoke-Examples([string]$Name, [string]$Base, $Result, [bool]$CompileOn
       $failed++
     }
   }
-  if ($CompileOnly) { Write-Host "  examples: compiled only, $failed failure(s)" }
-  else { Write-Host "  examples: $failed failure(s)" }
+  Write-Host "  examples: $failed failure(s)"
   return $failed
+}
+
+# The machine a toolchain runs on, $null for this one.
+function Get-RemoteHost([string]$Name) {
+  if ($Name -eq 'mac') { return $MacHost }
+  if ($Name -match '^fpc\d+-(win|linux)arm(-checked)?$') { return $ArmHost }
+  return $null
+}
+
+# ssh writes to stderr when the machine does not answer; with 'Stop' that
+# would end the script.
+function Test-RemoteHost([string]$HostName) {
+  $saved = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    & ssh.exe -n -o BatchMode=yes -o ConnectTimeout=8 $HostName 'exit' 2>$null | Out-Null
+    return $LASTEXITCODE -eq 0
+  } catch {
+    return $false
+  } finally {
+    $ErrorActionPreference = $saved
+  }
+}
+
+# A command on the ARM64 machine (cmd shell): its output lines and exit
+# code. Without ssh's own "**" notes on stderr.
+function Invoke-Arm([string]$Command) {
+  $saved = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    $lines = @(& ssh.exe -n @SshOptions $ArmHost $Command 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch '^\*\* ' })
+    return @{ Lines = $lines; Code = $LASTEXITCODE }
+  } finally {
+    $ErrorActionPreference = $saved
+  }
+}
+
+# Builds and runs one toolchain on the ARM64 machine, tests and (with
+# -WithExamples) examples, in a fresh folder under D:\AI-Work that is
+# removed afterwards. $Fpc: the wrapper there (fpc331-winarm.cmd in Windows,
+# fpc324 in WSL); $Kind: win or linux.
+function Invoke-ArmToolchain([string]$Name, [string]$Fpc, [string]$Kind, [string[]]$Options, [bool]$WithExamples) {
+  $out = "build/$Name"
+  $files = @(Get-SnapshotFiles)
+  if ($files -notcontains $Program) { throw "${Name}: $Program is not among the files copied to $ArmHost" }
+  if ($Program -match '[^A-Za-z0-9_./-]') { throw "${Name}: the program name '$Program' needs quoting on the remote side" }
+  $id = "$(Get-Date -Format 'yyyyMMdd-HHmmss')-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+  $dir = "D:\AI-Work\gaeb-for-pascal-$id"
+  $list = "$out/snapshot.txt"
+  $tarFile = "$out/snapshot.tar"
+  # the compiler call and the start of a program, both from a folder there
+  if ($Kind -eq 'win') {
+    $compile = { param($Line) "%USERPROFILE%\.local\bin\$Fpc.cmd $Line 2>&1" }
+    $start = { param($Exe, $Arguments) (($Exe -replace '/', '\') + '.exe ' + (($Arguments | ForEach-Object { "`"$_`"" }) -join ' ')) }
+  } else {
+    # bash -l for the PATH of the user there
+    $compile = { param($Line) "wsl.exe -e bash -lc `"~/.local/bin/$Fpc $Line 2>&1`"" }
+    $start = { param($Exe, $Arguments) ("wsl.exe -e bash -lc `"./$Exe " + (($Arguments | ForEach-Object { "'$_'" }) -join ' ') + '"') }
+  }
+  $created = $false
+  $result = @{ Name = $Name; Build = -1; Diag = 0; Run = $null; Log = @() }
+  try {
+    # test data as committed in HEAD (never the working tree: a local file
+    # must not leave this machine), then the sources appended
+    & git archive --format=tar -o $tarFile HEAD -- tests/data | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
+    [IO.File]::WriteAllLines((Join-Path $Root $list), [string[]]$files)
+    & $Tar --no-recursion -rf $tarFile -T $list | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
+    $names = @(& $Tar -tf $tarFile)
+    if ($LASTEXITCODE -ne 0) { throw 'reading the snapshot failed' }
+    Assert-NoLocalData $names
+    # set before mkdir: the folder may exist although the reply was lost
+    $created = $true
+    $r = Invoke-Arm "mkdir $dir\$($out -replace '/', '\')\examples"
+    if ($r.Code -ne 0) { throw "creating $dir on $ArmHost failed (exit code $($r.Code)): $($r.Lines -join ' ')" }
+    & scp.exe -q @SshOptions $tarFile "${ArmHost}:$($dir -replace '\\', '/')/snapshot.tar" | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'scp failed' }
+    $r = Invoke-Arm "cd /d $dir && tar -xf snapshot.tar && del snapshot.tar"
+    if ($r.Code -ne 0) { throw "unpacking failed: $($r.Lines -join ' ')" }
+    $r = Invoke-Arm "cd /d $dir && $(& $compile "-B -vewnhi $($Options -join ' ') $($FpcPaths -join ' ') -FU$out -FE$out $Program")"
+    $result.Log = $r.Lines
+    $result.Build = $r.Code
+    $r.Lines | Set-Content -Encoding utf8 "$out/build.log"
+    $diag = Count-OwnDiagnostics $r.Lines
+    $result.Diag = $diag.Count
+    if ($r.Code -ne 0) {
+      $r.Lines | Select-Object -Last 30 | ForEach-Object { Write-Host "  $_" }
+      return $result
+    }
+    $diag | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
+    if ($NoRun) { return $result }
+    $r = Invoke-Arm "cd /d $dir && $(& $start "$out/$ProgramName" @('.'))"
+    $r.Lines | ForEach-Object { Write-Host $_ }
+    $result.Run = $r.Code
+    if (-not $WithExamples) { return $result }
+
+    # the examples: same order and arguments as Invoke-Examples, later ones
+    # read what earlier ones wrote
+    $exOut = "$out/examples"
+    New-Item -ItemType Directory -Force $exOut | Out-Null
+    $failed = 0
+    $compiled = @{}
+    foreach ($ex in $Examples) {
+      if (-not $compiled.ContainsKey($ex.Name)) {
+        $r = Invoke-Arm "cd /d $dir && $(& $compile "-vewnhi $($FpcPaths -join ' ') -FU$out -FE$exOut examples/$($ex.Name)/$($ex.Name).dpr")"
+        $r.Lines | Set-Content -Encoding utf8 "$exOut/$($ex.Name).build.log"
+        $diag = Count-OwnDiagnostics $r.Lines
+        $result.Diag += $diag.Count
+        $diag | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
+        $compiled[$ex.Name] = $r.Code -eq 0
+        if ($r.Code -ne 0) {
+          $r.Lines | Select-Object -Last 20 | ForEach-Object { Write-Host "  $_" }
+          Write-Host "FAIL example $($ex.Name): build" -ForegroundColor Red
+        }
+      }
+      if (-not $compiled[$ex.Name]) { $failed++; continue }
+      $r = Invoke-Arm "cd /d $dir\$($exOut -replace '/', '\') && $(& $start $ex.Name $ex.Args)"
+      $r.Lines | Set-Content -Encoding utf8 "$exOut/$($ex.Name).run.log"
+      if ($r.Code -ne 0) {
+        $r.Lines | Select-Object -Last 20 | ForEach-Object { Write-Host "  $_" }
+        Write-Host "FAIL example $($ex.Name): exit code $($r.Code)" -ForegroundColor Red
+        $failed++
+      }
+    }
+    Write-Host "  examples: $failed failure(s)"
+    $result.Examples = $failed
+    return $result
+  } finally {
+    Remove-Item -Force -ErrorAction SilentlyContinue $tarFile, $list
+    if ($created) {
+      $r = Invoke-Arm "rmdir /s /q $dir & if exist $dir exit 1"
+      if ($r.Code -ne 0) {
+        Write-Host "  could not remove $dir on ${ArmHost}: remove it by hand" -ForegroundColor Red
+        $result.Build = -1
+      }
+    }
+  }
 }
 
 function Invoke-Toolchain([string]$Name) {
@@ -443,7 +609,13 @@ function Invoke-Toolchain([string]$Name) {
       }
       $runCmd = { & wsl.exe -e bash -lc "cd '$WslRoot' && './build/$Name/$ProgramName' '$WslRoot' $($RunArgs -join ' ')" }
     }
-    '^fpc\d+-win(32|64|arm)$' {
+    '^(fpc\d+)-(win|linux)arm$' {
+      # the wrappers there: fpc331-winarm.cmd in Windows, fpc324 in WSL
+      $kind = $Matches[2]
+      $fpc = if ($kind -eq 'win') { $Base } else { $Matches[1] }
+      return Invoke-ArmToolchain $Name $fpc $kind $fpcChecks (-not $Checked -and $Program -eq 'tests/LandrixGaebTests.dpr')
+    }
+    '^fpc\d+-win(32|64)$' {
       $wrapper = Join-Path $LocalBin "$Base.cmd"
       $log = & $wrapper -B -vewnhi @fpcChecks @FpcPaths "-FU$out" "-FE$out" $Program 2>&1
       $code = $LASTEXITCODE
@@ -490,109 +662,17 @@ function Invoke-Toolchain([string]$Name) {
     }
     '^mac$' {
       if (-not (Test-Path $MacRunner)) { throw "Mac runner not found: $MacRunner" }
-      $log = & $MacRunner -Repository $Root -Program $Program -UnitPath $UnitDirs -NoRun:$NoRun 2>&1
+      # the runner copies the tracked and not ignored files of the repository
+      $files = @(git -c core.quotepath=off ls-files -co --exclude-standard)
+      if ($LASTEXITCODE -ne 0) { throw 'git ls-files failed' }
+      Assert-NoLocalData $files
+      $log = & $MacRunner -Repository $Root -Program $Program -UnitPath $UnitDirs -HostAlias $MacHost -NoRun:$NoRun 2>&1
       $code = $LASTEXITCODE
       $log = @($log | ForEach-Object { "$_" })
       $log | Set-Content -Encoding utf8 "$out/build.log"
       Count-OwnDiagnostics $log | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
       $log | Where-Object { $_ -match 'test\(s\)|^FAIL|^ERROR|Fatal|Error:' } | ForEach-Object { Write-Host $_ }
       return @{ Name = $Name; Build = $code; Diag = (Count-OwnDiagnostics $log).Count; Run = $code; Log = $log }
-    }
-    '^x86$' {
-      # The runners and examples built before (in this call or an earlier
-      # one) and the test data of HEAD (git archive, so never tests/data/local*
-      # or uncommitted changes) go into a fresh folder on the x86 machine; the
-      # folder is removed afterwards.
-      if ($NoRun) { return @{ Name = $Name; Build = 0; Diag = 0; Run = $null; Log = @() } }
-      if ($ProgramName -match '[^A-Za-z0-9_.-]') { throw "x86: the program name '$ProgramName' needs quoting on the remote side" }
-      $withExamples = $Program -eq 'tests/LandrixGaebTests.dpr'
-      $exNames = @($Examples | ForEach-Object { $_.Name } | Select-Object -Unique)
-      $files = @()
-      foreach ($r in $X86Runners) {
-        $f = "build/$r/$ProgramName.exe"
-        if (-not (Test-Path $f)) { throw "$f missing: build $r first" }
-        $files += $f
-        if ($withExamples -and $r -notlike '*-checked') {
-          foreach ($e in $exNames) {
-            $f = "build/$r/examples/$e.exe"
-            if (-not (Test-Path $f)) { throw "$f missing: build $r first" }
-            $files += $f
-          }
-        }
-      }
-      $id = "$(Get-Date -Format 'yyyyMMdd-HHmmss')-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
-      $dir = "gaeb-for-pascal-$id"
-      $list = "$out/x86-$id.txt"
-      $tar = "$out/x86-$id.tar"
-      $ssh = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=8')
-      $code = 0
-      $exFailed = 0
-      $log = @()
-      $created = $false
-      try {
-        # test data as committed in HEAD (never the working tree: a local
-        # file must not leave this machine), then the executables appended
-        & git archive --format=tar -o $tar HEAD -- tests/data | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
-        [IO.File]::WriteAllLines((Join-Path $Root $list), [string[]]$files)
-        & tar.exe --no-recursion -rf $tar -T $list | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
-        # set before mkdir: the folder may exist although the reply was lost
-        $created = $true
-        & ssh.exe @ssh $X86Host "mkdir D:\AI-Work\$dir" | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw "ssh to $X86Host failed (exit code $LASTEXITCODE; switched off?)" }
-        & scp.exe -q @ssh $tar "${X86Host}:D:/AI-Work/$dir/x86.tar" | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw 'scp failed' }
-        & ssh.exe @ssh $X86Host "cd /d D:\AI-Work\$dir && tar -xf x86.tar && del x86.tar" | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw 'unpacking failed' }
-        foreach ($r in $X86Runners) {
-          $rlog = @(& ssh.exe @ssh $X86Host "cd /d D:\AI-Work\$dir && build\$r\$ProgramName.exe ." 2>&1 | ForEach-Object { "$_" })
-          $rcode = $LASTEXITCODE
-          if ($rcode -ne 0) { $code = $rcode }
-          $log += "--- $r (exit code $rcode)"
-          $log += $rlog
-          Write-Host "  $r" -ForegroundColor Cyan
-          $rlog | Where-Object { $_ -match 'test\(s\)|^FAIL|^ERROR' } | ForEach-Object { Write-Host "    $_" }
-          # the tail without the summary line, which is already shown above
-          if ($rcode -ne 0) { $rlog | Select-Object -Last 15 | Where-Object { $_ -notmatch 'test\(s\)' } | ForEach-Object { Write-Host "    $_" } }
-          if (-not $withExamples -or $r -like '*-checked') { continue }
-          # same order and arguments as Invoke-Examples; later examples read
-          # what earlier ones wrote into the examples folder
-          $rFailed = 0
-          foreach ($ex in $Examples) {
-            $argText = ($ex.Args | ForEach-Object { '"' + $_ + '"' }) -join ' '
-            $elog = @(& ssh.exe @ssh $X86Host "cd /d D:\AI-Work\$dir\build\$r\examples && $($ex.Name).exe $argText" 2>&1 | ForEach-Object { "$_" })
-            $ecode = $LASTEXITCODE
-            $log += "--- $r example $($ex.Name) $argText (exit code $ecode)"
-            $log += $elog
-            if ($ecode -ne 0) {
-              $elog | Select-Object -Last 15 | ForEach-Object { Write-Host "    $_" }
-              Write-Host "    FAIL example $($ex.Name): exit code $ecode" -ForegroundColor Red
-              $rFailed++
-            }
-          }
-          Write-Host "    examples: $rFailed failure(s)"
-          $exFailed += $rFailed
-        }
-      } finally {
-        try {
-          if ($created) {
-            & ssh.exe @ssh $X86Host "if exist D:\AI-Work\$dir rmdir /s /q D:\AI-Work\$dir" | Out-Host
-            if ($LASTEXITCODE -ne 0) {
-              Write-Host "  could not remove D:\AI-Work\$dir on $X86Host" -ForegroundColor Red
-              $code = 1
-            }
-          }
-        } finally {
-          foreach ($f in @($tar, $list)) {
-            if (Test-Path $f) {
-              try { Remove-Item -Force $f } catch { Write-Host "  could not remove $f" -ForegroundColor Red; $code = 1 }
-            }
-          }
-        }
-      }
-      $log | Set-Content -Encoding utf8 "$out/build.log"
-      return @{ Name = $Name; Build = 0; Diag = 0; Run = $code; Examples = $exFailed; Log = $log }
     }
     default { throw "Unknown toolchain: $Name" }
   }
@@ -606,51 +686,41 @@ function Invoke-Toolchain([string]$Name) {
     return $result
   }
   $diag | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
-  # with x86 in the list, d7 runs there only (see the help text); d7-checked
-  # is not among the x86 runners, so it still runs here
-  $onX86Only = $X86Present -and ($Name -eq 'd7')
   if (-not $NoRun) {
-    if (-not $onX86Only) {
-      if ($runCmd) { & $runCmd | Out-Host } else { & $exe $Root @RunArgs | Out-Host }
-      $result.Run = $LASTEXITCODE
-    } else {
-      Write-Host '  tests run on x86'
-    }
+    if ($runCmd) { & $runCmd | Out-Host } else { & $exe $Root @RunArgs | Out-Host }
+    $result.Run = $LASTEXITCODE
     if (-not $Checked -and $Program -eq 'tests/LandrixGaebTests.dpr') {
-      $result.Examples = Invoke-Examples $Name $Base $result $onX86Only
+      $result.Examples = Invoke-Examples $Name $Base $result
     }
   }
   return $result
 }
 
-# x86 runs the runners built in this call, so it comes last
-$X86Present = $expanded -contains 'x86'
-if ($X86Present) { $expanded = @($expanded | Where-Object { $_ -ne 'x86' }) + @('x86') }
+$expanded = @($expanded | Select-Object -Unique)
 $results = @()
+# toolchains on a machine that does not answer do not run
+$notRun = @{}
+foreach ($h in @($expanded | ForEach-Object { Get-RemoteHost $_ } | Where-Object { $_ } | Select-Object -Unique)) {
+  if (Test-RemoteHost $h) { continue }
+  Write-Host "  $h does not answer: its toolchains do not run" -ForegroundColor Yellow
+  foreach ($t in $expanded) {
+    if ((Get-RemoteHost $t) -eq $h) { $notRun[$t] = @{ Name = $t; Build = 0; Diag = 0; Run = $null; State = "NOT RUN ($h does not answer)" } }
+  }
+}
 # The locks this process holds end with the run, also when it fails or is
 # stopped with Ctrl+C in a shell that goes on (the files would stay open).
 try {
-  # the x86 step uses the runners of these folders, built in this call or
-  # before: they are taken together first and kept until the end
-  $reserve = @()
-  if ($X86Present -and -not $NoRun) { $reserve = @($X86Runners) + @('x86') }
-  try {
-    Enter-BuildLock $reserve
-  } catch {
-    Write-Host "  $_" -ForegroundColor Red
-    exit 1
-  }
   foreach ($t in $expanded) {
+    if ($notRun.ContainsKey($t)) { $results += $notRun[$t]; continue }
     Write-Host "=== $t ===" -ForegroundColor Cyan
     try {
-      # x86 with -NoRun does nothing (see Invoke-Toolchain): no lock needed
-      if (-not ($t -eq 'x86' -and $NoRun)) { Enter-BuildLock @($t) }
+      Enter-BuildLock @($t)
       $results += Invoke-Toolchain $t
     } catch {
       Write-Host "  $_" -ForegroundColor Red
       $results += @{ Name = $t; Build = -1; Diag = 0; Run = $null }
     } finally {
-      if ($reserve -notcontains $t) { Exit-BuildLock $t }
+      Exit-BuildLock $t
     }
   }
 } finally {
@@ -666,6 +736,7 @@ foreach ($r in $results) {
   elseif ($r.Diag -gt 0 -and -not $AllowWarnings) { $state = "WARNINGS ($($r.Diag))"; $failed = $true }
   if ($r.Build -eq 0 -and $null -ne $r.Run -and $r.Run -ne 0) { $state = "TESTS FAILED"; $failed = $true }
   elseif ($r.Examples -gt 0) { $state = "EXAMPLES FAILED ($($r.Examples))"; $failed = $true }
+  if ($r.State) { $state = $r.State }
   '{0,-30} {1}' -f $r.Name, $state | Write-Host
 }
-if ($failed) { exit 1 } else { exit 0 }
+if ($failed) { exit 1 } elseif ($notRun.Count -gt 0) { exit 3 } else { exit 0 }

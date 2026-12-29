@@ -16,11 +16,11 @@
     3. Schemas: SHA-256 of every schema file listed in
        tools/schema/manifest.json, compared with the manifest.
     4. Full matrix: tools/build.ps1 all -Full (every toolchain, the complete
-       local corpus, the examples; the Win32 runners and examples of d6,
-       d6-checked, d7 and fpc324-win32 also on the real x86 machine). A
-       skipped test fails the release, except on the Mac and on x86: they
-       get no git-ignored folders (schemas, local corpus), so the tests that
-       need them skip there; their number is recorded.
+       local corpus, the examples). A skipped test fails the release,
+       except on the Mac and on the ARM64 machine (*-winarm, *-linuxarm):
+       they get no git-ignored folders (schemas, local corpus), so the tests
+       that need them skip there; their number is recorded. A toolchain that
+       did not run (machine switched off) fails the release.
     5. External XSD validation (stage 5): the XSD tests of the Delphi 13
        Win32 test runner export every document they validate; each one is
        validated again with .NET (tools/schema/validate-external.ps1) and
@@ -214,7 +214,7 @@ try {
 
   # ---- 4. full matrix ----
   Add-Section 'Matrix (tools/build.ps1 -Full)'
-  # the matrix runs WSL and several compilers at once; with little free
+  # the matrix runs WSL and Windows compilers in turn; with little free
   # memory WSL crashed once and FPC Win32 ran out of memory (not the library:
   # its peak stays below 100 MB; the crash came with 3.3 GB of free commit):
   # warn, the run goes on
@@ -235,28 +235,24 @@ try {
   $current = ''
   $inSummary = $false
   $skipFailures = 0
-  $x86Runner = ''
   foreach ($line in $r.Out) {
     if ($line -match '^=== (.+) ===$') { $current = $Matches[1]; continue }
     if ($line -eq 'Summary') { $inSummary = $true; continue }
     if ($inSummary) {
       if ($line.Trim() -ne '') { Add-Line "  $line" }
-    } elseif ($current -eq 'x86' -and $line -match '^  (\S+)$') {
-      # build.ps1 prints the name of each runner it starts on the x86 machine
-      $x86Runner = $Matches[1]
     } elseif ($line -match '^\s*(\d+ test\(s\), .*, (\d+) skip\(s\))$') {
       $text = $Matches[1]
       $skips = [int]$Matches[2]
-      $name = if ($current -eq 'x86') { "x86 $x86Runner" } else { $current }
       $note = ''
       if ($skips -gt 0) {
         if ($current -eq 'mac') { $note = ' (accepted: no schemas and no local corpus on the Mac)' }
-        elseif ($current -eq 'x86') { $note = ' (accepted: no schemas and no local corpus on the x86 machine)' }
+        elseif ($current -match '^fpc\d+-(win|linux)arm(-checked)?$') { $note = ' (accepted: no schemas and no local corpus on the ARM64 machine)' }
         else { $note = ' (SKIPS NOT ALLOWED)'; $skipFailures++ }
       }
-      Add-Line "  tests $name`: $text$note"
+      Add-Line "  tests $current`: $text$note"
     }
   }
+  # exit code 3: a machine did not answer, its toolchains are NOT RUN
   Add-Result 'matrix' ($r.Code -eq 0) ("exit code {0}, {1:N1} min" -f $r.Code, ((Get-Date) - $matrixStart).TotalMinutes)
   Add-Result 'no skipped tests' ($skipFailures -eq 0) "$skipFailures toolchain(s) with skips"
 
@@ -301,7 +297,10 @@ try {
     @{ Name = 'FPC 3.3.1 Linux (WSL)'; Pattern = $fpcVersion; Command = { wsl.exe -e bash -lc '~/.local/bin/fpc331 -iW' } },
     @{ Name = 'FPC 3.2.4 Win32';       Pattern = $fpcVersion; Command = { & (Join-Path $LocalBin 'fpc324-win32.cmd') -iW } },
     @{ Name = 'FPC 3.2.4 Win64';       Pattern = $fpcVersion; Command = { & (Join-Path $LocalBin 'fpc324-win64.cmd') -iW } },
-    @{ Name = 'FPC 3.3.1 WinARM';      Pattern = $fpcVersion; Command = { & (Join-Path $LocalBin 'fpc331-winarm.cmd') -iW } },
+    @{ Name = 'FPC 3.3.1 WinARM (ARM)'; Pattern = $fpcVersion; Command = { ssh -n arm-tests '%USERPROFILE%\.local\bin\fpc331-winarm.cmd -iW' } },
+    @{ Name = 'FPC 3.2.2 Linux (ARM)'; Pattern = $fpcVersion; Command = { ssh -n arm-tests 'wsl.exe -e bash -lc "~/.local/bin/fpc322 -iW"' } },
+    @{ Name = 'FPC 3.2.4 Linux (ARM)'; Pattern = $fpcVersion; Command = { ssh -n arm-tests 'wsl.exe -e bash -lc "~/.local/bin/fpc324 -iW"' } },
+    @{ Name = 'FPC 3.3.1 Linux (ARM)'; Pattern = $fpcVersion; Command = { ssh -n arm-tests 'wsl.exe -e bash -lc "~/.local/bin/fpc331 -iW"' } },
     @{ Name = 'FPC 3.2.4 macOS (Mac)'; Pattern = $fpcVersion; Command = { ssh macos-tests '~/remote-toolchains/macos-fpc/bin/fpc.sh -iW' } },
     @{ Name = 'Python';                Pattern = '^Python \d';  Command = { python --version } },
     @{ Name = 'Git';                   Pattern = '^git version'; Command = { git --version } },

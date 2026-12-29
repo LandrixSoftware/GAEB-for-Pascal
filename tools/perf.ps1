@@ -25,6 +25,9 @@ $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 $Toolchains = ($Toolchains -join ',').Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' }
+foreach ($t in $Toolchains) {
+  if ($t -match 'arm(64)?(-checked)?$|^mac$') { throw "${t}: only toolchains that run on this machine" }
+}
 
 & "$PSScriptRoot/build.ps1" ($Toolchains -join ',') -Program tests/LandrixGaebPerf.dpr -NoRun | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'build failed' }
